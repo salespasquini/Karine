@@ -1,0 +1,30 @@
+{
+  "name": "vico-skincare",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-sw.mjs",
+    "test": "vitest run",
+    "seal": "node scripts/seal-seed.mjs",
+    "ios": "npm run build && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource/marcellus": "^6.0.0",
+    "@zxing/library": "^0.23.0",
+    "dexie": "^4.4.7",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@preact/preset-vite": "^2.10.6",
+    "fake-indexeddb": "^6.2.9",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

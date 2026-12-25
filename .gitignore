@@ -1,0 +1,7 @@
+node_modules/
+private/
+test-output/
+.DS_Store
+ios/App/App/public/
+ios/App/build/
+DerivedData/

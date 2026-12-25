@@ -1,0 +1,7 @@
+{
+  "appId": "com.vico.skincare",
+  "appName": "Viço",
+  "webDir": "docs",
+  "ios": { "contentInset": "never", "backgroundColor": "#FBF5F7" },
+  "plugins": { "LocalNotifications": { "iconColor": "#D43F62" } }
+}
