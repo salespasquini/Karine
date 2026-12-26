@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import '@fontsource/marcellus/latin-400.css';
 import '@fontsource-variable/figtree/wght.css';
 import './styles.css';
-import { db, useLive, snapshot } from './db.js';
+import { db, useLive, snapshot, hasNews } from './db.js';
 import { Env, Icon, Overlays } from './ui/kit.jsx';
 import { Install, Unlock, Setup, needsInstall } from './ui/gate.jsx';
 import { Home } from './ui/home.jsx';
@@ -30,7 +30,7 @@ function App() {
   const env = useMemo(() => {
     if (!kv || !products || !steps || !overrides || !logs || !snapRows) return null;
     const ctx = { products: [...products].sort((a, b) => a.name.localeCompare(b.name, 'pt')), steps, overrides, settings: kv.settings || {}, byId: Object.fromEntries(products.map((p) => [p.id, p])) };
-    return { ctx, logs, snaps: Object.fromEntries(snapRows.map((s) => [s.date, s])), reminders: { ...DEFAULT_REMINDERS, ...kv.reminders }, profile: kv.profile, first: kv.first, gaps: kv.gaps || [], lastPhoto, now, today, backupAt: kv.backupAt };
+    return { ctx, logs, snaps: Object.fromEntries(snapRows.map((s) => [s.date, s])), reminders: { ...DEFAULT_REMINDERS, ...kv.reminders }, profile: kv.profile, first: kv.first, gaps: kv.gaps || [], lastPhoto, news: hasNews(kv), code: kv.code, now, today, backupAt: kv.backupAt };
   }, [kv, products, steps, overrides, logs, snapRows, lastPhoto, +clock, today]);
   const ready = kv?.ready;
   useEffect(() => { if (env && ready) snapshot(today, env.ctx); }, [ready, today, products, steps, overrides, kv?.settings]);

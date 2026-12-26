@@ -1,3 +1,4 @@
+import { News } from './gate.jsx';
 import { useState } from 'preact/hooks';
 import { useEnv, Icon, Photo, Ring, ask, toast } from './kit.jsx';
 import { db } from '../db.js';
@@ -39,6 +40,8 @@ export function Home({ go }) {
       <button class="next" onClick={() => go('rotina', { period: nx.period, date: nx.date })}><Icon n="clock" /><span>Próximo cuidado<b>{nx.date === today ? 'Hoje' : 'Amanhã'} às {nx.time}, {nx.period === 'manha' ? 'rotina da manhã' : 'rotina da noite'}</b></span><Icon n="next" s={20} /></button></header>
 
     <div class="week" role="list" aria-label="Resumo da semana">{weekOf(today).map((d) => { const p = dayProgress(d, logs, ctx, snaps[d]), t = themeFor(d, ctx), past = d < today && first && d >= first; return <button role="listitem" key={d} class={d === today ? 'on' : ''} onClick={() => go('dia', { date: d })} aria-label={`${fmt(d, { weekday: 'long', day: 'numeric' })}, ${THEMES[t].short}`}><small>{D3[dow(d)]}</small><Ring pct={d <= today ? p.pct : 0} s={38} w={3}>{past && p.pct === 1 ? <Icon n="check" s={16} /> : parse(d).getDate()}</Ring><i class={`dot ${t}`} /><em>{THEMES[t].short}</em></button>; })}</div>
+
+    {e.news && <News saved={e.code} />}
 
     {ov && <div class="note calm"><b>{OVERRIDES[ov.type].title} até {fmt(ov.end)}</b><p>{OVERRIDES[ov.type].text}</p><button class="link" onClick={() => db.overrides.delete(ov.id)}>Voltar à rotina normal</button></div>}
 

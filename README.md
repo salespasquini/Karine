@@ -40,5 +40,5 @@ npm run build   # gera docs/
 ## Privacidade
 
 - `public/base.bin` é uma coleção inicial cifrada (AES-256-GCM, chave derivada do código com PBKDF2). O código não está no repositório.
-- O app só acessa a internet ao buscar um código de barras no Open Beauty Facts: envia apenas o número.
+- O app acessa a internet para baixar a coleção cifrada e para buscar um código de barras no Open Beauty Facts, enviando apenas o número.
 - A cópia de segurança exportada não é cifrada. Guarde em local privado.

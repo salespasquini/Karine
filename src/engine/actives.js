@@ -21,6 +21,7 @@ export const ACTIVES = {
   alantoina: { name: 'Alantoína', role: 'Acalma', re: /allantoin|alanto[íi]na/i },
   zinco: { name: 'Zinco', role: 'Controla a oleosidade', re: /zinc (pca|gluconate)|zinco/i },
   vitamina_e: { name: 'Vitamina E', role: 'Antioxidante', re: /tocopher|vitamina e\b/i },
+  cafeina: { name: 'Cafeína', role: 'Ajuda a desinchar', re: /caffeine|cafe[íi]na/i },
   oclusivo: { name: 'Vaselina', role: 'Sela e protege', re: /petrolatum|vaselina/i },
   protetor: { name: 'Filtro solar', role: 'Protege do sol', re: /\bfps\b|\bspf\b|octocrylene|avobenzone|methoxydibenzoylmethane|ethylhexyl triazone|bemotrizinol/i },
   argila: { name: 'Argila', role: 'Absorve oleosidade', re: /kaolin|argila|bentonite/i },
@@ -87,7 +88,7 @@ export function overlaps(products) {
     ['Niacinamida repetida', (p) => has(p, 'niacinamida') && !p.local, 'Costuma ser bem tolerada, mas repetir não multiplica o efeito. Se a pele ficar vermelha, tire o sérum mais concentrado primeiro.'],
     ['Ácido tranexâmico repetido', (p) => has(p, 'tranexamico'), 'Costumam conviver bem, mas não falta outro clareador.'],
     ['Esfoliantes', (p) => isExf(p) && !p.local, 'Um por vez. Em rodízio, e longe das noites de retinoide.'],
-    ['Protetores solares', (p) => has(p, 'protetor'), 'Um por manhã: escolha pelo estado da pele.'],
+    ['Protetores solares', (p) => has(p, 'protetor') && !p.local, 'Um por manhã: escolha pelo estado da pele.'],
   ];
   return groups.map(([title, f, why]) => ({ title, why, items: live.filter(f) })).filter((g) => g.items.length > 1);
 }

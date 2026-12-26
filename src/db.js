@@ -1,5 +1,7 @@
 import Dexie, { liveQuery } from 'dexie';
 import { useEffect, useState } from 'preact/hooks';
+import { openBase } from './crypto.js';
+import { BASE_VERSION } from './base-version.js';
 import { iso, addDays, dow } from './engine/dates.js';
 import { stepsFor } from './engine/schedule.js';
 import { logId } from './engine/stats.js';
@@ -32,7 +34,7 @@ export function useLive(fn, deps = [], initial) {
 const b64ToBuf = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
 const bufToB64 = (b) => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 
-export async function importBase(seed) {
+export async function importBase(seed, code) {
   await db.transaction('rw', db.tables, async () => {
     const today = iso();
     await db.products.bulkPut(seed.products.map((p) => ({ ...p, createdAt: today })));
@@ -40,8 +42,32 @@ export async function importBase(seed) {
     await db.photos.bulkPut(Object.entries(seed.photos).map(([ref, b]) => ({ id: 'p-' + ref, kind: 'produto', ref, date: today, type: 'image/jpeg', buf: b64ToBuf(b) })));
     await db.events.bulkAdd(seed.products.map((p) => ({ date: today, productId: p.id, type: 'cadastrado', text: p.needsConfirm ? 'Importado do levantamento de novembro' : 'Importado do catálogo de dezembro' })));
     await setKV('profile', seed.profile); await setKV('gaps', seed.gaps || []);
+    await setKV('baseVersion', seed.version); await setKV('code', code);
     await setKV('reminders', DEFAULT_REMINDERS);
   });
+}
+// Baixa a coleção cifrada mais recente
+export async function fetchBase(code) {
+  let buf; try { const r = await fetch(import.meta.env.BASE_URL + 'base.bin', { cache: 'no-cache' }); if (!r.ok) throw 0; buf = await r.arrayBuffer(); } catch { throw new Error('rede'); }
+  try { return await openBase(buf, code); } catch { throw new Error('codigo'); }
+}
+// Quem começou vazio não tem "gaps" e não recebe novidades da coleção
+export const hasNews = (kv) => !!kv.ready && !!kv.gaps && (kv.baseVersion || 1) < BASE_VERSION;
+// Soma as novidades sem apagar registros nem sobrescrever o que foi editado no aparelho
+export async function applyNews(seed, code) {
+  let added = 0;
+  await db.transaction('rw', db.products, db.steps, db.events, db.kv, async () => {
+    const from = await getKV('baseVersion', 1), today = iso();
+    for (const n of (seed.patches || []).filter((x) => x.v > from)) {
+      for (const p of n.products) if (!await db.products.get(p.id)) { await db.products.add({ ...p, createdAt: today }); await db.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
+      for (const s of n.steps) if (!await db.steps.get(s.id)) await db.steps.add(s);
+      for (const e of n.edits) { const row = await db[e.table].get(e.id); if (row && row[e.key] === e.old) await db[e.table].update(e.id, { [e.key]: e.new }); }
+      for (const x of n.prefer) { const s = await db.steps.get(x.step); if (s) await db.steps.update(s.id, { options: [x.product, ...s.options.filter((o) => o !== x.product)], selected: x.product }); }
+      await setKV('gaps', (await getKV('gaps', [])).filter((g) => !n.dropGaps.some((d) => g.startsWith(d))));
+    }
+    await setKV('baseVersion', seed.version); await setKV('code', code);
+  });
+  return added;
 }
 export async function startEmpty(name) {
   await setKV('profile', { name, skin: '', goals: [] }); await setKV('reminders', DEFAULT_REMINDERS);
@@ -85,6 +111,7 @@ export const savePhoto = async (blob, kind, ref, extra = {}) => { const id = kin
 export async function exportAll() {
   const out = { app: 'vico', backup: 1, at: new Date().toISOString(), tables: {} };
   for (const t of db.tables) out.tables[t.name] = await t.toArray();
+  out.tables.kv = out.tables.kv.filter((r) => r.key !== 'code');
   out.tables.photos = out.tables.photos.map(({ buf, ...p }) => ({ ...p, b64: bufToB64(buf) }));
   return new Blob([JSON.stringify(out)], { type: 'application/json' });
 }
