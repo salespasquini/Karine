@@ -3,7 +3,7 @@ import { useEnv, Icon, Page, Screen, Seg, Photo, Ring, Level, Sheet, Field, toas
 import { RoutineCard, startOverride } from './home.jsx';
 import { db } from '../db.js';
 import { addDays, addMonths, weekOf, dow, D3, DAYS, fmt, parse, listPt } from '../engine/dates.js';
-import { stepsFor, themeFor, THEMES, weekIssues, OVERRIDES, overrideFor } from '../engine/schedule.js';
+import { stepsFor, themeFor, THEMES, weekIssues, OVERRIDES, pauseNote } from '../engine/schedule.js';
 import { dayProgress } from '../engine/stats.js';
 
 export function Calendar({ go, back }) {
@@ -30,8 +30,8 @@ function EventSheet({ close }) {
 }
 
 export function Day({ date, back, go }) {
-  const { ctx } = useEnv(), t = themeFor(date, ctx), ov = overrideFor(date, ctx.overrides);
-  return <Page title={fmt(date, { weekday: 'long', day: 'numeric', month: 'long' })} onBack={back}><div class="day-h"><i class={`dot ${t}`} /><h2>{THEMES[t].title}</h2></div>{ov && <p class="sub">{OVERRIDES[ov.type].text}</p>}
+  const { ctx } = useEnv(), t = themeFor(date, ctx), pause = pauseNote(date, ctx);
+  return <Page title={fmt(date, { weekday: 'long', day: 'numeric', month: 'long' })} onBack={back}><div class="day-h"><i class={`dot ${t}`} /><h2>{THEMES[t].title}</h2></div>{pause && <p class="sub">{pause.text}</p>}
     <div class="rcards col">{['manha', 'noite'].map((p) => <RoutineCard max={7} key={p} period={p} date={date} open={() => go('rotina', { period: p, date })} />)}</div>
     {['manha', 'noite'].map((p) => <section key={p}><h3>{p === 'manha' ? 'Manhã' : 'Noite'}</h3><ol class="plain">{stepsFor(date, p, ctx).filter((s) => !s.optional).map((s) => <li key={s.id}><Photo p={s.product} cls="sm" /><span><b>{s.product.name}</b><small>{s.amount}{s.timer ? ` · ${s.timerLabel?.toLowerCase() || 'esperar'} ${s.timer} min` : ''}</small></span></li>)}</ol></section>)}
     <button class="btn ghost wide" onClick={() => go('registro', { date })}>Registrar como a pele está</button></Page>;

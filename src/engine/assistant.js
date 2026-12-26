@@ -1,7 +1,7 @@
 // Assistente local: interpreta a pergunta e responde só com o que está no banco.
 import { addDays, DAYS, dow, fmtFull, iso, listPt, weekOf } from './dates.js';
-import { ACTIVES, detectActives, isExf, isRet, isStrong, names, overlaps, pair } from './actives.js';
-import { stepsFor, themeFor, THEMES, overrideFor, OVERRIDES, weekIssues, inRamp, rampText } from './schedule.js';
+import { ACTIVES, detectActives, isExf, isEye, isOcclusive, isRet, isStrong, names, overlaps, pair } from './actives.js';
+import { stepsFor, themeFor, THEMES, pauseNote, weekIssues, inRamp, rampText } from './schedule.js';
 import { expiryStatus, missingInfo } from './expiry.js';
 import { dayProgress, rangeProgress, streak, usage } from './stats.js';
 
@@ -55,6 +55,10 @@ export function answer(q, env) {
   if (has(/gravid|gestante|gestacao|amament|engravid/)) {
     const r = use.filter(isRet);
     return R(`Fale com sua médica antes de continuar. ${r.length ? `Na sua coleção, ${listPt(r.map((p) => p.name))} ${r.length > 1 ? 'têm' : 'tem'} retinoide, que não é indicado na gravidez nem na amamentação sem orientação médica.` : ''} Leve a lista de produtos à consulta.`, { products: r });
+  }
+  if (has(/\bmili(um|a|o|uns|ums)\b|(bolinha|pontinho|carocinho)s? branc/)) {
+    const eye = use.filter((p) => isEye(p) && p.category !== 'mascaras'), occ = use.filter(isOcclusive), r = use.filter(isRet);
+    return R(`Bolinhas brancas e firmes embaixo dos olhos costumam ser milium: queratina presa sob a pele.\n\n• Evite oclusivos grossos na olheira${occ.length ? `, como ${listPt(occ.map((p) => p.brand))}` : ''}.${eye.length ? ` Ali, fique só com ${listPt(eye.map((p) => p.name))}.` : ''}\n• Mantenha os retinoides${r.length ? ` (${listPt(r.map((p) => p.name))})` : ''} a 1 dedo de distância dos olhos.\n• Não esprema nem fure: pode marcar.\n• Peça a extração na limpeza de pele ou no dermatologista.\n\n${NOTE}`, { products: eye });
   }
   if (has(/ardend|ardeu|arde\b|ardencia|descam|irritad|irritou|irritacao|vermelh.*(pele|rosto)|repuxa|queimando/) && !has(/evolu|grafico/)) {
     const care = use.filter((p) => ['pantenol', 'bisabolol'].some((a) => p.actives.includes(a)) && p.category === 'hidratacao');
@@ -115,9 +119,9 @@ export function answer(q, env) {
     return R(list.length ? `${morning ? 'De manhã' : 'À noite'}: ${listPt(list.map(line))}.${list[0].how ? ` ${list[0].how}` : ''}${morning && t.length ? `\n\nMais tarde, à noite: ${listPt(t.map(line))}.` : ''}` : 'Nenhum tratamento neste horário. É descanso para a pele.', { products: list.map((s) => s.product) });
   }
   if (!found.length && (has(/rotina|passo|etapa/) || (has(/hoje|amanha|noite|manha/) && has(/o que|qual|devo|usar|uso|fazer/)) || (day && n.split(' ').length < 6))) {
-    const d = day || today, ov = overrideFor(d, ctx.overrides), only = has(/noite/) ? ['noite'] : has(/de manha|da manha|pela manha/) ? ['manha'] : ['manha', 'noite'];
+    const d = day || today, ov = pauseNote(d, ctx), only = has(/noite/) ? ['noite'] : has(/de manha|da manha|pela manha/) ? ['manha'] : ['manha', 'noite'];
     const pr = dayProgress(d, logs, ctx, snaps[d]);
-    return R([`${d === today ? 'Hoje' : `${DAYS[dow(d)].charAt(0).toUpperCase()}${DAYS[dow(d)].slice(1)}`}: ${THEMES[themeFor(d, ctx)].title.toLowerCase()}.${ov ? ` ${OVERRIDES[ov.type].text}` : ''}`, ...only.map((p) => `${p === 'manha' ? 'Manhã' : 'Noite'}\n${routine(d, p, ctx).map((s, i) => `${i + 1}. ${line(s)}`).join('\n')}`), d === today && pr.done ? `Você já fez ${pr.done} de ${pr.total} etapas.` : ''].filter(Boolean).join('\n\n'), { action: d === today ? { label: 'Abrir rotina', period: only.length === 1 ? only[0] : nowPer } : null });
+    return R([`${d === today ? 'Hoje' : `${DAYS[dow(d)].charAt(0).toUpperCase()}${DAYS[dow(d)].slice(1)}`}: ${THEMES[themeFor(d, ctx)].title.toLowerCase()}.${ov ? ` ${ov.text}` : ''}`, ...only.map((p) => `${p === 'manha' ? 'Manhã' : 'Noite'}\n${routine(d, p, ctx).map((s, i) => `${i + 1}. ${line(s)}`).join('\n')}`), d === today && pr.done ? `Você já fez ${pr.done} de ${pr.total} etapas.` : ''].filter(Boolean).join('\n\n'), { action: d === today ? { label: 'Abrir rotina', period: only.length === 1 ? only[0] : nowPer } : null });
   }
   if (acts.length && !(found.length === 1 && has(/para que|serve|como us|quando/)) && (has(/contem|tem\b|com\b|quais|qual|possui|onde/) || !found.length)) {
     const all = detectActives(q), k = acts[0] || all[0], m = ps.filter((p) => p.actives.includes(k) && p.status !== 'finalizado');

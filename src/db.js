@@ -1,3 +1,4 @@
+import { fixRetNights } from './engine/retnights.js';
 import Dexie, { liveQuery } from 'dexie';
 import { useEffect, useState } from 'preact/hooks';
 import { openBase } from './crypto.js';
@@ -76,6 +77,16 @@ export async function fetchBase(code) {
 }
 // Quem começou vazio não tem "gaps" e não recebe novidades da coleção
 export const hasNews = (kv) => !!kv.ready && !!kv.gaps && (kv.baseVersion || 1) < BASE_VERSION;
+// Ajuste único das noites de retinoide, feito com o que está no aparelho
+export async function tidyRetNights() {
+  await db.transaction('rw', db.products, db.steps, db.kv, async () => {
+    if (await getKV('retNights')) return;
+    const fix = fixRetNights(await db.products.toArray(), await db.steps.toArray());
+    if (fix.steps.length) await db.steps.bulkPut(fix.steps);
+    if (fix.products.length) await db.products.bulkPut(fix.products);
+    await setKV('retNights', true);
+  });
+}
 async function patchArea(mod, n, src, today) {
   const t = T[mod]; let added = 0, photos = 0;
   for (const p of n.products || []) if (!await t.products.get(p.id)) { await t.products.add({ ...p, ...(mod === 'hair' ? { mod } : {}), createdAt: today }); await t.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }

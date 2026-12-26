@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { scanCamera, scanFile } from '../barcode.js';
 import { useEnv, useMod, px, Page, Screen, Icon, Photo, Sheet, Field, Chips, Seg, Level, CATS as SKIN_CATS, STATUS, ask, toast, shrink } from './kit.jsx';
 import { db, useLive, savePhoto, setStatus, deleteProduct, uid } from '../db.js';
+import { CLEAN_RULES, defaultCleaning } from '../engine/cleaning.js';
 import { ACTIVES, detectActives, pair, overlaps, RANK, isStrong } from '../engine/actives.js';
 import { expiryStatus, missingInfo } from '../engine/expiry.js';
 import { missingHair } from '../hair/reminders.js';
@@ -83,6 +84,7 @@ export function EditProduct({ id, draft, back, go }) {
   const [blob, setBlob] = useState(draft?.photo || null), [url, setUrl] = useState(null), up = (k) => (e) => set((x) => ({ ...x, [k]: e.target.value }));
   useEffect(() => { if (!blob) return; const u = URL.createObjectURL(blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [blob]);
   const changed = !cur || f.ingredientsText !== cur.ingredients.join(', '), acts = changed ? detectActives(f.ingredientsText) : cur.actives;
+  const auto = defaultCleaning({ ...f, actives: acts });
   const pick = async (e) => { const x = e.target.files[0]; if (x) try { setBlob(await shrink(x, 800)); } catch { toast('Não consegui ler essa foto'); } };
   const save = async (e) => {
     e.preventDefault(); if (!f.name.trim()) return toast('Dê um nome ao produto');
@@ -106,6 +108,7 @@ export function EditProduct({ id, draft, back, go }) {
     <Field label="Descrição"><input id="f-d" value={f.description} onInput={up('description')} /></Field><Field label="Para que serve"><textarea id="f-be" rows="2" value={f.benefits} onInput={up('benefits')} /></Field><Field label="Como usar"><textarea id="f-h" rows="2" value={f.howTo} onInput={up('howTo')} /></Field>
     <Field label="Frequência"><input id="f-f" value={f.frequency} onInput={up('frequency')} placeholder="Ex.: 2x por semana" /></Field>
     <div class="field"><span>Horário</span><div class="days">{[['manha', 'Manhã'], ['noite', 'Noite']].map(([k, t]) => <button type="button" key={k} aria-pressed={f.periods.includes(k)} onClick={() => set({ ...f, periods: f.periods.includes(k) ? f.periods.filter((x) => x !== k) : [...f.periods, k] })}>{t}</button>)}</div></div>
+    <div class="field"><span>Na limpeza de pele</span><div class="days clean">{Object.entries(CLEAN_RULES).map(([k, t]) => <button type="button" key={k} aria-pressed={(f.limpezaPro || auto) === k} onClick={() => set({ ...f, limpezaPro: k === auto ? undefined : k })}>{t}</button>)}</div><small>{{ livre: 'Continua na rotina durante a pausa.', antes_depois: 'Sai no dia da limpeza e no dia seguinte.', bloqueado: 'Sai de 3 dias antes a 3 dias depois.' }[f.limpezaPro || auto]}{f.limpezaPro ? '' : ' Sugerido pelos ativos.'}</small></div>
     <Field label="Cuidados"><textarea id="f-ca" rows="2" value={f.cautions} onInput={up('cautions')} /></Field>
     <button class="btn wide">Salvar produto</button>{id && <button type="button" class="link red" onClick={del}>Excluir produto</button>}</form></Page>;
 }

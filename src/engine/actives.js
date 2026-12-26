@@ -40,6 +40,11 @@ export const ACTIVES = {
 export const isExf = (p) => p.actives.some((a) => ['aha', 'bha', 'esfoliante_fisico', 'peel_off'].includes(a));
 export const isRet = (p) => p.actives.includes('retinoide');
 export const isStrong = (p) => !p.local && p.actives.some((a) => ACTIVES[a]?.strong);
+// Área de uso: pelo nome e pela descrição, já que os ativos não dizem onde o produto vai
+const about = (p) => `${p.name} ${p.description || ''}`;
+export const isLip = (p) => /l[áa]bi|\blips?\b/i.test(about(p));
+export const isEye = (p) => ['tratamento', 'hidratacao', 'mascaras'].includes(p.category) && !isRet(p) && /\beyes?\b|\bolhos\b|olheira|periocular/i.test(about(p));
+export const isOcclusive = (p) => p.category === 'hidratacao' && p.actives.includes('oclusivo');
 export const names = (keys) => keys.map((k) => ACTIVES[k]?.name).filter(Boolean);
 
 export function detectActives(text) {
@@ -64,7 +69,7 @@ export function pair(a, b) {
   if (either(a, b, 'argila', 'aha') || either(a, b, 'argila', 'bha')) out.push({ level: 'cuidado', why: `Argila depois de ácido pode ressecar. Deixe a argila pouco tempo e hidrate em seguida. ${DEP}` });
   if (!out.length) {
     if (either(a, b, 'retinoide', 'niacinamida')) out.push({ level: 'ok', why: 'Niacinamida ajuda a barreira e costuma melhorar a tolerância ao retinoide.' });
-    else if (either(a, b, 'retinoide', 'oclusivo')) out.push({ level: 'ok', why: 'A vaselina protege as áreas finas. Aplique antes do retinoide, só nessas áreas.' });
+    else if (either(a, b, 'retinoide', 'oclusivo')) out.push({ level: 'ok', why: 'A vaselina protege os cantos do nariz. Aplique antes do retinoide e deixe a olheira de fora.' });
     else if ([a, b].some((p) => ['pantenol', 'centella', 'bisabolol', 'ceramida'].some((k) => has(p, k)))) out.push({ level: 'ok', why: 'Um deles é calmante e ajuda a pele a tolerar o outro.' });
   }
   return out;

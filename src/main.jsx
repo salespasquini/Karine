@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import '@fontsource/marcellus/latin-400.css';
 import '@fontsource-variable/figtree/wght.css';
 import './styles.css';
-import { db, useLive, snapshot, hasNews } from './db.js';
+import { db, useLive, snapshot, hasNews, tidyRetNights } from './db.js';
 import { Env, Icon, Overlays } from './ui/kit.jsx';
 import { Install, Unlock, Setup, needsInstall } from './ui/gate.jsx';
 import { Home, SkinArea, SkinProfile } from './ui/home.jsx';
@@ -46,6 +46,7 @@ function App() {
   useEffect(() => { if (env && ready) snapshot(today, env.ctx); }, [ready, today, products, steps, overrides, kv?.settings]);
   useEffect(() => { if (env && ready) snapshot(today, env.hair.ctx); }, [ready, today, H?.products.length, JSON.stringify(H?.steps), JSON.stringify(H?.days), H?.products.map((p) => p.status).join()]);
   useEffect(() => { if (env && ready) { const t = setTimeout(() => syncNative(env), 1500); return () => clearTimeout(t); } }, [ready, today, products, steps, overrides, kv, lastPhoto, H]);
+  useEffect(() => { if (ready && !kv.retNights) tidyRetNights().catch((e) => console.error(e)); }, [ready, kv?.retNights]);
   useEffect(() => { navigator.storage?.persist?.(); }, []);
 
   if (!env) return <div class="boot" />;

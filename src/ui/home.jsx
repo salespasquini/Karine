@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { useEnv, Icon, Menu, Page, Photo, Ring, ask, toast } from './kit.jsx';
 import { db } from '../db.js';
 import { weekOf, D3, dow, addDays, fmt, parse, listPt } from '../engine/dates.js';
-import { stepsFor, themeFor, THEMES, overrideFor, OVERRIDES, inRamp, RAMP_DAYS, rampText } from '../engine/schedule.js';
+import { stepsFor, themeFor, THEMES, pauseNote, inRamp, RAMP_DAYS, rampText } from '../engine/schedule.js';
 import { dayProgress } from '../engine/stats.js';
 import { pending, nextCare } from '../engine/reminders.js';
 import { hairPending, nextHair } from '../hair/reminders.js';
@@ -39,7 +39,7 @@ export function RoutineCard({ period, date, open, max = 4 }) {
 const SKIN_MENU = [['pele', 'Minha pele', 'minhapele'], ['produtos', 'Meus produtos', 'produtos'], ['sun', 'Rotina da manhã', 'rotina', 'manha'], ['moon', 'Rotina da noite', 'rotina', 'noite'], ['calendario', 'Calendário', 'calendario'], ['camera', 'Diário da pele', 'diario'], ['chart', 'Relatórios', 'relatorios'], ['mix', 'Combinações', 'combinacoes']];
 export function SkinArea({ go }) {
   const e = useEnv(), { ctx, logs, snaps, today, now, first } = e;
-  const pr = dayProgress(today, logs, ctx, snaps[today]), theme = themeFor(today, ctx), nx = nextCare(now, e), pend = pending(now, e), ov = overrideFor(today, ctx.overrides);
+  const pr = dayProgress(today, logs, ctx, snaps[today]), theme = themeFor(today, ctx), nx = nextCare(now, e), pend = pending(now, e), pause = pauseNote(today, ctx), ov = pause?.ov;
   const night = now.getHours() >= 18, use = [...stepsFor(today, 'manha', ctx), ...stepsFor(today, 'noite', ctx)].filter((s) => !s.optional);
   const uniq = [...new Map(use.map((s) => [s.product.id, s.product])).values()];
   const calm = async () => { if (await ask({ title: 'Pele irritada?', text: 'Vou trocar as próximas 3 noites por limpeza, reparo e protetor calmante. Sem retinoide, ácido nem esfoliante.', ok: 'Ativar recuperação' })) { await startOverride('recuperacao', today, addDays(today, 2)); toast('Recuperação ativada por 3 noites'); } };
@@ -52,7 +52,7 @@ export function SkinArea({ go }) {
     <Menu label="Skincare" go={go} items={SKIN_MENU.map(([ic, t, p, period]) => [ic, t, p, period ? { period, date: today } : {}])} />
     <div class="week" role="list" aria-label="Resumo da semana">{weekOf(today).map((d) => { const p = dayProgress(d, logs, ctx, snaps[d]), t = themeFor(d, ctx), past = d < today && first && d >= first; return <button role="listitem" key={d} class={d === today ? 'on' : ''} onClick={() => go('dia', { date: d })} aria-label={`${fmt(d, { weekday: 'long', day: 'numeric' })}, ${THEMES[t].short}`}><small>{D3[dow(d)]}</small><Ring pct={d <= today ? p.pct : 0} s={38} w={3}>{past && p.pct === 1 ? <Icon n="check" s={16} /> : parse(d).getDate()}</Ring><i class={`dot ${t}`} /><em>{THEMES[t].short}</em></button>; })}</div>
 
-    {ov && <div class="note calm"><b>{OVERRIDES[ov.type].title} até {fmt(ov.end)}</b><p>{OVERRIDES[ov.type].text}</p><button class="link" onClick={() => db.overrides.delete(ov.id)}>Voltar à rotina normal</button></div>}
+    {pause && <div class="note calm"><b>{pause.title}{ov ? ` até ${fmt(ov.end)}` : ''}</b><p>{pause.text}</p>{ov && <button class="link" onClick={() => db.overrides.delete(ov.id)}>Voltar à rotina normal</button>}</div>}
 
     <div class="rcards"><RoutineCard period="manha" date={today} open={() => go('rotina', { period: 'manha', date: today })} /><RoutineCard period="noite" date={today} open={() => go('rotina', { period: 'noite', date: today })} /></div>
 

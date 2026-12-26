@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useEnv, useMod, px, Page, Icon, Photo, Sheet, Field, Switch, Level, ask, toast, Seg } from './kit.jsx';
 import { db, toggleStep, pickForDay, uid } from '../db.js';
-import { stepsFor, themeFor, THEMES, suggestDays, weekIssues, inRamp } from '../engine/schedule.js';
+import { stepsFor, themeFor, THEMES, suggestDays, weekIssues, inRamp, pauseNote } from '../engine/schedule.js';
 import { isStrong } from '../engine/actives.js';
 import { D3, DAYS, dow, fmt, addDays, listPt } from '../engine/dates.js';
 
@@ -17,6 +17,7 @@ export function Step({ s, i, done, date, locked, go, mod }) {
   const tap = async () => { if (locked) return toast('Esse dia ainda não chegou'); await toggleStep(date, s, !done, mod); };
   const swap = (p) => mod === 'hair' ? pickForDay(date, s.id, p.id) : db.steps.update(s.id, { selected: p.id });
   return <li class={`step ${done ? 'done' : ''} ${open ? 'open' : ''}`}><div class="s-row"><button class="s-main" onClick={() => set(!open)} aria-expanded={open}><Photo p={s.product} cls="md" /><span><small>{i ? `${i}. ` : ''}{s.title}</small><b>{s.product.name}</b><em>{s.amount}</em></span></button><button class="tick" role="checkbox" aria-checked={done} aria-label={`Concluir ${s.title}`} onClick={tap}><Icon n="check" s={22} /></button></div>
+    {s.note && <p class="s-note">{s.note}</p>}
     {s.timer && !done && <Timer min={s.timer} label={s.timerLabel} />}
     {open && <div class="s-more"><p>{s.how || s.product.howTo}</p>{s.product.pauseText && <p class="caut"><Icon n="clock" s={18} />Pausa: {s.product.pauseText}</p>}{s.product.cautions && <p class="caut"><Icon n="alert" s={18} />{s.product.cautions}</p>}
       {opts.length > 1 && !s.virtual && <div class="opts"><small>{mod === 'hair' ? 'Trocar só hoje' : 'Trocar por'}</small>{opts.map((p) => <button key={p.id} aria-pressed={p.id === s.product.id} onClick={() => swap(p)}><Photo p={p} cls="xs" />{p.name}</button>)}</div>}
@@ -26,12 +27,13 @@ export function Step({ s, i, done, date, locked, go, mod }) {
 export function Routine({ period: p0, date, back, go }) {
   const { ctx, logs, today } = useEnv(), [period, setP] = useState(p0);
   const all = stepsFor(date, period, ctx), main = all.filter((s) => !s.optional), opt = all.filter((s) => s.optional);
-  const done = new Set(logs.filter((l) => l.date === date).map((l) => l.stepId)), n = main.filter((s) => done.has(s.id)).length, locked = date > today;
+  const done = new Set(logs.filter((l) => l.date === date).map((l) => l.stepId)), n = main.filter((s) => done.has(s.id)).length, locked = date > today, pause = pauseNote(date, ctx);
   const pv = period === 'manha' ? 'Rotina da manhã' : THEMES[themeFor(date, ctx)].title;
   const allDone = async () => { for (const s of main) if (!done.has(s.id)) await toggleStep(date, s, true); toast('Rotina completa'); };
   return <Page title={date === today ? 'Hoje' : fmt(date, { weekday: 'long', day: 'numeric', month: 'short' })} onBack={back} cls={period === 'noite' ? 'night' : 'day'} right={<button class="ib" aria-label="Editar rotina" onClick={() => go('etapas')}><Icon n="edit" /></button>}>
     <Seg label="Período" items={[['manha', 'Manhã'], ['noite', 'Noite']]} value={period} set={setP} />
     <div class="r-head"><h2>{pv}</h2><div class="bar-p" role="progressbar" aria-valuenow={n} aria-valuemax={main.length}><i style={{ width: `${main.length ? n / main.length * 100 : 0}%` }} /></div><p>{n === main.length && n ? 'Rotina completa. Sua pele agradece.' : `${n} de ${main.length} etapas. Siga de cima para baixo.`}</p></div>
+    {pause && <div class="note calm"><b>{pause.title}</b><p>{pause.text}</p></div>}
     <ol class="steps">{main.map((s, i) => <Step key={s.id + date} s={s} i={i + 1} done={done.has(s.id)} date={date} locked={locked} go={go} />)}</ol>
     {!main.length && <p class="empty">Nenhuma etapa neste período. Adicione em Editar rotina.</p>}
     {!locked && n < main.length && <button class="btn wide" onClick={allDone}>Marcar tudo como feito</button>}

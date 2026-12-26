@@ -100,3 +100,5 @@ dl{display:grid;gap:3px}dt{font-size:14px;color:var(--mute);margin-top:12px}dd{f
 .opts .grow{flex:1;text-align:left}.opts .x{width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}.opts+select{margin-top:8px}.tk{display:flex;gap:8px;align-items:center}table.full{width:100%;background:var(--card);border-radius:18px}table.full td,table.full th{white-space:normal}
 .layer>.hair{height:100%}
 .days.wrap button{flex:0 1 auto;padding:0 15px}.lab{font-weight:600;margin:22px 0 8px}.seg+.month,.seg+.wk{margin-top:14px}
+.s-note{margin:8px 8px 2px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,currentColor 9%,transparent);font-size:14px}.days.clean button{flex:1 1 auto;padding:0 10px}
+.note+.steps{margin-top:14px}

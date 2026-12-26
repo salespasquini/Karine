@@ -1,5 +1,6 @@
 import { addDays, diffDays, dow, DAYS, listPt } from './dates.js';
-import { analyzeSet, isExf, isRet, isStrong, pair } from './actives.js';
+import { analyzeSet, isExf, isEye, isOcclusive, isRet, isStrong, pair } from './actives.js';
+import { SUNDAY_TEXT, applyCleaning, cleaningText, exfoliates, skipsExfoliation } from './cleaning.js';
 
 export const RAMP_DAYS = 14;
 export const inRamp = (date, st = {}) => !st.routineStart || diffDays(st.routineStart, date) < RAMP_DAYS;
@@ -30,7 +31,7 @@ export const overrideFor = (date, overrides = []) => overrides.find((o) => date 
 export const OVERRIDES = {
   recuperacao: { title: 'Recuperação', text: 'Sem retinoides, ácidos nem esfoliantes. Só limpeza, reparo e protetor calmante.' },
   evento: { title: 'Véspera de evento', text: 'Sem retinoide nem esfoliante. Máscara e hidratante calmante.' },
-  limpeza_pro: { title: 'Limpeza profissional', text: '3 dias antes e 3 depois: só limpeza, hidratante calmante e protetor.' },
+  limpeza_pro: { title: 'Limpeza profissional', text: '3 dias antes e 3 depois: sem retinoides, ácidos nem esfoliantes. No dia e no seguinte, também sem clareador, sem maquiagem e com protetor sem álcool nem perfume.' },
 };
 
 const isTreat = (s) => s.group === 'tratamento' || s.group === 'semanal';
@@ -41,9 +42,10 @@ export function stepsFor(date, period, ctx) {
   const ids = new Set(due.map((s) => s.id));
   let out = due.filter((s) => !(s.skipWhen && ids.has(s.skipWhen))).map((s) => ({ ...s, product: pick(s, byId) })).filter((s) => s.product);
   const ov = overrideFor(date, overrides);
-  if (ov) {
+  if (ov?.type === 'limpeza_pro') out = applyCleaning(out, date, period, ov, products, byId);
+  else if (ov) {
     // Segurança por ativo, não por id: vale também para produtos que você cadastrar.
-    out = out.filter((s) => !isTreat(s) && !isStrong(s.product) && !(s.product.local && isExf(s.product)) && s.id !== 'n-olheira');
+    out = out.filter((s) => !isTreat(s) && !isStrong(s.product) && !(s.product.local && isExf(s.product)));
     if (ov.type !== 'evento') out = out.filter((s) => ['limpeza', 'hidratacao', 'protecao', 'espinha'].includes(s.product.category));
     const swap = (cat, tags) => {
       const alt = products.find((p) => p.status === 'em_uso' && p.category === cat && tags.every((t) => p.actives.includes(t)));
@@ -64,7 +66,21 @@ export function stepsFor(date, period, ctx) {
       }
     }
   }
+  if (skipsExfoliation(date, overrides)) out = out.filter((s) => !exfoliates(s.product) || s.product.local);
+  // A barreira do nariz só existe junto com o retinoide; a olheira fica com o creme de olhos
+  const ret = out.some((s) => isRet(s.product));
+  if (!ret) out = out.filter((s) => !s.withRet);
+  else out = out.map((s) => { if (!isEye(s.product) || s.product.category === 'mascaras') return s; const o = products.find((p) => p.status === 'em_uso' && isOcclusive(p)); return { ...s, note: `O ${s.product.name} protege a olheira. Não use ${o?.brand || 'vaselina'} nela: favorece milium.` }; });
   return out.sort((a, b) => a.order - b.order);
+}
+
+// Aviso do dia: o que está pausado e por quê
+export function pauseNote(date, ctx) {
+  const ov = overrideFor(date, ctx.overrides);
+  if (!ov) return skipsExfoliation(date, ctx.overrides) ? { title: 'Depois da limpeza de pele', text: SUNDAY_TEXT } : null;
+  if (ov.type !== 'limpeza_pro') return { ov, title: OVERRIDES[ov.type].title, text: OVERRIDES[ov.type].text };
+  const all = (c) => new Map(['manha', 'noite'].flatMap((p) => stepsFor(date, p, c)).map((s) => [s.product.id, s.product])), now = all(ctx);
+  return { ov, title: OVERRIDES[ov.type].title, text: cleaningText(date, ov, [...all({ ...ctx, overrides: [] }).values()].filter((p) => !now.has(p.id))) };
 }
 
 export const THEMES = {
