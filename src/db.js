@@ -76,23 +76,31 @@ export async function fetchBase(code) {
 }
 // Quem começou vazio não tem "gaps" e não recebe novidades da coleção
 export const hasNews = (kv) => !!kv.ready && !!kv.gaps && (kv.baseVersion || 1) < BASE_VERSION;
+async function patchArea(mod, n, src, today) {
+  const t = T[mod]; let added = 0, photos = 0;
+  for (const p of n.products || []) if (!await t.products.get(p.id)) { await t.products.add({ ...p, ...(mod === 'hair' ? { mod } : {}), createdAt: today }); await t.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
+  for (const s of n.steps || []) if (!await t.steps.get(s.id)) await t.steps.add(s);
+  for (const e of n.edits || []) { const row = await t[e.table].get(e.id); if (row && JSON.stringify(row[e.key] ?? null) === JSON.stringify(e.old ?? null)) await t[e.table].update(e.id, { [e.key]: e.new }); }
+  for (const x of n.prefer || []) { const s = await t.steps.get(x.step); if (s) await t.steps.update(s.id, { options: [x.product, ...s.options.filter((o) => o !== x.product)], selected: x.product }); }
+  // Foto nova só entra se a atual ainda for a original (mesmo tamanho) ou se não houver nenhuma
+  for (const x of n.photos || []) {
+    const cur = await t.photos.get('p-' + x.id);
+    if (await t.products.get(x.id) && (!cur || cur.buf.byteLength === x.was)) { await t.photos.put({ id: 'p-' + x.id, kind: 'produto', ref: x.id, date: today, type: 'image/jpeg', buf: b64ToBuf(src[x.id]) }); photos++; }
+  }
+  // Sai da coleção só o que estava parado e nunca foi usado
+  for (const id of n.drop || []) { const p = await t.products.get(id); if (p?.status === 'pausado' && !await t.logs.where('productId').equals(id).count()) { await t.products.delete(id); await t.photos.delete('p-' + id); await t.events.where('productId').equals(id).delete(); } }
+  return { added, photos };
+}
 // Soma as novidades sem apagar registros nem sobrescrever o que foi editado no aparelho
 export async function applyNews(seed, code) {
   let added = 0, photos = 0;
   await db.transaction('rw', db.tables, async () => {
     const from = await getKV('baseVersion', 1), today = iso();
+    // Novidades do cabelo só valem para quem já tem o módulo: quem ainda não tem recebe a coleção atual inteira
+    const hasHair = await getKV('hairBase');
     for (const n of (seed.patches || []).filter((x) => x.v > from)) {
-      for (const p of n.products || []) if (!await db.products.get(p.id)) { await db.products.add({ ...p, createdAt: today }); await db.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
-      for (const s of n.steps || []) if (!await db.steps.get(s.id)) await db.steps.add(s);
-      for (const e of n.edits || []) { const row = await db[e.table].get(e.id); if (row && JSON.stringify(row[e.key] ?? null) === JSON.stringify(e.old ?? null)) await db[e.table].update(e.id, { [e.key]: e.new }); }
-      for (const x of n.prefer || []) { const s = await db.steps.get(x.step); if (s) await db.steps.update(s.id, { options: [x.product, ...s.options.filter((o) => o !== x.product)], selected: x.product }); }
-      // Foto nova só entra se a atual ainda for a original (mesmo tamanho) ou se não houver nenhuma
-      for (const x of n.photos || []) {
-        const cur = await db.photos.get('p-' + x.id);
-        if (await db.products.get(x.id) && (!cur || cur.buf.byteLength === x.was)) { await db.photos.put({ id: 'p-' + x.id, kind: 'produto', ref: x.id, date: today, type: 'image/jpeg', buf: b64ToBuf(seed.photos[x.id]) }); photos++; }
-      }
-      // Sai da coleção só o que estava parado e nunca foi usado
-      for (const id of n.drop || []) { const p = await db.products.get(id); if (p?.status === 'pausado' && !await db.logs.where('productId').equals(id).count()) { await db.products.delete(id); await db.photos.delete('p-' + id); await db.events.where('productId').equals(id).delete(); } }
+      const got = [await patchArea('skin', n, seed.photos, today), ...(hasHair && n.hair ? [await patchArea('hair', n.hair, seed.hair.photos, today)] : [])];
+      for (const g of got) { added += g.added; photos += g.photos; }
       if (n.dropGaps) await setKV('gaps', (await getKV('gaps', [])).filter((g) => !n.dropGaps.some((d) => g.startsWith(d))));
     }
     added += await addHair(seed.hair);
