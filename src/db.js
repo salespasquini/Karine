@@ -21,6 +21,16 @@ db.version(1).stores({
   events: '++id, date, productId', // histórico: aberto, pausado, finalizado...
 });
 
+// Cabelo tem tabelas próprias: nada se mistura com a pele.
+db.version(2).stores({
+  hairProducts: 'id, status, category, barcode', hairSteps: 'id, period', hairLogs: 'id, date, productId, stepId', hairSnaps: 'date',
+  hairDiary: 'date', hairPhotos: 'id, kind, ref, date', hairDays: 'date', hairChat: '++id', hairEvents: '++id, date, productId',
+});
+export const T = {
+  skin: { products: db.products, steps: db.steps, logs: db.logs, snaps: db.snaps, diary: db.diary, photos: db.photos, chat: db.chat, events: db.events },
+  hair: { products: db.hairProducts, steps: db.hairSteps, logs: db.hairLogs, snaps: db.hairSnaps, diary: db.hairDiary, photos: db.hairPhotos, chat: db.hairChat, events: db.hairEvents },
+};
+
 export const uid = () => crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
 export const getKV = async (k, d) => (await db.kv.get(k))?.value ?? d;
 export const setKV = (key, value) => db.kv.put({ key, value });
@@ -34,6 +44,18 @@ export function useLive(fn, deps = [], initial) {
 const b64ToBuf = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
 const bufToB64 = (b) => { const u = new Uint8Array(b); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 
+// Coloca o módulo de cabelo no aparelho. Só acontece uma vez (hairBase marca que já entrou).
+async function addHair(h) {
+  if (!h || await getKV('hairBase')) return 0;
+  const today = iso(); let n = 0;
+  for (const p of h.products) if (!await db.hairProducts.get(p.id)) { await db.hairProducts.add({ ...p, mod: 'hair', createdAt: today }); await db.hairEvents.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Importado do seu histórico' }); n++; }
+  for (const s of h.steps) if (!await db.hairSteps.get(s.id)) await db.hairSteps.add(s);
+  for (const [ref, b] of Object.entries(h.photos)) if (!await db.hairPhotos.get('p-' + ref)) await db.hairPhotos.add({ id: 'p-' + ref, kind: 'produto', ref, date: today, type: 'image/jpeg', buf: b64ToBuf(b) });
+  if (!await getKV('hairProfile')) await setKV('hairProfile', h.profile);
+  if (!await getKV('hairFirst')) await setKV('hairFirst', today);
+  await setKV('hairBase', true);
+  return n;
+}
 export async function importBase(seed, code) {
   await db.transaction('rw', db.tables, async () => {
     const today = iso();
@@ -44,6 +66,7 @@ export async function importBase(seed, code) {
     await setKV('profile', seed.profile); await setKV('gaps', seed.gaps || []);
     await setKV('baseVersion', seed.version); await setKV('code', code);
     await setKV('reminders', DEFAULT_REMINDERS);
+    await addHair(seed.hair);
   });
 }
 // Baixa a coleção cifrada mais recente
@@ -56,7 +79,7 @@ export const hasNews = (kv) => !!kv.ready && !!kv.gaps && (kv.baseVersion || 1) 
 // Soma as novidades sem apagar registros nem sobrescrever o que foi editado no aparelho
 export async function applyNews(seed, code) {
   let added = 0, photos = 0;
-  await db.transaction('rw', db.products, db.steps, db.events, db.photos, db.kv, async () => {
+  await db.transaction('rw', db.tables, async () => {
     const from = await getKV('baseVersion', 1), today = iso();
     for (const n of (seed.patches || []).filter((x) => x.v > from)) {
       for (const p of n.products || []) if (!await db.products.get(p.id)) { await db.products.add({ ...p, createdAt: today }); await db.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
@@ -68,8 +91,11 @@ export async function applyNews(seed, code) {
         const cur = await db.photos.get('p-' + x.id);
         if (await db.products.get(x.id) && (!cur || cur.buf.byteLength === x.was)) { await db.photos.put({ id: 'p-' + x.id, kind: 'produto', ref: x.id, date: today, type: 'image/jpeg', buf: b64ToBuf(seed.photos[x.id]) }); photos++; }
       }
+      // Sai da coleção só o que estava parado e nunca foi usado
+      for (const id of n.drop || []) { const p = await db.products.get(id); if (p?.status === 'pausado' && !await db.logs.where('productId').equals(id).count()) { await db.products.delete(id); await db.photos.delete('p-' + id); await db.events.where('productId').equals(id).delete(); } }
       if (n.dropGaps) await setKV('gaps', (await getKV('gaps', [])).filter((g) => !n.dropGaps.some((d) => g.startsWith(d))));
     }
+    added += await addHair(seed.hair);
     await setKV('baseVersion', seed.version); await setKV('code', code);
   });
   return { added, photos };
@@ -83,49 +109,59 @@ export async function finishSetup({ routineStart, manha, noite }) {
   await setKV('settings', { routineStart, biweeklyAnchor: addDays(firstSun, 7) });
   const r = await getKV('reminders', DEFAULT_REMINDERS);
   await setKV('reminders', { ...r, manha: { ...r.manha, time: manha }, noite: { ...r.noite, time: noite } });
-  await setKV('first', iso()); await setKV('ready', true);
+  await setKV('first', iso()); if (!await getKV('hairFirst')) await setKV('hairFirst', iso()); await setKV('ready', true);
 }
 
 // Guarda a rotina planejada do dia, para o histórico não mudar se a rotina for editada depois
 export async function snapshot(date, ctx) {
-  const ids = (p) => stepsFor(date, p, ctx).filter((s) => !s.optional).map((s) => s.id);
-  await db.snaps.put({ date, manha: ids('manha'), noite: ids('noite') });
+  const plan = ctx.stepsFor || stepsFor, names = ctx.periods || ['manha', 'noite'];
+  await T[ctx.mod || 'skin'].snaps.put({ date, ...Object.fromEntries(names.map((p) => [p, plan(date, p, ctx).filter((s) => !s.optional).map((s) => s.id)])) });
 }
-export async function toggleStep(date, step, on) {
+export async function toggleStep(date, step, on, mod = 'skin') {
   const id = logId(date, step.id);
-  if (on) await db.logs.put({ id, date, stepId: step.id, period: step.period, productId: step.product.id, title: step.title, at: Date.now() });
-  else await db.logs.delete(id);
+  if (on) await T[mod].logs.put({ id, date, stepId: step.id, period: step.period, productId: step.product.id, title: step.title, at: Date.now() });
+  else await T[mod].logs.delete(id);
 }
 export async function setStatus(p, status) {
   if (p.status === status) return;
-  await db.products.update(p.id, { status, needsConfirm: false, ...(status === 'finalizado' ? { remaining: 0, finishedAt: iso() } : {}) });
-  await db.events.add({ date: iso(), productId: p.id, type: status, text: { em_uso: 'Em uso', pausado: 'Pausado', finalizado: 'Finalizado' }[status] });
+  const t = T[p.mod || 'skin'];
+  await t.products.update(p.id, { status, needsConfirm: false, ...(status === 'finalizado' ? { remaining: 0, finishedAt: iso() } : {}) });
+  await t.events.add({ date: iso(), productId: p.id, type: status, text: { em_uso: 'Em uso', pausado: 'Pausado', finalizado: 'Finalizado' }[status] });
 }
-export async function deleteProduct(id) {
-  await db.transaction('rw', db.products, db.photos, db.steps, db.events, async () => {
-    await db.products.delete(id); await db.photos.where('ref').equals(id).delete();
-    await db.steps.toCollection().modify((s, ref) => {
+// Troca de produto só naquele dia (não muda o rodízio)
+export async function pickForDay(date, stepId, productId) {
+  const r = await db.hairDays.get(date); await db.hairDays.put({ date, picks: { ...r?.picks, [stepId]: productId } });
+}
+export async function deleteProduct(id, mod = 'skin') {
+  const t = T[mod];
+  await db.transaction('rw', t.products, t.photos, t.steps, t.events, async () => {
+    await t.products.delete(id); await t.photos.where('ref').equals(id).delete();
+    await t.steps.toCollection().modify((s, ref) => {
       if (!s.options.includes(id)) return;
       s.options = s.options.filter((o) => o !== id);
       if (!s.options.length) delete ref.value; else if (s.selected === id) s.selected = s.options[0];
     });
   });
 }
-export const savePhoto = async (blob, kind, ref, extra = {}) => { const id = kind === 'produto' ? 'p-' + ref : uid(); await db.photos.put({ id, kind, ref, date: iso(), type: blob.type, buf: await blob.arrayBuffer(), ...extra }); return id; };
+export const savePhoto = async (blob, kind, ref, extra = {}, mod = 'skin') => { const id = kind === 'produto' ? 'p-' + ref : uid(); await T[mod].photos.put({ id, kind, ref, date: iso(), type: blob.type, buf: await blob.arrayBuffer(), ...extra }); return id; };
 
 export async function exportAll() {
   const out = { app: 'vico', backup: 1, at: new Date().toISOString(), tables: {} };
   for (const t of db.tables) out.tables[t.name] = await t.toArray();
   out.tables.kv = out.tables.kv.filter((r) => r.key !== 'code');
-  out.tables.photos = out.tables.photos.map(({ buf, ...p }) => ({ ...p, b64: bufToB64(buf) }));
+  for (const k of ['photos', 'hairPhotos']) out.tables[k] = out.tables[k].map(({ buf, ...p }) => ({ ...p, b64: bufToB64(buf) }));
   return new Blob([JSON.stringify(out)], { type: 'application/json' });
 }
 export async function importAll(text) {
   const d = JSON.parse(text);
   if (d?.app !== 'vico' || !d.tables?.products || !Array.isArray(d.tables.photos)) throw new Error('Este arquivo não é um backup do Viço.');
-  const photos = d.tables.photos.map(({ b64, ...p }) => ({ ...p, buf: b64ToBuf(b64) }));
+  for (const k of ['photos', 'hairPhotos']) if (d.tables[k]) d.tables[k] = d.tables[k].map(({ b64, ...p }) => ({ ...p, buf: b64ToBuf(b64) }));
+  // Backup de antes do módulo de cabelo: restaura a pele e não mexe no cabelo que já está no aparelho
+  const old = !d.tables.hairProducts;
   await db.transaction('rw', db.tables, async () => {
-    for (const t of db.tables) { await t.clear(); const rows = t.name === 'photos' ? photos : d.tables[t.name]; if (rows?.length) await t.bulkPut(rows); }
+    const keep = old ? (await db.kv.toArray()).filter((r) => r.key.startsWith('hair')) : [];
+    for (const t of db.tables) { if (old && t.name.startsWith('hair')) continue; await t.clear(); const rows = d.tables[t.name]; if (rows?.length) await t.bulkPut(rows); }
+    if (keep.length) await db.kv.bulkPut(keep);
   });
 }
 export const wipe = () => db.delete();

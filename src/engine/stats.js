@@ -3,15 +3,17 @@ import { stepsFor, themeFor } from './schedule.js';
 
 export const logId = (date, stepId) => `${date}|${stepId}`;
 
+// Serve aos dois módulos: ctx.periods e ctx.stepsFor trocam a grade (cabelo tem 4 momentos no dia).
 // Progresso de um dia. Dias passados usam a foto da rotina daquele dia (snapshot).
 export function dayProgress(date, logs, ctx, snap) {
   const done = new Set(logs.filter((l) => l.date === date).map((l) => l.stepId));
   const per = {};
-  for (const p of ['manha', 'noite']) {
-    const ids = snap ? snap[p] : stepsFor(date, p, ctx).filter((s) => !s.optional).map((s) => s.id);
+  const plan = ctx.stepsFor || stepsFor, names = ctx.periods || ['manha', 'noite'];
+  for (const p of names) {
+    const ids = snap ? snap[p] || [] : plan(date, p, ctx).filter((s) => !s.optional).map((s) => s.id);
     per[p] = { total: ids.length, done: ids.filter((i) => done.has(i)).length };
   }
-  const total = per.manha.total + per.noite.total, d = per.manha.done + per.noite.done;
+  const total = names.reduce((n, p) => n + per[p].total, 0), d = names.reduce((n, p) => n + per[p].done, 0);
   return { ...per, total, done: d, pct: total ? d / total : 0 };
 }
 
@@ -26,7 +28,7 @@ export function rangeProgress(from, to, logs, ctx, snaps, first) {
 
 // Dias seguidos com pelo menos uma rotina (manhã ou noite) completa. Hoje em aberto não quebra.
 export function streak(today, logs, ctx, snaps, first) {
-  const ok = (d) => { const p = dayProgress(d, logs, ctx, snaps[d]); return (p.manha.total && p.manha.done === p.manha.total) || (p.noite.total && p.noite.done === p.noite.total); };
+  const ok = (d) => { const p = dayProgress(d, logs, ctx, snaps[d]); return (ctx.periods || ['manha', 'noite']).some((k) => p[k].total && p[k].done === p[k].total); };
   let n = ok(today) ? 1 : 0;
   for (let d = addDays(today, -1); first && d >= first && ok(d); d = addDays(d, -1)) n++;
   return n;

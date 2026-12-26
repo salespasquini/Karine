@@ -1,11 +1,11 @@
 # Viço
 
-Diário de skincare para iPhone, em português. Funciona sem internet, sem conta e sem servidor: os dados ficam no aparelho.
+Diário de skincare e haircare para iPhone, em português. Funciona sem internet, sem conta e sem servidor: os dados ficam no aparelho.
 
-- **Hoje**: rotina de manhã e noite, progresso, próximo cuidado e pendências
-- **Calendário**: semana e mês, noites de tratamento, eventos e pausas de recuperação
-- **Coleção**: produtos, ingredientes, validade, código de barras e combinações
-- **Pele**: diário, fotos comparadas, evolução e relatórios
+- **Início**: progresso dos dois módulos, próximos cuidados, tratamentos, lembretes e calendário geral
+- **Skincare**: perfil, produtos, rotina de manhã e noite, calendário, diário, relatórios e combinações
+- **Haircare**: perfil, produtos, rotina capilar, cronograma, calendário, diário, relatórios e guia das ondas
+- Os dois módulos usam tabelas separadas (`src/hair/` e tabelas `hair*`) e só se encontram na tela inicial e no calendário geral
 - **Assistente**: respostas por regras, a partir dos dados do próprio app. Não é um modelo de linguagem.
 
 As orientações são gerais e não substituem dermatologista.

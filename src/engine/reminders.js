@@ -42,7 +42,7 @@ export function nextCare(now, { ctx, logs, snaps, reminders: r }) {
 }
 
 // Agenda concreta dos próximos avisos (app nativo: o iOS aceita até 64)
-export function upcoming(now, { ctx, lastPhoto, reminders: r }, days = 14, max = 60) {
+export function upcoming(now, { ctx, lastPhoto, reminders: r, extra = [] }, days = 14, max = 60) {
   const today = iso(now), out = [], at = (d, t) => { const [y, m, dd] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number); return new Date(y, m - 1, dd, h, mi); };
   const add = (d, t, title, body) => { const w = at(d, t); if (w > now) out.push({ at: w, title, body }); };
   for (let i = 0; i < days; i++) {
@@ -58,11 +58,11 @@ export function upcoming(now, { ctx, lastPhoto, reminders: r }, days = 14, max =
     if (r.validade.on && e && e.days >= 0) add(e.days > r.validade.before ? addDays(e.date, -r.validade.before) : addDays(today, 1), r.validade.time, 'Validade chegando', `${p.name} vence em ${fmtFull(e.date)}.`);
     if (r.reposicao.on && p.remaining != null && p.remaining <= LOW) add(addDays(today, 1), r.reposicao.time, 'Hora de repor', `${p.name} está acabando.`);
   }
-  return out.sort((a, b) => a.at - b.at).slice(0, max);
+  return [...out, ...extra].sort((a, b) => a.at - b.at).slice(0, max);
 }
 
 // Arquivo .ics: os lembretes viram eventos com alerta no Calendário do iPhone
-export function toICS(now, { ctx, lastPhoto, reminders: r }) {
+export function toICS(now, { ctx, lastPhoto, reminders: r, events = [] }) {
   const today = iso(now), esc = (s) => s.replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n');
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vico//Skincare//PT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Skincare'];
@@ -82,6 +82,7 @@ export function toICS(now, { ctx, lastPhoto, reminders: r }) {
     const e = p.status === 'em_uso' && expiryStatus(p, today);
     if (r.validade.on && e && e.days >= 0) { const d = addDays(e.date, -r.validade.before); ev('val-' + p.id, d < today ? today : d, r.validade.time, `Validade: ${p.name}`, `Vence em ${fmtFull(e.date)}.`); }
   }
+  for (const e of events) ev(...e);
   L.push('END:VCALENDAR');
   // linhas de no máximo 75 octetos
   return L.map((l) => { let o = '', n = 0; for (const c of l) { const b = new TextEncoder().encode(c).length; if (n + b > 73) { o += '\r\n '; n = 1; } o += c; n += b; } return o; }).join('\r\n') + '\r\n';

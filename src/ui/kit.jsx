@@ -1,6 +1,6 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
-import { db, useLive } from '../db.js';
+import { T, useLive } from '../db.js';
 
 export const Env = createContext(null);
 export const useEnv = () => useContext(Env);
@@ -16,18 +16,29 @@ const I = {
   moon: 'M19 14.500A7.500 7.500 0 0 1 9.500 5a7.500 7.500 0 1 0 9.500 9.500', sun: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8M12 3.500v1.500M12 19v1.500M3.500 12H5M19 12h1.500M6 6l1 1M17 17l1 1M6 18l1-1M17 7l1-1',
   alert: 'M12 4.500l8.500 15h-17zM12 10v4M12 16.800v.010', trash: 'M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13', edit: 'M5 19l1-4L16 5l3 3L9 18z', share: 'M12 14V4M8.500 7.500L12 4l3.500 3.500M6 11v9h12v-9', search: 'M10.500 5a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11M15 15l4.500 4.500', bell: 'M6 16.500c1.500-1.500 1.500-3 1.500-6a4.500 4.500 0 0 1 9 0c0 3 0 4.500 1.500 6zM10 19.500h4', mix: 'M9.500 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10M14.500 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10', chart: 'M4 19h16M6.500 15l4-5 3 3 4.500-7', drop: 'M12 4c3.500 4.500 5.500 7 5.500 10a5.500 5.500 0 0 1-11 0c0-3 2-5.500 5.500-10', up: 'M12 19V5M6 11l6-6 6 6', copy: 'M9 9h10v11H9zM5 15V4h10',
 };
+Object.assign(I, {
+  beleza: 'M12 13.500c-2.600 0-4.200-1.900-4.200-4.300C7.800 6.500 10 5 12 3.500c2 1.500 4.200 3 4.200 5.700 0 2.400-1.600 4.300-4.200 4.300M12 13.500V20.500M12 18c-2.800 0-5-1.300-5.800-3.800M12 18c2.800 0 5-1.300 5.800-3.800',
+  cabelo: 'M7 4c-2.500 3 2.500 5 0 8s2.500 5 0 8M12 4c-2.500 3 2.500 5 0 8s2.500 5 0 8M17 4c-2.500 3 2.500 5 0 8s2.500 5 0 8',
+  banho: 'M6 19.500V7a3 3 0 0 1 6 0M8.500 10.500a3.500 3.500 0 0 1 7 0zM10 14v1.500M12.500 14v1.500M15 14v1.500M10 18v1M12.500 18v1M15 18v1',
+  vento: 'M4 9h10a2.500 2.500 0 1 0-2.500-2.500M4 12.500h13.500a2.500 2.500 0 1 1-2.500 2.500M4 16h7a2 2 0 1 1-2 2',
+  crono: 'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4zM10 7h4M7 10v4M17 10v4M10 17h4', livro: 'M6 4.500h11.500v15H6a1.500 1.500 0 0 1 0-3h11.500M6 4.500A1.500 1.500 0 0 0 4.500 6v12M9 8.500h5',
+});
 export const Icon = ({ n, s = 24 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={I[n]} /></svg>;
 
 export const CATS = { limpeza: 'Limpeza', tratamento: 'Tratamento', hidratacao: 'Hidratação', protecao: 'Proteção solar', esfoliacao: 'Esfoliação', mascaras: 'Máscaras', espinha: 'Espinhas', preparacao: 'Pré-make', aparelhos: 'Aparelhos', outros: 'Outros' };
 export const STATUS = { em_uso: 'Em uso', pausado: 'Pausado', finalizado: 'Finalizado' };
+
+// Os componentes comuns servem aos dois módulos; cada um lê só as próprias tabelas
+export function useMod(mod = 'skin') { const e = useEnv(); return mod === 'hair' ? { ...e.hair, now: e.now, today: e.today } : e; }
+export const px = (mod) => mod === 'hair' ? 'h-' : '';
 
 export function useBlobUrl(row) {
   const [url, set] = useState(null);
   useEffect(() => { if (!row?.buf) { set(null); return; } const u = URL.createObjectURL(new Blob([row.buf], { type: row.type })); set(u); return () => URL.revokeObjectURL(u); }, [row?.id, row?.buf?.byteLength, row?.date]);
   return url;
 }
-export function Photo({ p, cls = '', id }) {
-  const row = useLive(() => db.photos.get(id || 'p-' + p?.id), [id, p?.id]);
+export function Photo({ p, cls = '', id, mod = p?.mod }) {
+  const row = useLive(() => T[mod || 'skin'].photos.get(id || 'p-' + p?.id), [id, p?.id, mod]);
   const url = useBlobUrl(row);
   return <span class={`photo ${cls}`}>{url ? <img src={url} alt={p ? p.name : ''} /> : <Icon n={p?.category === 'aparelhos' ? 'gear' : 'produtos'} s={28} />}</span>;
 }
@@ -46,6 +57,12 @@ export function Page({ title, onBack, right, children, cls = '' }) {
   useEffect(() => { document.querySelector('.page:last-of-type')?.scrollTo?.(0, 0); }, []);
   return <section class={`page ${cls}`}><header class="bar"><button class="ib" onClick={onBack} aria-label="Voltar"><Icon n="back" /></button><h1>{title}</h1><span class="bar-r">{right}</span></header><div class="page-body">{children}</div></section>;
 }
+// Tela de seção: vira página com botão voltar quando é aberta por cima de outra
+export function Screen({ title, back, right, children }) {
+  if (back) return <Page title={title} onBack={back} right={right}>{children}</Page>;
+  return <div class="tab"><header class="top"><h1>{title}</h1>{right}</header>{children}</div>;
+}
+export const Menu = ({ items, go, label }) => <nav class="menu" aria-label={label}>{items.map(([ic, t, page, props]) => <button key={t} onClick={() => go(page, props)}><i><Icon n={ic} /></i><span>{t}</span></button>)}</nav>;
 export const Switch = ({ on, set, label }) => <button class="switch" role="switch" aria-checked={!!on} aria-label={label} onClick={() => set(!on)}><i /></button>;
 export const Chips = ({ items, value, set, label }) => <div class="chips" role="group" aria-label={label}>{items.map(([k, t]) => <button key={k} aria-pressed={value === k} onClick={() => set(k)}>{t}</button>)}</div>;
 export const Seg = ({ items, value, set, label }) => <div class="seg" role="group" aria-label={label}>{items.map(([k, t]) => <button key={k} aria-pressed={value === k} onClick={() => set(k)}>{t}</button>)}</div>;

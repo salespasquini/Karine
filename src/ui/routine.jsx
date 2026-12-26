@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { useEnv, Page, Icon, Photo, Sheet, Field, Switch, Level, ask, toast, Seg } from './kit.jsx';
-import { db, toggleStep, uid } from '../db.js';
+import { useEnv, useMod, px, Page, Icon, Photo, Sheet, Field, Switch, Level, ask, toast, Seg } from './kit.jsx';
+import { db, toggleStep, pickForDay, uid } from '../db.js';
 import { stepsFor, themeFor, THEMES, suggestDays, weekIssues, inRamp } from '../engine/schedule.js';
 import { isStrong } from '../engine/actives.js';
 import { D3, DAYS, dow, fmt, addDays, listPt } from '../engine/dates.js';
@@ -12,14 +12,15 @@ function Timer({ min, label }) {
   return <button class={`timer ${end ? 'run' : ''}`} onClick={() => set(end ? null : Date.now() + min * 60000)}><Icon n="clock" s={18} />{label || 'Esperar'} <b>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b>{end ? ' · parar' : ''}</button>;
 }
 
-function Step({ s, i, done, date, locked, go }) {
-  const [open, set] = useState(false), { ctx } = useEnv(), opts = s.options.map((id) => ctx.byId[id]).filter((p) => p && p.status === 'em_uso');
-  const tap = async () => { if (locked) return toast('Esse dia ainda não chegou'); await toggleStep(date, s, !done); };
+export function Step({ s, i, done, date, locked, go, mod }) {
+  const [open, set] = useState(false), { ctx } = useMod(mod), opts = s.options.map((id) => ctx.byId[id]).filter((p) => p && p.status === 'em_uso');
+  const tap = async () => { if (locked) return toast('Esse dia ainda não chegou'); await toggleStep(date, s, !done, mod); };
+  const swap = (p) => mod === 'hair' ? pickForDay(date, s.id, p.id) : db.steps.update(s.id, { selected: p.id });
   return <li class={`step ${done ? 'done' : ''} ${open ? 'open' : ''}`}><div class="s-row"><button class="s-main" onClick={() => set(!open)} aria-expanded={open}><Photo p={s.product} cls="md" /><span><small>{i ? `${i}. ` : ''}{s.title}</small><b>{s.product.name}</b><em>{s.amount}</em></span></button><button class="tick" role="checkbox" aria-checked={done} aria-label={`Concluir ${s.title}`} onClick={tap}><Icon n="check" s={22} /></button></div>
     {s.timer && !done && <Timer min={s.timer} label={s.timerLabel} />}
-    {open && <div class="s-more"><p>{s.how || s.product.howTo}</p>{s.product.cautions && <p class="caut"><Icon n="alert" s={18} />{s.product.cautions}</p>}
-      {opts.length > 1 && !s.virtual && <div class="opts"><small>Trocar por</small>{opts.map((p) => <button key={p.id} aria-pressed={p.id === s.product.id} onClick={() => db.steps.update(s.id, { selected: p.id })}><Photo p={p} cls="xs" />{p.name}</button>)}</div>}
-      <button class="link" onClick={() => go('produto', { id: s.product.id })}>Ver produto</button></div>}</li>;
+    {open && <div class="s-more"><p>{s.how || s.product.howTo}</p>{s.product.pauseText && <p class="caut"><Icon n="clock" s={18} />Pausa: {s.product.pauseText}</p>}{s.product.cautions && <p class="caut"><Icon n="alert" s={18} />{s.product.cautions}</p>}
+      {opts.length > 1 && !s.virtual && <div class="opts"><small>{mod === 'hair' ? 'Trocar só hoje' : 'Trocar por'}</small>{opts.map((p) => <button key={p.id} aria-pressed={p.id === s.product.id} onClick={() => swap(p)}><Photo p={p} cls="xs" />{p.name}</button>)}</div>}
+      <button class="link" onClick={() => go(px(mod) + 'produto', { id: s.product.id })}>Ver produto</button></div>}</li>;
 }
 
 export function Routine({ period: p0, date, back, go }) {

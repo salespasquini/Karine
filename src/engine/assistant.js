@@ -10,13 +10,14 @@ const STOP = new Set('de da do e a o os as com para facial cream creme gel masca
 // Apelidos vêm do próprio cadastro (campo nickname)
 const nick = (p, words) => (p.nickname || []).some((n) => words.includes(n));
 
-export function findProducts(q, products) {
+export function findProducts(q, products, generic) {
   const words = norm(q).split(' '), set = new Set(words), hits = [];
-  const freq = {}; const tok = (p) => [...new Set(norm(`${p.name} ${p.brand}`).split(' '))].filter((w) => w.length > 2 && !STOP.has(w));
+  const freq = {}; const tok = (p) => [...new Set(norm(`${p.name} ${p.brand}`).split(' '))].filter((w) => w.length > 2 && !STOP.has(w) && !generic?.has(w));
   for (const p of products) for (const w of tok(p)) freq[w] = (freq[w] || 0) + 1;
   for (const p of products) {
     let score = 0; for (const w of tok(p)) if (set.has(w)) score += 1 / freq[w];
     if (nick(p, words)) score += 1;
+    if (score > 0 && generic) for (const w of new Set(norm(p.name).split(' '))) if (generic.has(w) && set.has(w)) score += 0.6; // desempata por palavra genérica
     if (score > 0) hits.push({ p, score: score + (p.status === 'em_uso' ? 0.01 : 0) });
   }
   hits.sort((a, b) => b.score - a.score);

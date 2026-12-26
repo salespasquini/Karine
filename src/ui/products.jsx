@@ -1,36 +1,38 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { scanCamera, scanFile } from '../barcode.js';
-import { useEnv, Page, Icon, Photo, Sheet, Field, Chips, Seg, Level, CATS, STATUS, ask, toast, shrink } from './kit.jsx';
+import { useEnv, useMod, px, Page, Screen, Icon, Photo, Sheet, Field, Chips, Seg, Level, CATS as SKIN_CATS, STATUS, ask, toast, shrink } from './kit.jsx';
 import { db, useLive, savePhoto, setStatus, deleteProduct, uid } from '../db.js';
 import { ACTIVES, detectActives, pair, overlaps, RANK, isStrong } from '../engine/actives.js';
 import { expiryStatus, missingInfo } from '../engine/expiry.js';
+import { missingHair } from '../hair/reminders.js';
+import { HCATS } from '../hair/catalog.js';
 import { weekIssues, stepsFor, suggestDays } from '../engine/schedule.js';
 import { fmtFull, addDays, DAYS, dow, listPt, iso } from '../engine/dates.js';
 import { norm } from '../engine/assistant.js';
 import { StepEdit } from './routine.jsx';
 
-export function Products({ go }) {
-  const { ctx, today } = useEnv(), [cat, setCat] = useState('todos'), [st, setSt] = useState('em_uso'), [q, setQ] = useState(''), [add, setAdd] = useState(false);
+export function Products({ go, back, mod }) {
+  const CATS = mod === 'hair' ? HCATS : SKIN_CATS, { ctx, today } = useMod(mod), [cat, setCat] = useState('todos'), [st, setSt] = useState('em_uso'), [q, setQ] = useState(''), [add, setAdd] = useState(false);
   const w = norm(q), list = ctx.products.filter((p) => (w ? norm(`${p.name} ${p.brand} ${p.ingredients.join(' ')}`).includes(w) : p.status === st) && (cat === 'todos' || p.category === cat));
   const cats = [['todos', 'Todos'], ...Object.entries(CATS).filter(([k]) => ctx.products.some((p) => p.category === k))], cnt = (s) => ctx.products.filter((p) => p.status === s).length;
-  return <div class="tab"><header class="top"><h1>Minha coleção</h1><button class="ib" aria-label="Combinações" onClick={() => go('combinacoes')}><Icon n="mix" /></button><button class="ib solid" aria-label="Adicionar produto" onClick={() => setAdd(true)}><Icon n="plus" /></button></header>
-    <label class="search"><Icon n="search" s={20} /><input id="q" type="search" placeholder="Produto, marca ou ingrediente" aria-label="Buscar" value={q} onInput={(e) => setQ(e.target.value)} /></label>
+  return <Screen title={mod === 'hair' ? 'Coleção capilar' : 'Coleção skincare'} back={back} right={<>{mod !== 'hair' && <button class="ib" aria-label="Combinações" onClick={() => go('combinacoes')}><Icon n="mix" /></button>}<button class="ib solid" aria-label="Adicionar produto" onClick={() => setAdd(true)}><Icon n="plus" /></button></>}>
+    <label class="search"><Icon n="search" s={20} /><input id={px(mod) + 'q'} type="search" placeholder="Produto, marca ou ingrediente" aria-label="Buscar" value={q} onInput={(e) => setQ(e.target.value)} /></label>
     {!w && <Seg label="Status" items={Object.entries(STATUS).map(([k, t]) => [k, `${t} ${cnt(k)}`])} value={st} set={setSt} />}
     <Chips label="Categoria" items={cats} value={cat} set={setCat} />
-    <div class="grid">{list.map((p) => { const e = expiryStatus(p, today); return <button key={p.id} class="pcard" onClick={() => go('produto', { id: p.id })}><Photo p={p} />{e && e.level !== 'ok' && <span class={`tag ${e.level}`}>{e.level === 'vencido' ? 'Vencido' : `${e.days} dias`}</span>}<small>{p.brand}</small><b>{p.name}</b><em>{p.frequency}</em></button>; })}</div>
+    <div class="grid">{list.map((p) => { const e = expiryStatus(p, today); return <button key={p.id} class="pcard" onClick={() => go(px(mod) + 'produto', { id: p.id })}><Photo p={p} />{e && e.level !== 'ok' && <span class={`tag ${e.level}`}>{e.level === 'vencido' ? 'Vencido' : `${e.days} dias`}</span>}<small>{p.brand}</small><b>{p.name}</b><em>{p.frequency}</em></button>; })}</div>
     {!list.length && <p class="empty">{w ? 'Nada encontrado.' : 'Nenhum produto aqui.'}</p>}
-    {add && <AddSheet close={() => setAdd(false)} go={go} />}</div>;
+    {add && <AddSheet close={() => setAdd(false)} go={go} mod={mod} />}</Screen>;
 }
 
-function AddSheet({ close, go }) {
-  const { ctx } = useEnv(), [scan, setScan] = useState(false), [busy, setBusy] = useState('');
-  const photo = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await shrink(f, 800); close(); go('editar', { draft: { photo: b } }); } catch { toast('Não consegui ler essa foto'); } };
+function AddSheet({ close, go, mod }) {
+  const { ctx } = useMod(mod), edit = px(mod) + 'editar', [scan, setScan] = useState(false), [busy, setBusy] = useState('');
+  const photo = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await shrink(f, 800); close(); go(edit, { draft: { photo: b } }); } catch { toast('Não consegui ler essa foto'); } };
   const code = async (barcode) => {
-    setScan(false); const own = ctx.products.find((p) => p.barcode === barcode); if (own) { close(); toast('Você já tem esse produto'); return go('produto', { id: own.id }); }
-    setBusy(`Buscando ${barcode}…`); const draft = await lookup(barcode); setBusy(''); close(); toast(draft.name ? 'Encontrei. Confira os dados' : 'Código lido, mas o produto não está na base aberta. Complete os dados'); go('editar', { draft });
+    setScan(false); const own = ctx.products.find((p) => p.barcode === barcode); if (own) { close(); toast('Você já tem esse produto'); return go(px(mod) + 'produto', { id: own.id }); }
+    setBusy(`Buscando ${barcode}…`); const draft = await lookup(barcode); setBusy(''); close(); toast(draft.name ? 'Encontrei. Confira os dados' : 'Código lido, mas o produto não está na base aberta. Complete os dados'); go(edit, { draft });
   };
   if (scan) return <Scanner onCode={code} onClose={() => setScan(false)} />;
-  return <Sheet title="Adicionar produto" onClose={close}>{busy ? <p class="empty">{busy}</p> : <div class="add"><label><Icon n="camera" s={30} /><span><b>Fotografar</b><small>Foto do produto e dados à mão</small></span><input id="add-ph" type="file" accept="image/*" hidden onChange={photo} /></label><button onClick={() => setScan(true)}><Icon n="barcode" s={30} /><span><b>Ler código de barras</b><small>Busca na base aberta Open Beauty Facts</small></span></button><button onClick={() => { close(); go('editar', { draft: {} }); }}><Icon n="edit" s={30} /><span><b>Cadastrar manualmente</b><small>Nome, marca e ingredientes</small></span></button></div>}</Sheet>;
+  return <Sheet title="Adicionar produto" onClose={close}>{busy ? <p class="empty">{busy}</p> : <div class="add"><label><Icon n="camera" s={30} /><span><b>Fotografar</b><small>Foto do produto e dados à mão</small></span><input id="add-ph" type="file" accept="image/*" hidden onChange={photo} /></label><button onClick={() => setScan(true)}><Icon n="barcode" s={30} /><span><b>Ler código de barras</b><small>Busca na base aberta Open Beauty Facts</small></span></button><button onClick={() => { close(); go(edit, { draft: {} }); }}><Icon n="edit" s={30} /><span><b>Cadastrar manualmente</b><small>Nome, marca e ingredientes</small></span></button></div>}</Sheet>;
 }
 
 // Só o número do código sai do aparelho.
@@ -96,7 +98,7 @@ export function EditProduct({ id, draft, back, go }) {
   return <Page title={id ? 'Editar produto' : 'Novo produto'} onBack={() => back()}><form onSubmit={save} class="form">
     <label class="ph-edit">{url ? <span class="photo big"><img src={url} alt="" /></span> : <Photo p={cur || { category: f.category }} cls="big" />}<span class="link">{cur || url ? 'Trocar foto' : 'Adicionar foto'}</span><input id="f-ph" type="file" accept="image/*" hidden onChange={pick} /></label>
     <Field label="Nome"><input id="f-n" value={f.name} onInput={up('name')} required /></Field><Field label="Marca"><input id="f-b" value={f.brand} onInput={up('brand')} /></Field>
-    <Field label="Categoria"><select id="f-c" value={f.category} onChange={up('category')}>{Object.entries(CATS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Field>
+    <Field label="Categoria"><select id="f-c" value={f.category} onChange={up('category')}>{Object.entries(SKIN_CATS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Field>
     <div class="two"><Field label="Aberto em"><input id="f-o" type="date" value={f.openedAt || ''} onInput={up('openedAt')} /></Field><Field label="Validade impressa"><input id="f-e" type="date" value={f.expiresAt || ''} onInput={up('expiresAt')} /></Field></div>
     <div class="field"><span>Dura depois de aberto</span><div class="days pao">{PAO.map((m) => <button type="button" key={m} aria-pressed={f.paoMonths === m} onClick={() => set({ ...f, paoMonths: f.paoMonths === m ? null : m })}>{m}M</button>)}</div><small>É o número no desenho do potinho aberto, na embalagem.</small></div>
     <Field label="Ingredientes" hint="No iPhone, toque no campo e use Digitalizar Texto para ler o rótulo com a câmera."><textarea id="f-i" rows="4" value={f.ingredientsText} onInput={up('ingredientsText')} /></Field>
@@ -108,9 +110,9 @@ export function EditProduct({ id, draft, back, go }) {
     <button class="btn wide">Salvar produto</button>{id && <button type="button" class="link red" onClick={del}>Excluir produto</button>}</form></Page>;
 }
 
-export function Missing({ back, go }) {
-  const { ctx } = useEnv(), l = ctx.products.filter((p) => missingInfo(p).length);
-  return <Page title="Completar dados" onBack={back}><p class="sub">Com essas datas eu aviso antes de vencer. Não inventei nenhuma: pegue os produtos e preencha aos poucos.</p><ul class="rows">{l.map((p) => <li key={p.id}><button onClick={() => go('editar', { id: p.id })}><Photo p={p} cls="sm" /><span><b>{p.name}</b><small>Falta {listPt(missingInfo(p))}</small></span><Icon n="next" s={18} /></button></li>)}</ul>{!l.length && <p class="empty">Tudo preenchido.</p>}</Page>;
+export function Missing({ back, go, mod }) {
+  const { ctx } = useMod(mod), info = mod === 'hair' ? missingHair : missingInfo, l = ctx.products.filter((p) => info(p).length);
+  return <Page title="Completar dados" onBack={back}><p class="sub">Com essas datas eu aviso antes de vencer. Não inventei nenhuma: pegue os produtos e preencha aos poucos.</p><ul class="rows">{l.map((p) => <li key={p.id}><button onClick={() => go(px(mod) + 'editar', { id: p.id })}><Photo p={p} cls="sm" /><span><b>{p.name}</b><small>Falta {listPt(info(p))}</small></span><Icon n="next" s={18} /></button></li>)}</ul>{!l.length && <p class="empty">Tudo preenchido.</p>}</Page>;
 }
 
 export function Combos({ back, go }) {
