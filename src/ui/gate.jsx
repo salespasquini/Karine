@@ -17,7 +17,7 @@ export function Install({ skip }) {
 }
 
 const WHY = { rede: 'Não consegui baixar sua coleção. Verifique a internet e tente de novo.', codigo: 'Código incorreto. Confira letras e números.' };
-const say = (n) => toast(n ? `${n} ${n === 1 ? 'produto novo' : 'produtos novos'} na sua coleção` : 'Coleção atualizada');
+const say = ({ added: n, photos: f }) => toast(n ? `${n} ${n === 1 ? 'produto novo' : 'produtos novos'} na sua coleção` : f ? `${f} ${f === 1 ? 'foto nova' : 'fotos novas'} na sua coleção` : 'Coleção atualizada');
 
 // Novidades da coleção: com o código guardado entram sozinhas; sem ele, pede uma vez
 export function News({ saved }) {

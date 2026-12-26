@@ -55,19 +55,24 @@ export async function fetchBase(code) {
 export const hasNews = (kv) => !!kv.ready && !!kv.gaps && (kv.baseVersion || 1) < BASE_VERSION;
 // Soma as novidades sem apagar registros nem sobrescrever o que foi editado no aparelho
 export async function applyNews(seed, code) {
-  let added = 0;
-  await db.transaction('rw', db.products, db.steps, db.events, db.kv, async () => {
+  let added = 0, photos = 0;
+  await db.transaction('rw', db.products, db.steps, db.events, db.photos, db.kv, async () => {
     const from = await getKV('baseVersion', 1), today = iso();
     for (const n of (seed.patches || []).filter((x) => x.v > from)) {
-      for (const p of n.products) if (!await db.products.get(p.id)) { await db.products.add({ ...p, createdAt: today }); await db.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
-      for (const s of n.steps) if (!await db.steps.get(s.id)) await db.steps.add(s);
-      for (const e of n.edits) { const row = await db[e.table].get(e.id); if (row && row[e.key] === e.old) await db[e.table].update(e.id, { [e.key]: e.new }); }
-      for (const x of n.prefer) { const s = await db.steps.get(x.step); if (s) await db.steps.update(s.id, { options: [x.product, ...s.options.filter((o) => o !== x.product)], selected: x.product }); }
-      await setKV('gaps', (await getKV('gaps', [])).filter((g) => !n.dropGaps.some((d) => g.startsWith(d))));
+      for (const p of n.products || []) if (!await db.products.get(p.id)) { await db.products.add({ ...p, createdAt: today }); await db.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
+      for (const s of n.steps || []) if (!await db.steps.get(s.id)) await db.steps.add(s);
+      for (const e of n.edits || []) { const row = await db[e.table].get(e.id); if (row && JSON.stringify(row[e.key] ?? null) === JSON.stringify(e.old ?? null)) await db[e.table].update(e.id, { [e.key]: e.new }); }
+      for (const x of n.prefer || []) { const s = await db.steps.get(x.step); if (s) await db.steps.update(s.id, { options: [x.product, ...s.options.filter((o) => o !== x.product)], selected: x.product }); }
+      // Foto nova só entra se a atual ainda for a original (mesmo tamanho) ou se não houver nenhuma
+      for (const x of n.photos || []) {
+        const cur = await db.photos.get('p-' + x.id);
+        if (await db.products.get(x.id) && (!cur || cur.buf.byteLength === x.was)) { await db.photos.put({ id: 'p-' + x.id, kind: 'produto', ref: x.id, date: today, type: 'image/jpeg', buf: b64ToBuf(seed.photos[x.id]) }); photos++; }
+      }
+      if (n.dropGaps) await setKV('gaps', (await getKV('gaps', [])).filter((g) => !n.dropGaps.some((d) => g.startsWith(d))));
     }
     await setKV('baseVersion', seed.version); await setKV('code', code);
   });
-  return added;
+  return { added, photos };
 }
 export async function startEmpty(name) {
   await setKV('profile', { name, skin: '', goals: [] }); await setKV('reminders', DEFAULT_REMINDERS);
