@@ -27,9 +27,12 @@ db.version(2).stores({
   hairProducts: 'id, status, category, barcode', hairSteps: 'id, period', hairLogs: 'id, date, productId, stepId', hairSnaps: 'date',
   hairDiary: 'date', hairPhotos: 'id, kind, ref, date', hairDays: 'date', hairChat: '++id', hairEvents: '++id, date, productId',
 });
+// Maquiagem também: tabelas só dela, somadas sem tocar nas outras
+db.version(3).stores({ makeProducts: 'id, status, category, barcode', makePhotos: 'id, kind, ref, date', makeEvents: '++id, date, productId', makeChat: '++id', makeLooks: 'id, date', makeKits: 'id' });
 export const T = {
   skin: { products: db.products, steps: db.steps, logs: db.logs, snaps: db.snaps, diary: db.diary, photos: db.photos, chat: db.chat, events: db.events },
   hair: { products: db.hairProducts, steps: db.hairSteps, logs: db.hairLogs, snaps: db.hairSnaps, diary: db.hairDiary, photos: db.hairPhotos, chat: db.hairChat, events: db.hairEvents },
+  make: { products: db.makeProducts, photos: db.makePhotos, chat: db.makeChat, events: db.makeEvents },
 };
 
 export const uid = () => crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -57,6 +60,15 @@ async function addHair(h) {
   await setKV('hairBase', true);
   return n;
 }
+async function addMake(m) {
+  if (!m || await getKV('makeBase')) return 0;
+  const today = iso(); let n = 0;
+  for (const p of m.products) if (!await db.makeProducts.get(p.id)) { await db.makeProducts.add({ ...p, mod: 'make', createdAt: today }); await db.makeEvents.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Importado da sua lista' }); n++; }
+  for (const [ref, b] of Object.entries(m.photos)) if (!await db.makePhotos.get('p-' + ref)) await db.makePhotos.add({ id: 'p-' + ref, kind: 'produto', ref, date: today, type: 'image/jpeg', buf: b64ToBuf(b) });
+  if (!await getKV('makeProfile')) await setKV('makeProfile', m.profile || {});
+  await setKV('makeBase', true);
+  return n;
+}
 export async function importBase(seed, code) {
   await db.transaction('rw', db.tables, async () => {
     const today = iso();
@@ -67,7 +79,7 @@ export async function importBase(seed, code) {
     await setKV('profile', seed.profile); await setKV('gaps', seed.gaps || []);
     await setKV('baseVersion', seed.version); await setKV('code', code);
     await setKV('reminders', DEFAULT_REMINDERS);
-    await addHair(seed.hair);
+    await addHair(seed.hair); await addMake(seed.make);
   });
 }
 // Baixa a coleção cifrada mais recente
@@ -89,7 +101,7 @@ export async function tidyRetNights() {
 }
 async function patchArea(mod, n, src, today) {
   const t = T[mod]; let added = 0, photos = 0;
-  for (const p of n.products || []) if (!await t.products.get(p.id)) { await t.products.add({ ...p, ...(mod === 'hair' ? { mod } : {}), createdAt: today }); await t.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
+  for (const p of n.products || []) if (!await t.products.get(p.id)) { await t.products.add({ ...p, ...(mod !== 'skin' ? { mod } : {}), createdAt: today }); await t.events.add({ date: today, productId: p.id, type: 'cadastrado', text: 'Adicionado à coleção' }); added++; }
   for (const s of n.steps || []) if (!await t.steps.get(s.id)) await t.steps.add(s);
   for (const e of n.edits || []) { const row = await t[e.table].get(e.id); if (row && JSON.stringify(row[e.key] ?? null) === JSON.stringify(e.old ?? null)) await t[e.table].update(e.id, { [e.key]: e.new }); }
   for (const x of n.prefer || []) { const s = await t.steps.get(x.step); if (s) await t.steps.update(s.id, { options: [x.product, ...s.options.filter((o) => o !== x.product)], selected: x.product }); }
@@ -108,13 +120,13 @@ export async function applyNews(seed, code) {
   await db.transaction('rw', db.tables, async () => {
     const from = await getKV('baseVersion', 1), today = iso();
     // Novidades do cabelo só valem para quem já tem o módulo: quem ainda não tem recebe a coleção atual inteira
-    const hasHair = await getKV('hairBase');
+    const hasHair = await getKV('hairBase'), hasMake = await getKV('makeBase');
     for (const n of (seed.patches || []).filter((x) => x.v > from)) {
-      const got = [await patchArea('skin', n, seed.photos, today), ...(hasHair && n.hair ? [await patchArea('hair', n.hair, seed.hair.photos, today)] : [])];
+      const got = [await patchArea('skin', n, seed.photos, today), ...(hasHair && n.hair ? [await patchArea('hair', n.hair, seed.hair.photos, today)] : []), ...(hasMake && n.make ? [await patchArea('make', n.make, seed.make.photos, today)] : [])];
       for (const g of got) { added += g.added; photos += g.photos; }
       if (n.dropGaps) await setKV('gaps', (await getKV('gaps', [])).filter((g) => !n.dropGaps.some((d) => g.startsWith(d))));
     }
-    added += await addHair(seed.hair);
+    added += await addHair(seed.hair); added += await addMake(seed.make);
     await setKV('baseVersion', seed.version); await setKV('code', code);
   });
   return { added, photos };
@@ -153,6 +165,10 @@ export async function pickForDay(date, stepId, productId) {
 }
 export async function deleteProduct(id, mod = 'skin') {
   const t = T[mod];
+  if (mod === 'make') return db.transaction('rw', t.products, t.photos, db.makeKits, async () => {
+    await t.products.delete(id); await t.photos.delete('p-' + id);
+    await db.makeKits.toCollection().modify((k) => { k.items = k.items.filter((x) => x !== id); k.packed = k.packed.filter((x) => x !== id); });
+  });
   await db.transaction('rw', t.products, t.photos, t.steps, t.events, async () => {
     await t.products.delete(id); await t.photos.where('ref').equals(id).delete();
     await t.steps.toCollection().modify((s, ref) => {
@@ -164,22 +180,27 @@ export async function deleteProduct(id, mod = 'skin') {
 }
 export const savePhoto = async (blob, kind, ref, extra = {}, mod = 'skin') => { const id = kind === 'produto' ? 'p-' + ref : uid(); await T[mod].photos.put({ id, kind, ref, date: iso(), type: blob.type, buf: await blob.arrayBuffer(), ...extra }); return id; };
 
+// Lookbook
+export const saveLook = async (look, extra = {}) => { const id = look.id || 'l-' + uid(); await db.makeLooks.put({ rating: 0, notes: '', fav: false, done: [], date: iso(), ...look, ...extra, id }); return id; };
+export const deleteLook = (id) => db.transaction('rw', db.makeLooks, db.makePhotos, async () => { await db.makeLooks.delete(id); await db.makePhotos.where('ref').equals(id).delete(); });
+
+const PHOTOS = ['photos', 'hairPhotos', 'makePhotos'];
 export async function exportAll() {
   const out = { app: 'vico', backup: 1, at: new Date().toISOString(), tables: {} };
   for (const t of db.tables) out.tables[t.name] = await t.toArray();
   out.tables.kv = out.tables.kv.filter((r) => r.key !== 'code');
-  for (const k of ['photos', 'hairPhotos']) out.tables[k] = out.tables[k].map(({ buf, ...p }) => ({ ...p, b64: bufToB64(buf) }));
+  for (const k of PHOTOS) out.tables[k] = out.tables[k].map(({ buf, ...p }) => ({ ...p, b64: bufToB64(buf) }));
   return new Blob([JSON.stringify(out)], { type: 'application/json' });
 }
 export async function importAll(text) {
   const d = JSON.parse(text);
   if (d?.app !== 'vico' || !d.tables?.products || !Array.isArray(d.tables.photos)) throw new Error('Este arquivo não é um backup do Viço.');
-  for (const k of ['photos', 'hairPhotos']) if (d.tables[k]) d.tables[k] = d.tables[k].map(({ b64, ...p }) => ({ ...p, buf: b64ToBuf(b64) }));
-  // Backup de antes do módulo de cabelo: restaura a pele e não mexe no cabelo que já está no aparelho
-  const old = !d.tables.hairProducts;
+  for (const k of PHOTOS) if (d.tables[k]) d.tables[k] = d.tables[k].map(({ b64, ...p }) => ({ ...p, buf: b64ToBuf(b64) }));
+  // Backup de antes de um módulo existir: restaura o que tem e não mexe no módulo que já está no aparelho
+  const old = [!d.tables.hairProducts && 'hair', !d.tables.makeProducts && 'make'].filter(Boolean), mine = (k) => old.some((m) => k.startsWith(m));
   await db.transaction('rw', db.tables, async () => {
-    const keep = old ? (await db.kv.toArray()).filter((r) => r.key.startsWith('hair')) : [];
-    for (const t of db.tables) { if (old && t.name.startsWith('hair')) continue; await t.clear(); const rows = d.tables[t.name]; if (rows?.length) await t.bulkPut(rows); }
+    const keep = (await db.kv.toArray()).filter((r) => mine(r.key));
+    for (const t of db.tables) { if (mine(t.name)) continue; await t.clear(); const rows = d.tables[t.name]; if (rows?.length) await t.bulkPut(rows); }
     if (keep.length) await db.kv.bulkPut(keep);
   });
 }

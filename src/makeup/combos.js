@@ -9,6 +9,7 @@ const friend = (a, b) => FRIENDS.find(([x, y]) => (x === a && y === b) || (x ===
 function tonePair(a, b) {
   const [, ta, ia] = TONES[a], [, tb, ib] = TONES[b], f = friend(a, b);
   if (f) return [5, f[2]];
+  if (a === 'multicor' || b === 'multicor') return [3, 'A paleta tem várias cores: escolha nela um tom próximo da outra cor, ou um neutro.'];
   if (a === b) return [4, `Os dois são ${toneName(a).toLowerCase()}: efeito monocromático, difícil de errar.`];
   if (NEUTRAL.has(a) || NEUTRAL.has(b)) return [3, `${toneName(NEUTRAL.has(a) ? a : b)} é neutro e acompanha qualquer cor.`];
   if (ta && ta === tb) return ia + ib >= 6 ? [1, 'Mesma temperatura, mas as duas cores são fortes. Escolha uma para aparecer.'] : [4, `As duas cores são ${ta > 0 ? 'quentes' : 'frias'}: ficam harmônicas.`];

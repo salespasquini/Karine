@@ -1,3 +1,5 @@
+import { colorsOf, makePending } from '../makeup/reminders.js';
+import { isTool } from '../makeup/catalog.js';
 import { News } from './gate.jsx';
 import { useState } from 'preact/hooks';
 import { useEnv, Icon, Menu, Page, Photo, Ring, ask, toast } from './kit.jsx';
@@ -23,10 +25,10 @@ function Arc({ pct, night }) {
 }
 
 export const openPending = (go, today) => (x) => ({ routine: () => go('rotina', { period: x.period, date: today }), product: () => go('produto', { id: x.product }), photo: () => go('registro', { date: today }), missing: () => go('faltando'),
-  'h-routine': () => go('h-rotina', { date: today }), 'h-product': () => go('h-produto', { id: x.product }), 'h-photo': () => go('h-registro', { date: today }), 'h-missing': () => go('h-faltando') })[x.kind]();
+  'h-routine': () => go('h-rotina', { date: today }), 'h-product': () => go('h-produto', { id: x.product }), 'h-photo': () => go('h-registro', { date: today }), 'h-missing': () => go('h-faltando'), 'm-product': () => go('m-produto', { id: x.product }), 'm-missing': () => go('m-faltando'), 'm-wash': () => go('m-pinceis') })[x.kind]();
 export function Pending({ list, go, today, tag }) {
   const [more, setMore] = useState(false), open = openPending(go, today);
-  return list.length > 0 && <section><h2>Lembretes pendentes</h2><ul class="rows">{(more ? list : list.slice(0, 3)).map((x) => <li key={x.id} class={x.kind.startsWith('h-') ? 'hair' : ''}><button onClick={() => open(x)}><span class="ri"><Icon n={{ routine: x.period === 'manha' ? 'sun' : 'moon', 'h-routine': 'cabelo', photo: 'camera', product: 'alert', missing: 'edit' }[x.kind] || { photo: 'camera', product: 'alert', missing: 'edit' }[x.kind.slice(2)]} s={20} /></span><span><b>{x.title}</b><small>{tag ? `${x.kind.startsWith('h-') ? 'Cabelo' : 'Pele'} · ` : ''}{x.text}</small></span><Icon n="next" s={18} /></button></li>)}</ul>{list.length > 3 && !more && <button class="link" onClick={() => setMore(true)}>Ver todos os {list.length}</button>}</section>;
+  return list.length > 0 && <section><h2>Lembretes pendentes</h2><ul class="rows">{(more ? list : list.slice(0, 3)).map((x) => <li key={x.id} class={{ h: 'hair', m: 'make' }[/^([hm])-/.exec(x.kind)?.[1]] || ''}><button onClick={() => open(x)}><span class="ri"><Icon n={{ routine: x.period === 'manha' ? 'sun' : 'moon', 'h-routine': 'cabelo', photo: 'camera', product: 'alert', missing: 'edit' }[x.kind] || { photo: 'camera', product: 'alert', missing: 'edit', wash: 'pincel' }[x.kind.slice(2)]} s={20} /></span><span><b>{x.title}</b><small>{tag ? `${{ h: 'Cabelo', m: 'Make' }[/^([hm])-/.exec(x.kind)?.[1]] || 'Pele'} · ` : ''}{x.text}</small></span><Icon n="next" s={18} /></button></li>)}</ul>{list.length > 3 && !more && <button class="link" onClick={() => setMore(true)}>Ver todos os {list.length}</button>}</section>;
 }
 
 export function RoutineCard({ period, date, open, max = 4 }) {
@@ -78,14 +80,16 @@ export function SkinProfile({ back, go }) {
 export function Home({ go, tab }) {
   const e = useEnv(), { today, now, profile } = e, H = e.hair, h = new Date().getHours(), night = now.getHours() >= 18;
   const sk = dayProgress(today, e.logs, e.ctx, e.snaps[today]), hr = dayProgress(today, H.logs, H.ctx, H.snaps[today]), nx = nextCare(now, e), nh = nextHair(now, H), day = (d) => d === today ? 'Hoje' : d === addDays(today, 1) ? 'Amanhã' : fmt(d, { weekday: 'long' });
-  const list = [...pending(now, e), ...hairPending(now, H)], rank = (x) => /routine/.test(x.kind) ? 0 : /product/.test(x.kind) ? 1 : 2, pend = list.sort((a, b) => rank(a) - rank(b));
+  const M = e.make, inUse = M.ctx.products.filter((p) => p.status === 'em_uso' && !isTool(p)).length;
+  const list = [...pending(now, e), ...hairPending(now, H), ...makePending(now, M)], rank = (x) => /routine/.test(x.kind) ? 0 : /product/.test(x.kind) ? 1 : 2, pend = list.sort((a, b) => rank(a) - rank(b));
   const treats = Array.from({ length: 7 }, (_, i) => addDays(today, i)).flatMap((d) => { const t = themeFor(d, e.ctx), st = stepsFor(d, 'noite', e.ctx).filter((s) => s.group), hh = nextTreats(d, H.ctx, 1);
     return [...(st.length && t !== 'leve' && t !== 'descanso' ? [{ d, t, title: THEMES[t].short, text: listPt(st.map((s) => s.product.name)), go: () => go('dia', { date: d }) }] : []), ...hh.map((x) => ({ d, hair: true, t: `h-${x.t}`, title: TREATS[x.t], text: x.s.product.name, go: () => go('h-dia', { date: d }) }))]; });
   const Prog = ({ p, name, k, sub }) => <button class={`prog ${k}`} onClick={() => tab(k)}><Ring pct={p.pct} s={92} w={7}><span>{Math.round(p.pct * 100)}%</span></Ring><b>{name}</b><small>{sub}</small></button>;
   const hTheme = hairTheme(today, H.ctx);
   return <div class="tab home inicio">
     <header class={`hero ${night ? 'is-night' : ''}`}><div class="hero-top"><span><small>Minha beleza · {fmt(today, { weekday: 'long', day: 'numeric', month: 'long' })}</small><h1>{h >= 4 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'}, {profile?.name}</h1></span><button class="ib" onClick={() => go('config')} aria-label="Ajustes"><Icon n="gear" /></button></div>
-      <div class="progs"><Prog p={sk} k="pele" name="Skincare" sub={sk.pct === 1 ? 'Tudo feito' : `${sk.done} de ${sk.total} etapas`} /><Prog p={hr} k="cabelo" name="Haircare" sub={hr.total ? hr.pct === 1 ? 'Tudo feito' : `${hr.done} de ${hr.total} etapas` : 'Nada para hoje'} /></div></header>
+      <div class="progs"><Prog p={sk} k="pele" name="Skincare" sub={sk.pct === 1 ? 'Tudo feito' : `${sk.done} de ${sk.total} etapas`} /><Prog p={hr} k="cabelo" name="Haircare" sub={hr.total ? hr.pct === 1 ? 'Tudo feito' : `${hr.done} de ${hr.total} etapas` : 'Nada para hoje'} />
+        <button class="prog make" onClick={() => tab('make')}><span class="pal" aria-hidden="true">{colorsOf(M.ctx.products, 4).map((c) => <i key={c} style={{ background: c }} />)}</span><b>Makeup</b><small>{inUse ? `${inUse} produtos` : 'Cadastrar produtos'}</small></button></div></header>
     {e.news && <News saved={e.code} />}
     <section><h2>Próximos cuidados</h2><ul class="rows">
       <li><button onClick={() => go('rotina', { period: nx.period, date: nx.date })}><span class="ri"><Icon n={nx.period === 'manha' ? 'sun' : 'moon'} s={20} /></span><span><b>{nx.period === 'manha' ? 'Rotina da manhã' : THEMES[themeFor(nx.date, e.ctx)].title}</b><small>Pele · {day(nx.date).toLowerCase()} às {nx.time}</small></span><Icon n="next" s={18} /></button></li>

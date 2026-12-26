@@ -6,6 +6,7 @@ import './styles.css';
 import { db, useLive, snapshot, hasNews, tidyRetNights } from './db.js';
 import { Env, Icon, Overlays } from './ui/kit.jsx';
 import { Install, Unlock, Setup, needsInstall } from './ui/gate.jsx';
+import * as Mk from './ui/makeup.jsx';
 import { Home, SkinArea, SkinProfile } from './ui/home.jsx';
 import { HairArea, HairProfile, HairRoutine, HairSteps, HairPlan, HairCalendar, HairDay, HairGuide, HairProduct, HairEdit, HairCombos } from './ui/hair.jsx';
 import { GeneralCalendar, GeneralDay } from './ui/general.jsx';
@@ -23,10 +24,12 @@ import { syncNative, isNative } from './native.js';
 
 // O mesmo componente atende os dois módulos; mod: 'hair' aponta para as tabelas de cabelo
 const hair = (C) => (p) => <div class="hair"><C {...p} mod="hair" /></div>;
-const TABS = [['hoje', 'Início', Home], ['pele', 'Skincare', SkinArea], ['cabelo', 'Haircare', hair(HairArea)], ['calendario', 'Calendário', GeneralCalendar], ['assistente', 'Assistente', Assistant]];
+const make = (C) => (p) => <div class="make"><C {...p} mod="make" /></div>;
+const TABS = [['hoje', 'Início', Home], ['pele', 'Skincare', SkinArea], ['cabelo', 'Haircare', hair(HairArea)], ['make', 'Makeup', make(Mk.MakeArea)], ['calendario', 'Calendário', GeneralCalendar], ['assistente', 'Assistente', Assistant]];
 const PAGES = { rotina: Routine, etapas: Steps, dia: Day, produto: Product, editar: EditProduct, faltando: Missing, combinacoes: Combos, registro: Entry, comparar: Compare, config: Settings, minhapele: SkinProfile, calendario: Calendar, produtos: Products, diario: DiaryPage, relatorios: ReportsPage, geral: GeneralDay,
   'h-cabelo': hair(HairProfile), 'h-produtos': hair(Products), 'h-produto': hair(HairProduct), 'h-editar': hair(HairEdit), 'h-faltando': hair(Missing), 'h-rotina': hair(HairRoutine), 'h-etapas': hair(HairSteps), 'h-cronograma': hair(HairPlan), 'h-calendario': hair(HairCalendar), 'h-dia': hair(HairDay),
-  'h-diario': hair(DiaryPage), 'h-registro': hair(Entry), 'h-comparar': hair(Compare), 'h-relatorios': hair(ReportsPage), 'h-guia': hair(HairGuide), 'h-combinacoes': hair(HairCombos) };
+  'h-diario': hair(DiaryPage), 'h-registro': hair(Entry), 'h-comparar': hair(Compare), 'h-relatorios': hair(ReportsPage), 'h-guia': hair(HairGuide), 'h-combinacoes': hair(HairCombos),
+  'm-produtos': make(Mk.Collection), 'm-produto': make(Mk.MakeProduct), 'm-editar': make(Mk.MakeEdit), 'm-faltando': make(Mk.Missing), 'm-estudio': make(Mk.Studio), 'm-look': make(Mk.LookView), 'm-lookbook': make(Mk.Lookbook), 'm-novolook': make(Mk.LookEdit), 'm-aulas': make(Mk.Learn), 'm-aula': make(Mk.Lesson), 'm-combinar': make(Mk.Combine), 'm-pinceis': make(Mk.BrushMap), 'm-necessaire': make(Mk.Kits), 'm-perfil': make(Mk.MakePrefs) };
 
 function App() {
   const [clock, tick] = useState(() => new Date()), [skip, setSkip] = useState(false), [tab, setTab] = useState('hoje'), [stack, setStack] = useState([]);
@@ -35,13 +38,15 @@ function App() {
   const products = useLive(() => db.products.toArray(), []), steps = useLive(() => db.steps.toArray(), []), overrides = useLive(() => db.overrides.toArray(), []), logs = useLive(() => db.logs.toArray(), []), snapRows = useLive(() => db.snaps.toArray(), []);
   const lastPhoto = useLive(async () => (await db.photos.where('kind').equals('pele').sortBy('date')).at(-1)?.date || null, [], null);
   const H = useLive(async () => ({ products: await db.hairProducts.toArray(), steps: await db.hairSteps.toArray(), days: await db.hairDays.toArray(), logs: await db.hairLogs.toArray(), snaps: await db.hairSnaps.toArray(), lastDiary: await db.hairDiary.orderBy('date').last(), lastPhoto: (await db.hairPhotos.where('kind').equals('cabelo').sortBy('date')).at(-1)?.date || null }), []);
+  const M = useLive(async () => ({ products: await db.makeProducts.toArray(), looks: await db.makeLooks.toArray(), kits: await db.makeKits.toArray(), ph: await db.makePhotos.where('kind').equals('produto').primaryKeys() }), []);
   const now = logicalNow(clock), today = iso(now);
   const env = useMemo(() => {
-    if (!kv || !products || !steps || !overrides || !logs || !snapRows || !H) return null;
+    if (!kv || !products || !steps || !overrides || !logs || !snapRows || !H || !M) return null;
     const ctx = { products: [...products].sort((a, b) => a.name.localeCompare(b.name, 'pt')), steps, overrides, settings: kv.settings || {}, byId: Object.fromEntries(products.map((p) => [p.id, p])) };
     return { ctx, logs, snaps: Object.fromEntries(snapRows.map((s) => [s.date, s])), reminders: { ...DEFAULT_REMINDERS, ...kv.reminders }, profile: kv.profile, first: kv.first, gaps: kv.gaps || [], lastPhoto, news: hasNews(kv), code: kv.code, now, today, backupAt: kv.backupAt,
-      hair: { ctx: { mod: 'hair', periods: PERIODS, stepsFor: hairSteps, products: [...H.products].sort((a, b) => a.name.localeCompare(b.name, 'pt')), steps: H.steps, days: Object.fromEntries(H.days.map((d) => [d.date, d.picks])), byId: Object.fromEntries(H.products.map((p) => [p.id, p])) }, logs: H.logs, snaps: Object.fromEntries(H.snaps.map((s) => [s.date, s])), lastPhoto: H.lastPhoto, lastDiary: H.lastDiary, first: kv.hairFirst, profile: kv.hairProfile, reminders: { ...DEFAULT_HAIR_REMINDERS, ...kv.hairReminders } } };
-  }, [H, kv, products, steps, overrides, logs, snapRows, lastPhoto, +clock, today]);
+      hair: { ctx: { mod: 'hair', periods: PERIODS, stepsFor: hairSteps, products: [...H.products].sort((a, b) => a.name.localeCompare(b.name, 'pt')), steps: H.steps, days: Object.fromEntries(H.days.map((d) => [d.date, d.picks])), byId: Object.fromEntries(H.products.map((p) => [p.id, p])) }, logs: H.logs, snaps: Object.fromEntries(H.snaps.map((s) => [s.date, s])), lastPhoto: H.lastPhoto, lastDiary: H.lastDiary, first: kv.hairFirst, profile: kv.hairProfile, reminders: { ...DEFAULT_HAIR_REMINDERS, ...kv.hairReminders } },
+      make: { ctx: { mod: 'make', products: [...M.products].sort((a, b) => a.name.localeCompare(b.name, 'pt')), byId: Object.fromEntries(M.products.map((p) => [p.id, p])) }, withPhoto: new Set(M.ph.map((k) => k.slice(2))), looks: [...M.looks].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)), kits: Object.fromEntries(M.kits.map((k) => [k.id, k])), profile: kv.makeProfile || {}, lessons: kv.makeLessons || [] } };
+  }, [H, M, kv, products, steps, overrides, logs, snapRows, lastPhoto, +clock, today]);
   const ready = kv?.ready;
   useEffect(() => { if (env && ready) snapshot(today, env.ctx); }, [ready, today, products, steps, overrides, kv?.settings]);
   useEffect(() => { if (env && ready) snapshot(today, env.hair.ctx); }, [ready, today, H?.products.length, JSON.stringify(H?.steps), JSON.stringify(H?.days), H?.products.map((p) => p.status).join()]);

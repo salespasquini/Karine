@@ -25,7 +25,7 @@ export function Products({ go, back, mod }) {
     {add && <AddSheet close={() => setAdd(false)} go={go} mod={mod} />}</Screen>;
 }
 
-function AddSheet({ close, go, mod }) {
+export function AddSheet({ close, go, mod }) {
   const { ctx } = useMod(mod), edit = px(mod) + 'editar', [scan, setScan] = useState(false), [busy, setBusy] = useState('');
   const photo = async (e) => { const f = e.target.files[0]; if (!f) return; try { const b = await shrink(f, 800); close(); go(edit, { draft: { photo: b } }); } catch { toast('Não consegui ler essa foto'); } };
   const code = async (barcode) => {

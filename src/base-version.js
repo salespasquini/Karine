@@ -1,2 +1,2 @@
 // Suba este número junto com a versão da coleção cifrada em public/base.bin
-export const BASE_VERSION = 6;
+export const BASE_VERSION = 7;

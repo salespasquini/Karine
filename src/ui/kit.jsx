@@ -1,6 +1,8 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { T, useLive } from '../db.js';
+import { hexOf, tonesOf } from '../makeup/catalog.js';
+import { Art } from './art.jsx';
 
 export const Env = createContext(null);
 export const useEnv = () => useContext(Env);
@@ -23,14 +25,17 @@ Object.assign(I, {
   vento: 'M4 9h10a2.500 2.500 0 1 0-2.500-2.500M4 12.500h13.500a2.500 2.500 0 1 1-2.500 2.500M4 16h7a2 2 0 1 1-2 2',
   crono: 'M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4zM10 7h4M7 10v4M17 10v4M10 17h4', livro: 'M6 4.500h11.500v15H6a1.500 1.500 0 0 1 0-3h11.500M6 4.500A1.500 1.500 0 0 0 4.500 6v12M9 8.500h5',
 });
+Object.assign(I, {
+  make: 'M9 11V6.5L13.500 3.500V11M8 11h7v3H8zM7 14h9v6.500H7z', pincel: 'M19.500 4.500c-4 1-8 5-10 8l2 2c3-2 7-6 8-10M9.500 12.500l-1.500 1.500 2 2 1.500-1.500M8 14c-2.500 0-2.500 4-4.500 5.500C6.500 20.500 10 19 10 16', bolsa: 'M4.500 9.500h15l-1.200 10H5.700zM8.500 9.500a3.500 3.500 0 0 1 7 0M4.500 13h15', coracao: 'M12 19.500C7 16 4 13 4 9.500A4 4 0 0 1 12 8a4 4 0 0 1 8 1.500c0 3.500-3 6.500-8 10', paleta: 'M12 4a8 8 0 1 0 0 16c1.500 0 1.800-1 1.300-2-.6-1.300.2-2.500 1.700-2.500h2a3 3 0 0 0 3-3C20 7.500 16.400 4 12 4M8 11h.010M11 7.800h.010M15 8.500h.010M8.500 14.800h.010', estrela: 'M12 4l2.300 5 5.200.6-3.900 3.600 1.100 5.300L12 15.800l-4.700 2.700 1.100-5.300L4.500 9.600 9.700 9z', filtro: 'M4 7h16M7 12h10M10 17h4',
+});
 export const Icon = ({ n, s = 24 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={I[n]} /></svg>;
 
 export const CATS = { limpeza: 'Limpeza', tratamento: 'Tratamento', hidratacao: 'Hidratação', protecao: 'Proteção solar', esfoliacao: 'Esfoliação', mascaras: 'Máscaras', espinha: 'Espinhas', preparacao: 'Pré-make', aparelhos: 'Aparelhos', outros: 'Outros' };
 export const STATUS = { em_uso: 'Em uso', pausado: 'Pausado', finalizado: 'Finalizado' };
 
 // Os componentes comuns servem aos dois módulos; cada um lê só as próprias tabelas
-export function useMod(mod = 'skin') { const e = useEnv(); return mod === 'hair' ? { ...e.hair, now: e.now, today: e.today } : e; }
-export const px = (mod) => mod === 'hair' ? 'h-' : '';
+export function useMod(mod = 'skin') { const e = useEnv(); return mod === 'hair' || mod === 'make' ? { ...e[mod], now: e.now, today: e.today } : e; }
+export const px = (mod) => ({ hair: 'h-', make: 'm-' })[mod] || '';
 
 export function useBlobUrl(row) {
   const [url, set] = useState(null);
@@ -40,6 +45,8 @@ export function useBlobUrl(row) {
 export function Photo({ p, cls = '', id, mod = p?.mod }) {
   const row = useLive(() => T[mod || 'skin'].photos.get(id || 'p-' + p?.id), [id, p?.id, mod]);
   const url = useBlobUrl(row);
+  // Maquiagem sem foto mostra a cor da ficha
+  if (!url && p?.mod === 'make' && !id) return <span class={`photo ${cls} swatch`} style={{ '--sw': hexOf(tonesOf(p)[0]) }}><Art p={p} /></span>;
   return <span class={`photo ${cls}`}>{url ? <img src={url} alt={p ? p.name : ''} /> : <Icon n={p?.category === 'aparelhos' ? 'gear' : 'produtos'} s={28} />}</span>;
 }
 
