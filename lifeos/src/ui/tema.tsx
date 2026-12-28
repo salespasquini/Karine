@@ -6,11 +6,14 @@ import type { Destaque } from '@/services/conta';
 const claro = {
   fundo: '#F6F2EB', superficie: '#FFFDF9', tinta: '#2E2B2A', suave: '#6B645F', linha: '#E3DACE',
   acao: '#2E2B2A', sobreAcao: '#FAF6EF', foco: '#7B6DA3', erro: '#9A4048',
+  // Gráficos: par conferido para daltonismo e contraste contra a superfície.
+  entrada: '#6F5FB0', saida: '#B8702A',
 };
 export type Cores = typeof claro;
 const escuro: Cores = {
   fundo: '#1B1918', superficie: '#262322', tinta: '#F1EBE2', suave: '#B0A79F', linha: '#3B3633',
   acao: '#F1EBE2', sobreAcao: '#262322', foco: '#B9ADDB', erro: '#E3A0A4',
+  entrada: '#9384CC', saida: '#B8772E',
 };
 
 /** `marca` identifica a pessoa em barras e pontos; `fundo` e `texto` formam o avatar e os blocos. */

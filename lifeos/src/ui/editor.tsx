@@ -13,11 +13,11 @@ import { useTema } from './tema';
 import { useEnvio } from './usar-envio';
 
 /** Abre um registro pelo id e o mantém em dia com o banco. */
-export function Carregar<T extends Registro>({ tabela, id, sumiu, children }: {
-  tabela: string; id: string; sumiu: string; children(r: T): ReactNode;
+export function Carregar<T extends Registro>({ tabela, id, colunas, sumiu, children }: {
+  tabela: string; colunas?: string; id: string; sumiu: string; children(r: T): ReactNode;
 }) {
   const { cores } = useTema();
-  const ler = useCallback(async () => ({ registro: await buscar<T>(tabela, id) }), [tabela, id]);
+  const ler = useCallback(async () => ({ registro: await buscar<T>(tabela, id, colunas) }), [tabela, id, colunas]);
   const { dados, erro, recarregar } = useConsulta(ler, [tabela]);
   if (dados?.registro) return children(dados.registro);
   return (
@@ -60,7 +60,9 @@ export function useRascunho<T extends Registro, R extends Partilha>(atual: T | n
 type Textos = { novo: string; editar: string; este: string; excluir: string };
 
 /** Moldura comum de edição: descarte, conflito, visibilidade, autoria, histórico e exclusão. */
-export function Editor<T extends Registro, R extends Partilha>({ tabela, textos, rascunho, valido, gravar, children, depois }: {
+export function Editor<T extends Registro, R extends Partilha>({ tabela, textos, rascunho, valido, gravar, children, depois, semResponsavel, aposPartilha }: {
+  /** Campos que só fazem sentido depois de escolher quem vê. */
+  semResponsavel?: boolean; aposPartilha?: ReactNode;
   tabela: string; textos: Textos; rascunho: ReturnType<typeof useRascunho<T, R>>; valido: boolean;
   gravar(base: T | null, r: R): Promise<unknown>; children: ReactNode; depois?: ReactNode;
 }) {
@@ -103,8 +105,9 @@ export function Editor<T extends Registro, R extends Partilha>({ tabela, textos,
       ) : null}
       <Cartao>
         {children}
-        <EscolhaVisibilidade visibilidade={r.visibility} responsavel={r.assigned_to} donoId={base?.owner_id ?? eu.id}
+        <EscolhaVisibilidade semResponsavel={semResponsavel} visibilidade={r.visibility} responsavel={r.assigned_to} donoId={base?.owner_id ?? eu.id}
           onChange={(visibility, assigned_to) => mudar({ visibility, assigned_to } as Partial<R>)} />
+        {aposPartilha}
         {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}
         <Botao titulo="Salvar" onPress={() => void salvar()} ocupado={envio.ocupado} desligado={!sujo || !valido} />
       </Cartao>

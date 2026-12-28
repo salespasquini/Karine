@@ -85,6 +85,15 @@ function Navegacao() {
           <Stack.Screen name="compromissos/[id]" />
           <Stack.Screen name="tarefas/index" />
           <Stack.Screen name="tarefas/[id]" />
+          <Stack.Screen name="financas/index" />
+          <Stack.Screen name="financas/[id]" />
+          <Stack.Screen name="financas/carteira" />
+          <Stack.Screen name="financas/conta/[id]" />
+          <Stack.Screen name="financas/cartao/[id]" />
+          <Stack.Screen name="financas/cartao-dados/[id]" />
+          <Stack.Screen name="financas/fatura/[id]" />
+          <Stack.Screen name="financas/limites" />
+          <Stack.Screen name="financas/acerto" />
           <Stack.Screen name="personalizar" />
           <Stack.Screen name="excluir-conta" />
           <Stack.Screen name="trocar-senha" options={{ presentation: 'modal' }} />

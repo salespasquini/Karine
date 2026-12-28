@@ -4,6 +4,7 @@ type Bruto = { message?: string; code?: string; name?: string; status?: number }
 export function mensagemDeErro(e: unknown): string {
   const { message = '', code = '', name = '', status } = (e ?? {}) as Bruto;
   if (code === 'P0001') return message;
+  if (code === '23505') return 'Já existe um registro igual a este.';
   if (code === 'invalid_credentials') return 'E-mail ou senha incorretos.';
   if (code === 'email_not_confirmed') return 'Confirme seu e-mail pelo link que enviamos.';
   if (code === 'user_already_exists' || code === 'email_exists') return 'Já existe uma conta com esse e-mail.';

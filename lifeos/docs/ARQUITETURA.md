@@ -49,6 +49,18 @@ Todas as tabelas dos módulos têm as mesmas colunas (`app_private.record_base`)
 - **Mudar só um dia** (`detach_event`) tira a data da série e cria um avulso com o autor original.
 - **Concluir tarefa que se repete** (`complete_task`) cria a próxima; um índice único impede duplicar.
 
+## Financeiro
+
+- **Dinheiro** é inteiro em centavos, do banco à tela. Totais, saldos, faturas e acertos são calculados no banco (`20270101000100_financeiro.sql`).
+- **Lançamento sem vencimento** já aconteceu. Com vencimento, só conta depois da baixa (`settled`).
+- **Faturas** nascem por gatilho a partir das compras; ninguém grava fatura direto. O pagamento é uma transferência, e o total pago é a soma delas.
+- **A fatura leva o mês do vencimento.** Compra no dia do fechamento entra na seguinte, com ajuste por compra (`invoice_shift`).
+- **Relatórios** contam cada parcela no mês dela. Transferência, pagamento de fatura e acerto não são gasto.
+- **Três visões:** Meu (o que eu paguei), do par (só o que compartilhou e pagou) e Nosso (tudo que é compartilhado).
+- **Divisão** é escolhida em cada despesa e guardada em centavos exatos. Sem escolha, a despesa fica fora do acerto; nada é presumido.
+- **Privacidade:** conta ou cartão do casal não recebe lançamento privado, porque saldo e fatura revelariam o valor. Compra do casal em cartão particular mostra a compra, não o cartão.
+- **Quem sai do espaço** deixa os lançamentos compartilhados com quem fica. Se depois eles forem alterados, o saldo da conta particular de quem saiu também muda.
+
 ## Tempo real
 
 O Supabase Realtime aplica a mesma RLS. Quando algo deixa de ser compartilhado, o par para de receber a linha; o aviso chega pelo evento `unshared` em `audit_logs`, e a tela deve se atualizar por ele.

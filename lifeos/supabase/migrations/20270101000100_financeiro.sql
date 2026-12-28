@@ -310,11 +310,11 @@ $$;
 
 -- Parcelas por mês. mine: saiu do meu bolso; partner: o que o par compartilhou e pagou; ours: tudo que é dos dois.
 create function app_private.entries(p_scope text) returns table (
-  id uuid, kind text, category text, payer_id uuid, settled boolean, month date, amount_cents bigint, first_installment boolean)
+  id uuid, kind text, category text, payer_id uuid, settled boolean, month date, amount_cents bigint)
 language sql stable set search_path = '' as $$
   select t.id, t.kind, t.category, t.payer_id, t.settled,
     (date_trunc('month', t.occurred_on) + make_interval(months => k))::date,
-    t.amount_cents / t.installments + (k < t.amount_cents % t.installments)::int, k = 0
+    t.amount_cents / t.installments + (k < t.amount_cents % t.installments)::int
   from public.transactions t cross join lateral generate_series(0, t.installments - 1) k
   where t.kind in ('income', 'expense') and case p_scope
     when 'mine' then t.payer_id = auth.uid()

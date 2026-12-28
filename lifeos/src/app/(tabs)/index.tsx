@@ -17,6 +17,7 @@ import { LinhaEvento } from '@/ui/calendario';
 import { Avatar, Botao, Cartao, Falha, Icone, Linha, Tela, Texto } from '@/ui/componentes';
 import { Historico, TrocaArea } from '@/ui/compartilhado';
 import { LinhaTarefa } from '@/ui/linha-tarefa';
+import { ProximasContas } from '@/ui/financas';
 import { ListaNotas } from '@/ui/lista-notas';
 import { useTema } from '@/ui/tema';
 
@@ -126,6 +127,7 @@ function Cartoes({ ids }: { ids: string[] }) {
         </View>
       );
     }), Boolean(comuns)),
+    contas: () => <ProximasContas visao="nosso" />,
     anotacoes: () => <Notas />,
     atividade: () => <Historico limite={5} vazio={VAZIO_ATIVIDADE} />,
   } : {
@@ -133,6 +135,7 @@ function Cartoes({ ids }: { ids: string[] }) {
     dia: () => espera(eventos, oc && doDia(oc, hoje).length ? doDia(oc, hoje).map((o) => <LinhaEvento key={o.chave} o={o} />) : vazio('Dia livre.'), Boolean(oc)),
     tarefas: () => listaTarefas(minhas, 'Tudo em dia.'),
     casal: () => (dados?.espaco ? <Historico limite={3} vazio={VAZIO_ATIVIDADE} /> : null),
+    contas: () => <ProximasContas visao="meu" />,
     anotacoes: () => <Notas />,
   };
 

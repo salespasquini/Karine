@@ -5,7 +5,7 @@
 | 1 | Projeto, design system, contas, banco multiusuário | Concluída |
 | 2 | Convite e aceite nas telas, Nosso Espaço, foto, sair, exportar e excluir conta | Concluída |
 | 3 | Dashboard, agenda, tarefas | Concluída (lembretes ficam na Fase 9) |
-| 4 | Financeiro | A fazer |
+| 4 | Financeiro | Concluída |
 | 5 | Hábitos, metas, diário, casa, compras | A fazer (anotações simples adiantadas para a Fase 2) |
 | 6 | Trabalho, estudos, treinos, sono, viagens, pets | A fazer |
 | 7 | Assistente | A fazer |
@@ -23,6 +23,15 @@
 - **Telas**, com dois navegadores ao mesmo tempo: convite e aceite ao vivo, nota privada invisível, nota compartilhada sincronizada, autoria, histórico, edição simultânea, voltar a privado, foto, exportação, saída e exclusão da conta.
 
 As anotações simples foram adiantadas para que o compartilhamento tivesse um registro real desde já.
+
+## Fase 4: o que foi testado
+
+- **Contas exatas:** parcelas e partes somam o total ao centavo; faturas em meses curtos, viradas de ano e dias trocados, com banco e tela conferidos um contra o outro.
+- **Banco:** pagamento parcial, estorno, baixa simultânea sem duplicar a próxima conta, acerto mês a mês, orçamento, saída do espaço e exclusão de conta.
+- **Privacidade:** o par não alcança conta, cartão, fatura, saldo, relatório nem operação sobre o que é privado.
+- **Telas:** duas contas ao mesmo tempo, do cadastro do cartão ao acerto.
+
+**Limites conhecidos:** o app não se conecta a bancos; saldos dependem do que é lançado. Só reais. Moeda estrangeira, juros e importação de extrato não existem.
 
 ## Fase 3: o que foi testado
 

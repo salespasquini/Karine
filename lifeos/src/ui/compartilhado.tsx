@@ -21,7 +21,8 @@ export function TrocaArea() {
 const NINGUEM = 'ninguem';
 
 /** Quem vê e quem é responsável. */
-export function EscolhaVisibilidade({ visibilidade, responsavel, donoId, onChange }: {
+export function EscolhaVisibilidade({ visibilidade, responsavel, donoId, semResponsavel, onChange }: {
+  semResponsavel?: boolean;
   visibilidade: Visibilidade; responsavel: string | null; donoId: string; onChange(v: Visibilidade, responsavel: string | null): void;
 }) {
   const { dados, eu, par, nomes } = useEspaco();
@@ -37,7 +38,7 @@ export function EscolhaVisibilidade({ visibilidade, responsavel, donoId, onChang
       ) : (
         <Texto cor={cores.suave}>Vocês dois veem. Só {nomes[donoId] ?? 'quem controla'} pode tornar privado.</Texto>
       )}
-      {visibilidade !== 'private' ? (
+      {visibilidade !== 'private' && !semResponsavel ? (
         <Opcoes rotulo="Responsável" valor={responsavel ?? NINGUEM}
           opcoes={[{ v: NINGUEM, nome: 'Ninguém' }, ...pessoas.map((p) => ({ v: p.id, nome: primeiroNome(p.display_name) }))]}
           onChange={(v) => (v === NINGUEM ? onChange('shared', null) : onChange('shared_assigned', v))} />

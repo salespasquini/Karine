@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { diaDaSemana, nomeDoDia, somarMeses, type Dia } from '@/domain/calendario';
+import { lerCentavos, reais } from '@/domain/dinheiro';
 import { descreverRegra, escreverRegra, lerRegra, puloDeMes, type Regra } from '@/domain/recorrencia';
 import { EntradaData, EntradaHora } from './campo-data';
-import { Botao, Opcoes, Texto } from './componentes';
+import { Botao, Campo, Opcoes, Texto } from './componentes';
 import { useTema } from './tema';
 
 export function LinhaCampo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
@@ -47,27 +48,48 @@ function Bolinha({ rotulo, texto, ativo, onPress }: { rotulo: string; texto: str
   );
 }
 
-const categorias = ['Trabalho', 'Estudos', 'Saúde', 'Casa', 'Família', 'Lazer'];
-export function EscolhaCategoria({ valor, onChange }: { valor: string | null; onChange(v: string | null): void }) {
+/** Escolha única que pode ficar vazia: tocar de novo desmarca, salvo quando `fixa`. */
+export function Fichas<T extends string>({ rotulo, valor, opcoes, fixa, onChange }: {
+  rotulo: string; valor: T | null; opcoes: readonly { v: T; nome: string }[]; fixa?: boolean; onChange(v: T | null): void;
+}) {
   const { cores } = useTema();
-  const lista = valor && !categorias.includes(valor) ? [...categorias, valor] : categorias;
   return (
     <View style={{ gap: 8 }}>
-      <Texto v="rotulo">Categoria</Texto>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {lista.map((c) => {
-          const ativo = c === valor;
+      <Texto v="rotulo">{rotulo}</Texto>
+      <View accessibilityLabel={rotulo} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {opcoes.map((o) => {
+          const ativo = o.v === valor;
           return (
-            <Pressable key={c} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }} aria-checked={ativo} accessibilityLabel={c}
-              onPress={() => onChange(ativo ? null : c)}
-              style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: ativo ? cores.acao : cores.fundo }}>
-              <Texto v="nota" cor={ativo ? cores.sobreAcao : cores.tinta}>{c}</Texto>
+            <Pressable key={o.v} accessibilityRole="checkbox" accessibilityState={{ checked: ativo }} aria-checked={ativo} accessibilityLabel={o.nome}
+              onPress={() => { if (!ativo) onChange(o.v); else if (!fixa) onChange(null); }}
+              style={{ minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: ativo ? cores.acao : cores.fundo }}>
+              <Texto v="nota" cor={ativo ? cores.sobreAcao : cores.tinta}>{o.nome}</Texto>
             </Pressable>
           );
         })}
       </View>
     </View>
   );
+}
+
+const categorias = ['Trabalho', 'Estudos', 'Saúde', 'Casa', 'Família', 'Lazer'];
+export function EscolhaCategoria({ valor, lista = categorias, onChange }: { valor: string | null; lista?: readonly string[]; onChange(v: string | null): void }) {
+  const nomes = valor && !lista.includes(valor) ? [...lista, valor] : lista;
+  return <Fichas rotulo="Categoria" valor={valor} opcoes={nomes.map((c) => ({ v: c, nome: c }))} onChange={onChange} />;
+}
+
+export function Contador({ rotulo, texto, menos, mais }: { rotulo: string; texto: string; menos: (() => void) | null; mais: (() => void) | null }) {
+  return (
+    <LinhaCampo rotulo={rotulo}>
+      {menos ? <Bolinha rotulo={`Diminuir ${rotulo.toLowerCase()}`} texto="−" onPress={menos} /> : null}
+      <Texto>{texto}</Texto>
+      {mais ? <Bolinha rotulo={`Aumentar ${rotulo.toLowerCase()}`} texto="+" onPress={mais} /> : null}
+    </LinhaCampo>
+  );
+}
+
+export function CampoValor({ rotulo, valor, onChange }: { rotulo: string; valor: number; onChange(centavos: number): void }) {
+  return <Campo rotulo={rotulo} value={reais(valor)} onChangeText={(t) => onChange(lerCentavos(t))} keyboardType="number-pad" />;
 }
 
 const frequencias = [
@@ -86,11 +108,8 @@ export function EscolhaRepeticao({ valor, inicio, onChange }: { valor: string | 
         onChange={(v) => onChange(v === 'NAO' ? null : escreverRegra({ freq: v, intervalo: 1, ...(regra?.ate ? { ate: regra.ate } : {}) }))} />
       {regra ? (
         <>
-          <LinhaCampo rotulo="Intervalo">
-            <Bolinha rotulo="Diminuir intervalo" texto="−" onPress={() => mudar({ intervalo: Math.max(1, regra.intervalo - 1) })} />
-            <Texto>{regra.intervalo} {unidades[regra.freq][regra.intervalo === 1 ? 0 : 1]}</Texto>
-            <Bolinha rotulo="Aumentar intervalo" texto="+" onPress={() => mudar({ intervalo: Math.min(99, regra.intervalo + 1) })} />
-          </LinhaCampo>
+          <Contador rotulo="Intervalo" texto={`${regra.intervalo} ${unidades[regra.freq][regra.intervalo === 1 ? 0 : 1]}`}
+            menos={() => mudar({ intervalo: Math.max(1, regra.intervalo - 1) })} mais={() => mudar({ intervalo: Math.min(99, regra.intervalo + 1) })} />
           {regra.freq === 'WEEKLY' ? (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               {[0, 1, 2, 3, 4, 5, 6].map((d) => (

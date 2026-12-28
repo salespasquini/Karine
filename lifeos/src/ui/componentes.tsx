@@ -147,7 +147,7 @@ export function Opcoes<T extends string>({ rotulo, semRotulo, valor, opcoes, onC
                 flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
                 backgroundColor: ativo ? cores.superficie : 'transparent',
               }}>
-              <Texto v="nota" cor={ativo ? cores.tinta : cores.suave} style={{ fontWeight: ativo ? '600' : '400' }}>{o.nome}</Texto>
+              <Texto v="nota" cor={ativo ? cores.tinta : cores.suave} style={{ fontWeight: ativo ? '600' : '400', textAlign: 'center' }}>{o.nome}</Texto>
             </Pressable>
           );
         })}

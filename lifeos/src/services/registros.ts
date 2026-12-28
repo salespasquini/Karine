@@ -20,10 +20,10 @@ export type Area = 'minha' | 'nossa';
 /** Mesmo formato dos erros do banco, para a mensagem chegar inteira à tela. */
 const recusa = (message: string) => Object.assign(new Error(message), { code: 'P0001' });
 
-export async function buscar<T extends Registro>(tabela: string, id: string): Promise<T | null> {
-  const { data, error } = await supabase.from(tabela).select('*').eq('id', id).maybeSingle();
+export async function buscar<T extends Registro>(tabela: string, id: string, colunas = '*'): Promise<T | null> {
+  const { data, error } = await supabase.from(tabela).select(colunas).eq('id', id).maybeSingle();
   if (error) throw error;
-  return data as T | null;
+  return data as unknown as T | null;
 }
 
 export async function inserir<T extends Registro>(tabela: string, valores: Partial<T>): Promise<T> {
