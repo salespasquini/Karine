@@ -118,7 +118,7 @@ function uma(texto: string, q: Quem): Pedido | null {
   const corte = pede && !/^(?:quero|queria) \w+r\b.*\b(?:todo|toda|todos|todas|por dia)\b/.test(s.p) ? pede[0].length : 0;
   const p = s.p.slice(corte); const o = s.o.slice(corte);
   const feito = (acao: Acao, titulo: string): Pedido => ({ acao, trecho: texto.trim(), titulo });
-  if (/^(?:oi+|ola|bom dia|boa tarde|boa noite|ajuda|o que voce (?:faz|sabe)(?: fazer)?|como (?:voce )?funciona)[\s!?.,]*$/.test(p) || !p.trim()) return feito('ajuda', '');
+  if (/^(?:oi+|ola|bom dia|boa tarde|boa noite)(?:[ ,!]+(?:tudo (?:bem|bom)|de novo|[a-z]+))?[\s!?.,]*$|^(?:ajuda|o que voce (?:faz|sabe)(?: fazer)?|como (?:voce )?funciona)[\s!?.,]*$/.test(s.p) || !p.trim()) return feito('ajuda', '');
   if (/^(?:muito )?(?:obrigad[ao]|valeu|brigad[ao])[\s!.,]*$/.test(s.p)) return feito('agradecer', '');
   const semResto = (o2: { passado?: boolean; dinheiro?: boolean } = {}, corta?: RegExp) => { const m = corta?.exec(p); const d = detalhar(m ? o.slice(m[0].length) : o, q, o2); return { d, titulo: arrumar(d.resto) }; };
 

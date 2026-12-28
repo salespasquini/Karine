@@ -111,7 +111,6 @@ await roteiro('Assistente', () => ({ k, b }), async () => {
   });
 
   await passo('ligar o computador de casa: código na tela, resposta na conversa e desligar', async () => {
-    await k.goBack();
     await item(k, /^Computador de casa/).click();
     await ver(k, 'Nenhum ainda.');
     await radio(k, 'Sim').click();

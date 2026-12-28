@@ -46,7 +46,7 @@ describe('entender o pedido', () => {
     ['o que falta comprar?', 'ver_compras: '],
     ['Organize minha semana.', 'planejar_semana: '],
     ['Reorganize minha semana', 'reorganizar: '],
-    ['Oi!', 'ajuda: '],
+    ['Oi!', 'ajuda: '], ['Oi, tudo bem?', 'ajuda: '], ['bom dia Lia', 'ajuda: '], ['oi, marca dentista amanhã às 10h', 'compromisso: Dentista'],
   ])('%s', (t, r) => expect(ler(t)).toEqual([r]));
 
   it('separa dois pedidos claros e não chuta o que não entende', () => {
