@@ -9,8 +9,8 @@ const ver = async (p: Pessoa, t: string, id: string) => (await ok(p.c.from(t).se
 
 /** Um registro mínimo por tabela. Tabela nova sem exemplo aqui faz o teste falhar. */
 const PAIS: Record<string, [string, string]> = {
-  pet_care_records: ['pet_id', 'pets'], invoices: ['credit_card_id', 'credit_cards'], transaction_splits: ['transaction_id', 'transactions'],
-  invoice_items: ['invoice_id', 'invoices'], habit_logs: ['habit_id', 'habits'], goal_milestones: ['goal_id', 'goals'],
+  pet_care_records: ['pet_id', 'pets'], transaction_splits: ['transaction_id', 'transactions'],
+  habit_logs: ['habit_id', 'habits'], goal_milestones: ['goal_id', 'goals'],
   shopping_items: ['list_id', 'shopping_lists'], project_tasks: ['project_id', 'projects'],
   exams: ['subject_id', 'subjects'], study_sessions: ['subject_id', 'subjects'],
 };
@@ -18,9 +18,9 @@ const EXEMPLOS: Record<string, object> = {
   trips: { destination: 'Lisboa' }, pets: { name: 'Mel', species: 'gato' }, pet_care_records: { kind: 'vaccine', title: 'V4' },
   events: { title: 'Consulta', starts_at: '2027-01-10T12:00:00Z' }, tasks: { title: 'Ração' }, accounts: { name: 'Conta' },
   credit_cards: { name: 'Cartão', closing_day: 5, due_day: 12 },
-  invoices: { reference_month: '2027-01-01', closes_on: '2027-01-05', due_on: '2027-01-12' },
+  invoices: {},
   transactions: { kind: 'expense', description: 'Mercado', amount_cents: 18000, occurred_on: '2027-01-02' },
-  transaction_splits: { share_bps: 6000 }, invoice_items: { description: 'Mercado', amount_cents: 18000 },
+  transaction_splits: { amount_cents: 18000 }, invoice_items: {},
   budgets: { category: 'Mercado', limit_cents: 150000 }, habits: { name: 'Água' }, habit_logs: { logged_on: '2027-01-02' },
   goals: { title: 'Ler', period: 'year' }, goal_milestones: { title: '1º livro' }, notes: { kind: 'diary', body: 'oi' },
   shopping_lists: { name: 'Mercado' }, shopping_items: { name: 'Café' }, projects: { name: 'Site' }, project_tasks: { title: 'Texto' },
@@ -31,6 +31,13 @@ const EXEMPLOS: Record<string, object> = {
   assistant_memories: { content: 'Prefere manhã' },
 };
 async function exemplo(p: Pessoa, t: string, visibility: string): Promise<any> {
+  if (t === 'invoices' || t === 'invoice_items') {
+    // Fatura só nasce de uma compra no cartão.
+    const cartao = await exemplo(p, 'credit_cards', visibility);
+    const compra = await criar(p, 'transactions', { ...EXEMPLOS.transactions, credit_card_id: cartao.id, visibility });
+    const [item] = await ok(p.c.from('invoice_items').select('*').eq('transaction_id', compra.id)) as any[];
+    return t === 'invoice_items' ? item : ver(p, 'invoices', item.invoice_id);
+  }
   const pai = PAIS[t];
   const ligacao = pai ? { [pai[0]]: (await exemplo(p, pai[1], visibility)).id } : { visibility };
   return criar(p, t, { ...EXEMPLOS[t], ...ligacao });
@@ -41,7 +48,7 @@ describe('isolamento por RLS, em todas as tabelas', () => {
     const spec = await (await fetch(`${(admin as any).supabaseUrl}/rest/v1/`, {
       headers: { apikey: (admin as any).supabaseKey, authorization: `Bearer ${(admin as any).supabaseKey}` },
     })).json() as { definitions: Record<string, unknown> };
-    const semVisibilidade = ['profiles', 'user_preferences', 'households', 'household_members', 'invitations', 'audit_logs', 'ai_conversations', 'ai_messages', 'notifications'];
+    const semVisibilidade = ['profiles', 'user_preferences', 'households', 'household_members', 'invitations', 'audit_logs', 'ai_conversations', 'ai_messages', 'notifications', 'invoice_totals'];
     expect(Object.keys(spec.definitions).sort()).toEqual([...Object.keys(EXEMPLOS), ...semVisibilidade].sort());
   });
 
@@ -49,8 +56,11 @@ describe('isolamento por RLS, em todas as tabelas', () => {
     const meu = await exemplo(karine, t, 'private');
     expect(meu).toMatchObject({ visibility: 'private', owner_id: karine.id, household_id: null });
     expect(await ver(bruno, t, meu.id)).toBeUndefined();
-    expect(await ok(bruno.c.from(t).update({ completed_at: '2027-01-01' }).eq('id', meu.id).select())).toEqual([]);
-    expect(await ok(bruno.c.from(t).delete().eq('id', meu.id).select())).toEqual([]);
+    const mexer = [bruno.c.from(t).update({ completed_at: '2027-01-01' }).eq('id', meu.id).select(), bruno.c.from(t).delete().eq('id', meu.id).select()];
+    for (const q of mexer) {
+      if (t === 'invoices' || t === 'invoice_items') expect(await erro(q)).toMatch(/permission denied/);
+      else expect(await ok(q)).toEqual([]);
+    }
     expect((await ver(karine, t, meu.id)).completed_at).toBeNull();
 
     const nosso = await exemplo(karine, t, 'shared');
@@ -142,8 +152,10 @@ describe('mudança de visibilidade', () => {
 
   it('itens acompanham o registro principal, inclusive em dois níveis', async () => {
     const card = await criar(karine, 'credit_cards', EXEMPLOS.credit_cards);
-    const fatura = await criar(karine, 'invoices', { ...EXEMPLOS.invoices, credit_card_id: card.id });
-    const item = await criar(karine, 'invoice_items', { ...EXEMPLOS.invoice_items, invoice_id: fatura.id });
+    const compra = await criar(karine, 'transactions', { ...EXEMPLOS.transactions, credit_card_id: card.id, visibility: 'shared' });
+    const [item] = await ok(karine.c.from('invoice_items').select('*').eq('transaction_id', compra.id)) as any[];
+    const fatura = { id: item.invoice_id };
+    expect(await ver(bruno, 'invoice_items', item.id)).toBeUndefined();
     await ok(karine.c.from('credit_cards').update({ visibility: 'shared' }).eq('id', card.id).select());
     expect((await ver(bruno, 'invoice_items', item.id)).amount_cents).toBe(18000);
     await ok(karine.c.from('credit_cards').update({ visibility: 'private' }).eq('id', card.id).select());
