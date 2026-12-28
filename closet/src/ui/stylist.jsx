@@ -3,7 +3,6 @@ import { Btn, Chips, Foto, Icon, Pagina, Topo, Vazio, aviso, useNav } from './ki
 import { CartaoLook, EscolherPeca } from './look.jsx';
 import { useClima } from './clima.js';
 import { salvarPerfil } from '../dados.js';
-import { iaLigada, looksPelaIA } from '../ia.js';
 import { montar, explorar, chave, grupo } from '../nucleo/stylist.js';
 import { lerPedido } from '../nucleo/pedido.js';
 import { OCASIOES, INTENCOES, OCA } from '../nucleo/vocabulario.js';
@@ -17,9 +16,8 @@ export function Stylist({ d, amb, adicionar }) {
     const r = lerPedido(txt, d.pecas), q = { ...r.pedido }; if (ocasiao) q.ocasiao = ocasiao; if (intencoes.length) q.intencoes = [...new Set([...q.intencoes, ...intencoes])]; const n = txt.trim() ? r.n : 3;
     if (!q.ocasiao && !txt.trim() && !intencoes.length) return aviso('Escreva o que precisa ou escolha uma ocasião.'); if (!q.clima && dias?.[hoje]) q.clima = { ...dias[hoje], noite: q.noite, chuva: q.chuva ? 80 : dias[hoje].chuva }; else if (q.clima && q.noite) q.clima.noite = true;
     q.estacao = estacaoSul(hoje); q.semente = txt + (mais ? Date.now() : ''); setPens(true); await new Promise((f) => setTimeout(f, 60));
-    let L, faltas = [];
-    if (iaLigada()) try { L = await looksPelaIA(d.pecas, txt || [OCA[ocasiao]?.nome, ...intencoes].filter(Boolean).join(', '), { ...q, hoje }, n, amb, mais ? res.looks.map((l) => l.pecas) : []); } catch (e) { aviso(e.message + ' Usei a stylist do aparelho.'); }
-    if (!L) { const vistos = new Set(mais ? res?.looks.map((l) => chave(l.pecas)) : []), m = montar(d.pecas, q, amb, Math.min(20, n + vistos.size)); L = m.looks.filter((l) => !vistos.has(chave(l.pecas))).slice(0, n); faltas = m.faltas; if (mais && !L.length) { setPens(false); return aviso('Já mostrei as melhores opções para esse pedido.'); } }
+    const vistos = new Set(mais ? res?.looks.map((l) => chave(l.pecas)) : []), m = montar(d.pecas, q, amb, Math.min(20, n + vistos.size)), L = m.looks.filter((l) => !vistos.has(chave(l.pecas))).slice(0, n), { faltas } = m;
+    if (mais && !L.length) { setPens(false); return aviso('Já mostrei as melhores opções para esse pedido.'); }
     setRes({ k: Date.now(), looks: L, faltas: [...r.duvidas, ...faltas], entendi: r.entendi, pedido: q, args: [txt, ocasiao, intencoes], semOc: !q.ocasiao && !q.incluir.length }); setPens(false); setTimeout(() => fim.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 60);
   };
   if (d.pecas.length < 2) return <div class="aba"><Topo titulo="Stylist" /><Vazio titulo="Preciso conhecer suas roupas" acao={<Btn ic="camera" onClick={adicionar}>Adicionar fotos</Btn>}>Só sugiro o que você tem. Cadastre algumas peças de cima, de baixo e um calçado para começar.</Vazio></div>;

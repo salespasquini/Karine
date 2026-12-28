@@ -74,6 +74,4 @@ export async function usarLook({ pecas, ocasiao = '', look_id = null }, data = i
 export const salvarLook = (l, origem) => { const novo = inserir('looks', { nome: l.nome || '', pecas: l.pecas, composicao: l.composicao || [], ocasiao: l.ocasiao || '', estilo: l.estilo || '', justificativa: l.justificativa || '', observacoes: l.observacoes || '', origem }); if (origem !== 'manual') novo.then(() => reagir('salvou', l.pecas, { ocasiao: l.ocasiao || '' }), () => {}); return novo; };
 export function useAmb(d) { const hoje = iso(), mem = useMemo(() => memoria({ ...d, hoje }), [d.usos, d.reacoes, d.looks, d.pecas, hoje]); return useMemo(() => ({ mem, perfil: d.perfil }), [mem, d.perfil]); }
 
-// ---------- IA avançada (opcional, desligada até a chave ser configurada no Supabase) ----------
-export async function pedirIA(corpo) { const { data, error } = await sb.functions.invoke('ia', { body: corpo }); if (error) { let m = ''; try { m = (await error.context.json()).erro; } catch { /* sem corpo */ } throw new Error(m || 'A IA avançada não respondeu.'); } return data; }
 export const bruto = () => sb;

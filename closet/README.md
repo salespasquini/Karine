@@ -20,7 +20,6 @@ Closet inteligente pessoal. Você fotografa as roupas; o app recorta, reconhece 
 | Stylist, look do dia, mala, versatilidade | No aparelho, por regras de styling e pelo seu histórico | Grátis |
 | Banco, login e fotos | Seu projeto Supabase | Plano gratuito, com limite de espaço |
 | Previsão do tempo | Open-Meteo, que recebe só as coordenadas da cidade | Grátis para uso pessoal |
-| IA avançada | Função `ia` no Supabase | Paga e desligada por padrão |
 
 Na primeira leitura o celular baixa cerca de 170 MB de modelos do Hugging Face e os guarda. Prefira Wi-Fi.
 
@@ -32,15 +31,9 @@ Na primeira leitura o celular baixa cerca de 170 MB de modelos do Hugging Face e
 - No plano gratuito, o Supabase pausa projetos sem uso por alguns dias. Reative pelo painel. Faça backup em *Ajustes*.
 - Sem internet dá para consultar, mas não salvar.
 
-## IA avançada (opcional)
+## Custo
 
-A stylist padrão segue regras; não é um modelo de linguagem. Para usar um modelo pago da Anthropic:
-
-1. Em *Edge Functions*, crie a função `ia` com o conteúdo de [`supabase/functions/ia/index.ts`](supabase/functions/ia/index.ts). Desligue *Verify JWT*: a própria função confere o login.
-2. Em *Secrets*, crie `ANTHROPIC_API_KEY` com a chave e `MODELO_IA` com o nome do modelo.
-3. No app, ligue *IA avançada* em *Ajustes*. A foto recortada e as fichas das peças passam a ser enviadas à Anthropic.
-
-A função foi testada contra uma API simulada, não contra a real.
+R$ 0,00. O app não tem nenhuma integração paga. A stylist segue regras de styling; não é um modelo de linguagem. O plano gratuito do Supabase restringe o uso ao passar do limite, em vez de cobrar, desde que você não ative um plano pago.
 
 ## Desenvolvimento
 
