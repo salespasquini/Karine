@@ -6,18 +6,19 @@ import { conferir, ler, objeto, Recusa, textoDoErro, type Args, type Cartao, typ
 import { agenda } from './ferramentas/agenda';
 import { financeiro } from './ferramentas/financeiro';
 import { listas } from './ferramentas/listas';
+import { planos } from './ferramentas/planos';
 import { rotina } from './ferramentas/rotina';
 import { tarefas } from './ferramentas/tarefas';
 import { instrucoes, type Memoria, type Recente } from './instrucoes';
 import { FalhaDaIA, perguntar, textoDe, type Config, type Definicao, type Item } from './openai';
 
-export const FERRAMENTAS: Ferramenta[] = [...agenda, ...tarefas, ...financeiro, ...rotina, ...listas];
+export const FERRAMENTAS: Ferramenta[] = [...agenda, ...tarefas, ...financeiro, ...rotina, ...listas, ...planos];
 const porNome = new Map(FERRAMENTAS.map((f) => [f.nome, f]));
 export const definicoes: Definicao[] = FERRAMENTAS.map((f) => ({ type: 'function', name: f.nome, description: f.descricao, strict: true, parameters: objeto(f.campos) }));
 
 export type Ambiente = { SUPABASE_URL: string; SUPABASE_ANON_KEY: string; OPENAI_API_KEY?: string; OPENAI_MODEL?: string; OPENAI_BASE_URL?: string; OPENAI_EFFORT?: string; ASSISTANT_DAILY_LIMIT?: string; agora?: () => Date };
 /** O que o aplicativo mostra junto da resposta: o que aconteceu de fato e o que espera um toque. */
-export type Marca = { tipo: 'feito'; cartao: Cartao } | { tipo: 'confirmar'; acao: string };
+export type Marca = { tipo: 'feito'; cartao: Cartao } | { tipo: 'confirmar'; acao: string } | { tipo: 'plano'; plano: { id: string; titulo: string; itens: number } };
 
 const PASSOS = 10;
 // O iOS desiste de um pedido parado em 60 segundos; a função termina antes disso.
@@ -55,7 +56,7 @@ async function chamar(c: Contexto, nome: string, bruto: string): Promise<{ saida
       return { saida: { estado: 'aguardando_confirmacao', pedido: s.resumo, observacao: 'Nada foi feito ainda.' }, marca: { tipo: 'confirmar', acao: x.id } };
     }
     const r = await f.executar(c, a);
-    return { saida: { ok: true, resultado: r.dados }, ...(r.cartao ? { marca: { tipo: 'feito', cartao: r.cartao } } : {}) };
+    return { saida: { ok: true, resultado: r.dados }, ...(r.plano ? { marca: { tipo: 'plano', plano: r.plano } } : r.cartao ? { marca: { tipo: 'feito', cartao: r.cartao } } : {}) };
   } catch (e) {
     if (!(e instanceof Recusa)) console.error('ferramenta', nome, (e as { code?: string }).code);
     return { saida: { erro: textoDoErro(e), observacao: 'Nada foi feito.' } };

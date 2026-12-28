@@ -8,6 +8,7 @@ import { enviarMensagem, ErroDaAssistente, useConversa } from '@/services/assist
 import { useConta } from '@/services/sessao';
 import { Ativar, Confirmacao, Escrever, Feito } from '@/ui/assistente';
 import { Botao, Falha, Texto, Voltar } from '@/ui/componentes';
+import { CartaoProposta } from '@/ui/planos';
 import { useTema } from '@/ui/tema';
 
 type Pendente = { mensagem: string; texto: string; estado: 'enviando' | 'falhou' | 'recusada'; motivo?: string };
@@ -72,6 +73,7 @@ function Conversa({ id, primeira }: { id: string; primeira: { texto: string; men
             {m.content ? balao(m.id, m.content, m.role === 'user') : null}
             {m.tool_data?.marcas?.map((x, i) => {
               if (x.tipo === 'feito') return <Feito key={i} c={x.cartao} />;
+              if (x.tipo === 'plano') return <CartaoProposta key={i} id={x.plano.id} titulo={x.plano.titulo} />;
               const a = dados?.acoes[x.acao];
               return a ? <Confirmacao key={a.id} a={a} /> : null;
             })}

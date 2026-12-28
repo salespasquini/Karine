@@ -14,7 +14,8 @@ export type Contexto = {
 export type Args = Record<string, unknown>;
 export type Linha = Record<string, unknown> & { id: string; updated_at: string; visibility: string; owner_id: string; assigned_to: string | null; created_by: string | null; completed_at: string | null };
 export type Cartao = { fez: 'criou' | 'alterou' | 'concluiu' | 'reabriu' | 'excluiu' | 'registrou'; tabela: string; id: string; titulo: string; detalhe?: string };
-export type Saida = { dados: unknown; cartao?: Cartao };
+/** `plano` é uma proposta: nada foi gravado na agenda até a pessoa aprovar. */
+export type Saida = { dados: unknown; cartao?: Cartao; plano?: { id: string; titulo: string; itens: number } };
 export type Visto = { tabela: string; id: string; updated_at: string };
 export type Ferramenta = {
   nome: string; descricao: string; campos: Record<string, Esquema>;

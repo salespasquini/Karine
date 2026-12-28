@@ -73,6 +73,12 @@ Todas as tabelas dos módulos têm as mesmas colunas (`app_private.record_base`)
 
 Ferramenta nova: um item em `servidor/ferramentas/`, com `campos`, `executar` e, se for sensível, `sensivel`.
 
+## Planejamento e relatórios
+
+`domain/planejamento.ts` encaixa pendências em horários livres (puro, testado sem banco). `dados/planos.ts` lê a situação e monta a proposta; app e assistente usam o mesmo código. A proposta fica em `plans`, imutável, e só `apply_plan` grava, em uma transação e com as permissões da pessoa. `events.task_id` liga o bloco à tarefa.
+
+`dados/relatorio.ts` soma tudo de um período. A assistente recebe os números prontos.
+
 ## Tempo real
 
 O Supabase Realtime aplica a mesma RLS. Quando algo deixa de ser compartilhado, o par para de receber a linha; o aviso chega pelo evento `unshared` em `audit_logs`, e a tela deve se atualizar por ele.

@@ -83,6 +83,10 @@ function Navegacao() {
           <Stack.Screen name="conversa/[id]" />
           <Stack.Screen name="memoria/index" />
           <Stack.Screen name="memoria/[id]" />
+          <Stack.Screen name="planejar/index" />
+          <Stack.Screen name="planejar/[id]" />
+          <Stack.Screen name="relatorios" />
+          <Stack.Screen name="revisao" />
           <Stack.Screen name="notas/index" />
           <Stack.Screen name="notas/[id]" />
           <Stack.Screen name="compromissos/[id]" />

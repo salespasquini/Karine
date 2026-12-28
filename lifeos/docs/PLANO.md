@@ -9,7 +9,7 @@
 | 5 | Hábitos, metas, diário, casa, compras | Concluída (horários dos hábitos avisam na Fase 9) |
 | 6 | Trabalho, estudos, treinos, sono, viagens, pets | Concluída (planejamento de estudos pela IA na Fase 8) |
 | 7 | Assistente | Concluída, falta testar com a chave real da OpenAI |
-| 8 | Planejamento e relatórios | A fazer |
+| 8 | Planejamento e relatórios | Concluída |
 | 9 | Google Agenda, notificações, testes finais | A fazer |
 
 ## Fase 1: o que foi testado
@@ -23,6 +23,17 @@
 - **Telas**, com dois navegadores ao mesmo tempo: convite e aceite ao vivo, nota privada invisível, nota compartilhada sincronizada, autoria, histórico, edição simultânea, voltar a privado, foto, exportação, saída e exclusão da conta.
 
 As anotações simples foram adiantadas para que o compartilhamento tivesse um registro real desde já.
+
+## Fase 8: o que foi testado
+
+- **Regras:** nenhum bloco cai sobre compromisso, passa do prazo ou do limite diário; o que não cabe é avisado; estudos terminam na véspera, com revisão.
+- **Banco:** a proposta é só de quem pediu, não pode ser trocada, vale uma vez, e entra inteira ou nada. Proposta forjada não alcança registro privado do par. Se algo mudou depois, ela é recusada.
+- **Relatório do casal:** o filtro vai na consulta, então nem o dado privado de quem pede aparece.
+- **Telas**, com duas contas: semana, estudos, casa, revisão do casal, relatórios de dia, semana e mês.
+
+**Escolhas:** o encaixe de horários é feito por regra, não pela IA, e funciona sem a OpenAI; a assistente ajusta prioridades, tempos e conteúdos e comenta os números. “Reorganizar” só move blocos que o próprio planejamento criou e prazos vencidos; compromissos marcados à mão e séries ficam como estão. Os blocos nascem privados.
+
+**Limite:** a data de conclusão é sempre a do servidor. Quem conclui hoje algo feito ontem conta em hoje.
 
 ## Fase 7: o que foi testado
 

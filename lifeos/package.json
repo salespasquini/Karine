@@ -12,7 +12,7 @@
     "stack:down": "node scripts/stack.mjs down",
     "test": "vitest run tests/unit",
     "test:integracao": "vitest run tests/integracao",
-    "test:e2e": "node tests/e2e/fluxo.mjs && LIFEOS_REUSAR=1 node tests/e2e/modulos.mjs && LIFEOS_REUSAR=1 node tests/e2e/assistente.mjs",
+    "test:e2e": "node tests/e2e/fluxo.mjs && LIFEOS_REUSAR=1 node tests/e2e/modulos.mjs && LIFEOS_REUSAR=1 node tests/e2e/assistente.mjs && LIFEOS_REUSAR=1 node tests/e2e/planos.mjs",
     "funcoes": "node scripts/funcoes.mjs",
     "funcoes:publicar": "node scripts/funcoes.mjs && npx supabase functions deploy"
   },

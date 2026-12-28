@@ -6,7 +6,7 @@ import { avisarMudanca } from './tempo-real';
 import { useConsulta } from './usar-consulta';
 
 export type CartaoFeito = { fez: 'criou' | 'alterou' | 'concluiu' | 'reabriu' | 'excluiu' | 'registrou'; tabela: string; id: string; titulo: string; detalhe?: string };
-export type Marca = { tipo: 'feito'; cartao: CartaoFeito } | { tipo: 'confirmar'; acao: string };
+export type Marca = { tipo: 'feito'; cartao: CartaoFeito } | { tipo: 'confirmar'; acao: string } | { tipo: 'plano'; plano: { id: string; titulo: string; itens: number } };
 export type Mensagem = { id: string; role: 'user' | 'assistant'; content: string; tool_data: { marcas?: Marca[] } | null; created_at: string };
 export type Acao = { id: string; summary: string; status: 'pending' | 'running' | 'done' | 'failed' | 'cancelled'; result: string | null; expires_at: string };
 export type Conversa = { id: string; title: string | null; updated_at: string };

@@ -14,8 +14,11 @@ export type Preferencias = {
   assistant_enabled_at: string | null;
   assistant_reads_notes: boolean;
   assistant_reads_diary: boolean;
+  day_start: string;
+  day_end: string;
+  focus_minutes: number;
 };
-const COLUNAS_PREFERENCIAS = 'theme, assistant_name, assistant_tone, timezone, home_cards, assistant_enabled_at, assistant_reads_notes, assistant_reads_diary';
+const COLUNAS_PREFERENCIAS = 'theme, assistant_name, assistant_tone, timezone, home_cards, assistant_enabled_at, assistant_reads_notes, assistant_reads_diary, day_start, day_end, focus_minutes';
 export type ModoCadastro = 'first' | 'invite' | 'closed';
 
 export async function modoCadastro(): Promise<ModoCadastro> {

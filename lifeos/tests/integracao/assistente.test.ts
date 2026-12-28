@@ -304,3 +304,47 @@ describe('quando algo dá errado', () => {
     expect(ia.pedidos.length).toBe(10);
   });
 });
+
+describe('planejar e relatar', () => {
+  const ajustes = { primeiro: [], duracoes: [] };
+  it('“Organize minha semana” devolve proposta, não compromisso', async () => {
+    const t = await ok(karine.c.from('tasks').insert({ title: 'Relatório', due_date: somarDias(hoje, 3) }).select('id').single());
+    ia.roteiro({ chamar: [['list_tasks', { visao: 'tudo', situacao: 'abertas', ate: null, busca: null }]] }, (p) => {
+      expect(JSON.stringify(p.input)).toContain(t.id);
+      return { chamar: [['generate_weekly_plan', { primeiro: [t.id], duracoes: [{ tarefa_id: t.id, minutos: 90 }] }]] };
+    }, (p) => {
+      expect(JSON.stringify(p.input)).toContain('proposta_para_aprovar');
+      return { texto: 'Montei uma proposta. Veja no cartão.' };
+    });
+    const r = await dizer(karine, 'Organize minha semana.');
+    const m = r.marcas.find((x) => (x as { tipo: string }).tipo === 'plano') as unknown as { plano: { id: string; itens: number } };
+    expect(m.plano.itens).toBe(1);
+    expect(await ok(karine.c.from('events').select('id'))).toEqual([]);
+    await ok(karine.c.rpc('apply_plan', { p_id: m.plano.id, p_items: [0] }));
+    const e = await ok(karine.c.from('events').select('starts_at, ends_at').single());
+    expect(Date.parse(e.ends_at) - Date.parse(e.starts_at)).toBe(90 * 60_000);
+  });
+
+  it('sem nada a planejar, a assistente recebe o motivo em português', async () => {
+    ia.roteiro({ chamar: [['generate_daily_plan', ajustes], ['reorganize_week', {}]] }, (p) => {
+      const s = JSON.stringify(p.input);
+      expect(s).toContain('Nada para planejar'); expect(s).toContain('Nada para reorganizar');
+      return { texto: 'Seu dia está livre.' };
+    });
+    expect((await dizer(karine, 'organize meu dia')).marcas).toEqual([]);
+  });
+
+  it('agenda, estudos e relatórios nunca levam dado privado do par à OpenAI', async () => {
+    const s = await ok(bruno.c.from('subjects').insert({ name: 'SEGREDO' }).select('id').single());
+    const v = await ok(bruno.c.from('trips').insert({ destination: 'SEGREDO' }).select('id').single());
+    await ok(bruno.c.from('tasks').insert({ title: 'SEGREDO', due_date: hoje, completed_at: new Date().toISOString() }).select());
+    await ok(bruno.c.from('events').insert({ title: 'SEGREDO', starts_at: new Date().toISOString(), ends_at: new Date(Date.now() + 3600e3).toISOString() }).select());
+    ia.roteiro({ chamar: [['analyze_schedule', { de: hoje, ate: somarDias(hoje, 6) }], ['plan_studies', { prova_id: null, disciplina_id: s.id, ate: somarDias(hoje, 5), minutos: null, conteudos: ['a'] }], ['plan_trip', { viagem_id: v.id, levar_tambem: [] }],
+      ['generate_daily_report', { data: null, visao: 'casal' }], ['generate_weekly_report', { dia_da_semana: null, visao: 'minha' }], ['generate_monthly_report', { mes: null, visao: 'casal' }]] }, (p) => {
+      const t = JSON.stringify(p.input);
+      expect(t).not.toContain('SEGREDO'); expect(t).toContain('não encontrada'); expect(t).toContain('do casal, só com o que é compartilhado');
+      return { texto: 'ok' };
+    });
+    await dizer(karine, 'como estamos?');
+  });
+});

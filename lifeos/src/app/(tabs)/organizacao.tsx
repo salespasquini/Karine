@@ -7,6 +7,10 @@ import { TrocaArea } from '@/ui/compartilhado';
 type Modulo = { nome: string; href: Href; ios: SFSymbol; web: AndroidSymbol };
 const grupos: Modulo[][] = [
   [
+    { nome: 'Planejar', href: '/planejar', ios: 'wand.and.stars', web: 'event_available' },
+    { nome: 'Relatórios', href: '/relatorios', ios: 'chart.bar', web: 'bar_chart' },
+  ],
+  [
     { nome: 'Tarefas', href: '/tarefas', ios: 'checklist', web: 'checklist' },
     { nome: 'Financeiro', href: '/financas', ios: 'creditcard', web: 'credit_card' },
     { nome: 'Anotações', href: '/notas', ios: 'note.text', web: 'note' },
