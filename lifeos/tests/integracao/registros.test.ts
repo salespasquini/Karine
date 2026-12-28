@@ -22,7 +22,7 @@ const EXEMPLOS: Record<string, object> = {
   transactions: { kind: 'expense', description: 'Mercado', amount_cents: 18000, occurred_on: '2027-01-02' },
   transaction_splits: { amount_cents: 18000 }, invoice_items: {},
   budgets: { category: 'Mercado', limit_cents: 150000 }, habits: { name: 'Água' }, habit_logs: { logged_on: '2027-01-02' },
-  goals: { title: 'Ler', period: 'year' }, goal_milestones: { title: '1º livro' }, notes: { kind: 'diary', body: 'oi' },
+  goals: { title: 'Ler', period: 'year' }, goal_milestones: { title: '1º livro' }, notes: { kind: 'note', body: 'oi' },
   shopping_lists: { name: 'Mercado' }, shopping_items: { name: 'Café' }, projects: { name: 'Site' }, project_tasks: { title: 'Texto' },
   courses: { name: 'Direito' }, subjects: { name: 'Civil' }, exams: { title: 'P1' },
   study_sessions: { starts_at: '2027-01-02T12:00:00Z', duration_minutes: 50 },
@@ -177,6 +177,21 @@ describe('integridade', () => {
   it('dinheiro não aceita fração de centavo nem valor negativo', async () => {
     await erro(karine.c.from('transactions').insert({ ...EXEMPLOS.transactions, amount_cents: 10.5 }));
     await erro(karine.c.from('transactions').insert({ ...EXEMPLOS.transactions, amount_cents: -1 }));
+  });
+  it('o diário não pode ser compartilhado, nem ao criar nem depois', async () => {
+    await erro(karine.c.from('notes').insert({ kind: 'diary', body: 'x', visibility: 'shared' }));
+    const d = await criar(karine, 'notes', { kind: 'diary', body: 'x' });
+    await erro(karine.c.from('notes').update({ visibility: 'shared' }).eq('id', d.id));
+    const n = await criar(karine, 'notes', { kind: 'note', body: 'x', visibility: 'shared' });
+    await erro(karine.c.from('notes').update({ kind: 'diary' }).eq('id', n.id));
+    expect(await ver(bruno, 'notes', d.id)).toBeUndefined();
+  });
+  it('hábito do casal: cada um registra o seu, e repetir o dia atualiza', async () => {
+    const h = await criar(karine, 'habits', { name: 'Água', visibility: 'shared', target_count: 8 });
+    const reg = (p: Pessoa, count: number) => ok(p.c.from('habit_logs').upsert({ habit_id: h.id, created_by: p.id, logged_on: '2027-01-02', count }, { onConflict: 'habit_id,created_by,logged_on' }).select());
+    await reg(karine, 1); await reg(bruno, 3); await reg(karine, 5);
+    const l = await ok(bruno.c.from('habit_logs').select('created_by, count').eq('habit_id', h.id)) as any[];
+    expect(new Set(l.map((x) => `${x.created_by} ${x.count}`))).toEqual(new Set([`${karine.id} 5`, `${bruno.id} 3`]));
   });
   it('o mesmo evento do Google não entra duas vezes', async () => {
     const e = { ...EXEMPLOS.events, external_source: 'google', external_id: 'abc' };

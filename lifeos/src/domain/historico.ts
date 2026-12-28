@@ -20,6 +20,8 @@ const campos: Record<string, string> = {
   amount_cents: 'o valor', limit_cents: 'o limite', opening_balance_cents: 'o saldo inicial', payer_id: 'quem pagou', kind: 'o tipo',
   occurred_on: 'a data', due_on: 'o vencimento', settled: 'o vencimento', installments: 'as parcelas', invoice_shift: 'a fatura', payment_method: 'a forma de pagamento',
   account_id: 'a conta', to_account_id: 'a conta', credit_card_id: 'o cartão', notes: 'as observações', closing_day: 'o fechamento', due_day: 'o vencimento', archived_at: 'o arquivamento',
+  weekdays: 'os dias', target_count: 'a quantidade', unit: 'a unidade', reminder_times: 'os horários', period: 'o período', target_value: 'o alvo', current_value: 'o progresso',
+  tags: 'as etiquetas', favorite: 'os favoritos', quantity: 'a quantidade', room: 'o cômodo',
   // Definir ou tirar responsável mexe nas duas colunas; para a pessoa é uma mudança só.
   assigned_to: 'o responsável', visibility: 'o responsável',
 };

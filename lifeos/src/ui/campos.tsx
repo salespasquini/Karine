@@ -73,9 +73,9 @@ export function Fichas<T extends string>({ rotulo, valor, opcoes, fixa, onChange
 }
 
 const categorias = ['Trabalho', 'Estudos', 'Saúde', 'Casa', 'Família', 'Lazer'];
-export function EscolhaCategoria({ valor, lista = categorias, onChange }: { valor: string | null; lista?: readonly string[]; onChange(v: string | null): void }) {
+export function EscolhaCategoria({ rotulo = 'Categoria', valor, lista = categorias, onChange }: { rotulo?: string; valor: string | null; lista?: readonly string[]; onChange(v: string | null): void }) {
   const nomes = valor && !lista.includes(valor) ? [...lista, valor] : lista;
-  return <Fichas rotulo="Categoria" valor={valor} opcoes={nomes.map((c) => ({ v: c, nome: c }))} onChange={onChange} />;
+  return <Fichas rotulo={rotulo} valor={valor} opcoes={nomes.map((c) => ({ v: c, nome: c }))} onChange={onChange} />;
 }
 
 export function Contador({ rotulo, texto, menos, mais }: { rotulo: string; texto: string; menos: (() => void) | null; mais: (() => void) | null }) {
@@ -111,12 +111,7 @@ export function EscolhaRepeticao({ valor, inicio, onChange }: { valor: string | 
           <Contador rotulo="Intervalo" texto={`${regra.intervalo} ${unidades[regra.freq][regra.intervalo === 1 ? 0 : 1]}`}
             menos={() => mudar({ intervalo: Math.max(1, regra.intervalo - 1) })} mais={() => mudar({ intervalo: Math.min(99, regra.intervalo + 1) })} />
           {regra.freq === 'WEEKLY' ? (
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              {[0, 1, 2, 3, 4, 5, 6].map((d) => (
-                <Bolinha key={d} rotulo={nomeDoDia(d)} texto={nomeDoDia(d).charAt(0).toUpperCase()} ativo={dias.includes(d)}
-                  onPress={() => { const n = dias.includes(d) ? dias.filter((x) => x !== d) : [...dias, d]; if (n.length) mudar({ dias: n }); }} />
-              ))}
-            </View>
+            <DiasDaSemana valor={dias} onChange={(n) => mudar({ dias: n })} />
           ) : null}
           <CampoOpcional rotulo="Data final" tipo="data" valor={regra.ate ?? null} padrao={somarMeses(inicio, 3)} onChange={(v) => mudar({ ate: v ?? undefined })} />
           <Texto v="nota">
@@ -133,4 +128,41 @@ export function EscolhaRepeticao({ valor, inicio, onChange }: { valor: string | 
 export function MaisOpcoes({ aberto, children }: { aberto: boolean; children: ReactNode }) {
   const [ver, setVer] = useState(aberto);
   return ver ? children : <Botao titulo="Mais opções" tipo="discreto" onPress={() => setVer(true)} />;
+}
+
+export function DiasDaSemana({ rotulo, valor, onChange }: { rotulo?: string; valor: number[]; onChange(v: number[]): void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {rotulo ? <Texto v="rotulo">{rotulo}</Texto> : null}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+          <Bolinha key={d} rotulo={nomeDoDia(d)} texto={nomeDoDia(d).charAt(0).toUpperCase()} ativo={valor.includes(d)}
+            onPress={() => { const n = valor.includes(d) ? valor.filter((x) => x !== d) : [...valor, d].sort((a, b) => a - b); if (n.length) onChange(n); }} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Lista curta guardada dentro do próprio registro: horários, exercícios, tópicos. */
+export function ItensDeTexto({ rotulo, horarios, valor, onChange }: { rotulo: string; horarios?: boolean; valor: string[]; onChange(v: string[]): void }) {
+  const [novo, setNovo] = useState('');
+  const incluir = () => { if (novo.trim()) { onChange([...valor, novo.trim()]); setNovo(''); } };
+  return (
+    <View style={{ gap: 8 }}>
+      <Texto v="rotulo">{rotulo}</Texto>
+      {valor.map((x, i) => (
+        <LinhaCampo key={horarios ? i : `${i}-${x}`} rotulo={horarios ? `${i + 1}º` : x}>
+          {horarios ? <EntradaHora rotulo={`${rotulo}, ${i + 1}º`} valor={x} onChange={(h) => onChange(valor.map((y, j) => (j === i ? h : y)))} /> : null}
+          <Bolinha rotulo={`Tirar ${x}`} texto="×" onPress={() => onChange(valor.filter((_, j) => j !== i))} />
+        </LinhaCampo>
+      ))}
+      {horarios ? <Botao titulo="Incluir horário" tipo="discreto" onPress={() => onChange([...valor, '09:00'])} /> : (
+        <>
+          <Campo rotulo="Novo item" value={novo} onChangeText={setNovo} onSubmitEditing={incluir} returnKeyType="done" submitBehavior="submit" maxLength={200} />
+          {novo.trim() ? <Botao titulo="Incluir item" tipo="discreto" onPress={incluir} /> : null}
+        </>
+      )}
+    </View>
+  );
 }

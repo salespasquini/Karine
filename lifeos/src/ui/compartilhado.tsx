@@ -21,17 +21,20 @@ export function TrocaArea() {
 const NINGUEM = 'ninguem';
 
 /** Quem vê e quem é responsável. */
-export function EscolhaVisibilidade({ visibilidade, responsavel, donoId, semResponsavel, onChange }: {
+export function EscolhaVisibilidade({ visibilidade, responsavel, donoId, semResponsavel, filho, onChange }: {
+  /** Item de um registro maior: a visibilidade vem dele; aqui só se escolhe o responsável. */
+  filho?: boolean;
   semResponsavel?: boolean;
   visibilidade: Visibilidade; responsavel: string | null; donoId: string; onChange(v: Visibilidade, responsavel: string | null): void;
 }) {
   const { dados, eu, par, nomes } = useEspaco();
   const { cores } = useTema();
+  if (filho && visibilidade === 'private') return null;
   if (!dados?.espaco) return <Texto cor={cores.suave}>Só você vê. Para compartilhar, crie o Nosso Espaço no seu perfil.</Texto>;
   const pessoas = par ? [eu, par] : [eu];
   return (
     <View style={{ gap: 16 }}>
-      {donoId === eu.id ? (
+      {filho ? null : donoId === eu.id ? (
         <Opcoes rotulo="Quem vê" valor={visibilidade === 'private' ? 'eu' : 'nos'}
           opcoes={[{ v: 'eu', nome: 'Só eu' }, { v: 'nos', nome: 'Nós dois' }]}
           onChange={(v) => onChange(v === 'eu' ? 'private' : 'shared', null)} />

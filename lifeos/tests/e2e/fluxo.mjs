@@ -1,64 +1,14 @@
-// Percorre o app de verdade no navegador, em tamanho de iPhone, contra a pilha local.
-// Requer: npm run stack:up e Playwright com Chromium.
-import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
-import http from 'node:http';
-import { extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Contas, convite, agenda, tarefas e financeiro, pelas telas. Requer: npm run stack:up e Playwright com Chromium.
 import assert from 'node:assert/strict';
-import { createClient } from '@supabase/supabase-js';
+import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-const raiz = fileURLToPath(new URL('../..', import.meta.url));
-const saida = join(raiz, 'test-output');
-mkdirSync(saida, { recursive: true });
-const env = JSON.parse(readFileSync(join(raiz, '.stack/env.json'), 'utf8'));
-assert(env.url.startsWith('http://127.0.0.1:'), 'só roda na pilha local');
+import { raiz, aba, admin, aparelho, base, botao, caixa, campo, env, foto, item, passo, radio, responder, ver, roteiro } from './apoio.mjs';
 
-execFileSync('npx', ['expo', 'export', '-p', 'web', '--clear', '--output-dir', join(saida, 'web')], {
-  cwd: raiz, stdio: ['ignore', 'ignore', 'inherit'],
-  env: { ...process.env, EXPO_OFFLINE: '1', EXPO_PUBLIC_SUPABASE_URL: env.url, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: env.anon },
-});
-const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.png': 'image/png', '.css': 'text/css' };
-const srv = http.createServer((q, r) => {
-  let f = join(saida, 'web', decodeURIComponent(new URL(q.url, 'http://x').pathname));
-  if (!existsSync(f) || statSync(f).isDirectory()) f = join(saida, 'web/index.html');
-  r.writeHead(200, { 'content-type': tipos[extname(f)] ?? 'application/octet-stream' });
-  createReadStream(f).pipe(r);
-}).listen(0, '127.0.0.1');
-await new Promise((ok) => srv.once('listening', ok));
-const base = `http://127.0.0.1:${srv.address().port}`;
-
-const admin = createClient(env.url, env.service, { auth: { persistSession: false } });
-for (const u of (await admin.auth.admin.listUsers()).data.users) await admin.auth.admin.deleteUser(u.id);
-
-const navegador = await chromium.launch();
-const problemas = [];
-// Aceita ou recusa a próxima caixa de confirmação e confere o texto dela.
-const responder = (p, texto, aceitar = true) => p.once('dialog', (d) => {
-  if (!texto.test(d.message())) problemas.push(`confirmação inesperada: ${d.message()}`);
-  void (aceitar ? d.accept() : d.dismiss());
-});
-const ver = (p, texto) => p.getByText(texto).filter({ visible: true }).first().waitFor();
-async function aparelho(hora) {
-  const c = await navegador.newContext({ viewport: { width: 393, height: 852 }, locale: 'pt-BR', deviceScaleFactor: 2 });
-  const p = await c.newPage();
-  p.setDefaultTimeout(8000);
-  if (hora) await p.clock.setFixedTime(new Date(hora));
-  p.on('pageerror', (e) => problemas.push(e.message));
-  await p.goto(base);
-  return p;
-}
-const foto = (p, nome) => p.screenshot({ path: join(saida, `${nome}.png`), animations: 'disabled' });
-const botao = (p, nome) => p.getByRole('button', { name: nome, exact: true });
-// O Stack mantém a tela anterior montada; "visible" escolhe a da frente.
-const campo = (p, nome) => p.getByLabel(nome).filter({ visible: true }).last();
-const passo = async (nome, f) => { await f(); console.log(`✓ ${nome}`); };
 let k, b, codigo;
 const senha = 'senha-da-karine-1';
 
-try {
+await roteiro('Contas, agenda e financeiro', () => ({ k, b }), async () => {
   await passo('entrada valida os campos', async () => {
     k = await aparelho();
     await botao(k, 'Entrar').click();
@@ -222,10 +172,6 @@ try {
     const dados = JSON.parse(readFileSync(await (await baixa).path(), 'utf8'));
     assert.deepEqual(dados.registros.notes.map((n) => n.title).sort(), ['Lista da viagem', 'Presente do Bruno']);
   });
-  const aba = (p, nome) => p.getByRole('tab', { name: nome }).click();
-  const item = (p, re) => p.getByRole('button', { name: re }).filter({ visible: true }).first();
-  const radio = (p, nome) => p.getByRole('radio', { name: nome, exact: true }).filter({ visible: true }).last();
-  const caixa = (p, nome) => p.getByRole('checkbox', { name: nome, exact: true }).filter({ visible: true }).first();
   const hojeSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   const maisDias = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
@@ -350,7 +296,7 @@ try {
     await k.reload();
     await botao(k, 'Mostrar Compromissos do casal').waitFor().catch(async () => { await k.getByRole('radio', { name: 'Nosso Espaço' }).click(); });
     const { data } = await admin.from('user_preferences').select('home_cards').eq('assistant_name', 'Aurora').single();
-    assert.deepEqual(data.home_cards.nossa, ['contas', 'tarefas', 'pessoas', 'anotacoes', 'atividade']);
+    assert.deepEqual(data.home_cards.nossa, ['contas', 'tarefas', 'compras', 'metas', 'pessoas', 'anotacoes', 'atividade']);
     await k.goto(base);
     await k.getByRole('radio', { name: 'Nosso Espaço' }).filter({ visible: true }).click();
     await ver(k, 'Pendências de cada um');
@@ -543,13 +489,4 @@ try {
     await botao(b, 'Entrar').waitFor();
     assert.equal((await admin.auth.admin.listUsers()).data.users.length, 1);
   });
-  assert.deepEqual(problemas, []);
-  console.log('Fluxo completo sem erros de execução.');
-} catch (e) {
-  for (const [n, p] of [['k', k], ['b', b]]) if (p) await foto(p, `falha-${n}`).catch(() => {});
-  console.error(problemas);
-  throw e;
-} finally {
-  await navegador.close();
-  srv.close();
-}
+});

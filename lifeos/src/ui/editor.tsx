@@ -60,7 +60,8 @@ export function useRascunho<T extends Registro, R extends Partilha>(atual: T | n
 type Textos = { novo: string; editar: string; este: string; excluir: string };
 
 /** Moldura comum de edição: descarte, conflito, visibilidade, autoria, histórico e exclusão. */
-export function Editor<T extends Registro, R extends Partilha>({ tabela, textos, rascunho, valido, gravar, children, depois, semResponsavel, aposPartilha }: {
+export function Editor<T extends Registro, R extends Partilha>({ tabela, textos, rascunho, valido, gravar, children, depois, semResponsavel, filho, semPartilha, aposPartilha }: {
+  filho?: boolean; /** Texto no lugar da escolha, para o que nunca é compartilhado. */ semPartilha?: string;
   /** Campos que só fazem sentido depois de escolher quem vê. */
   semResponsavel?: boolean; aposPartilha?: ReactNode;
   tabela: string; textos: Textos; rascunho: ReturnType<typeof useRascunho<T, R>>; valido: boolean;
@@ -75,7 +76,7 @@ export function Editor<T extends Registro, R extends Partilha>({ tabela, textos,
   if (novidade && !sujo && !envio.ocupado) usarAtual();
 
   const salvar = async () => {
-    if (base?.visibility === 'private' && r.visibility !== 'private') {
+    if (!filho && base?.visibility === 'private' && r.visibility !== 'private') {
       const quem = par ? primeiroNome(par.display_name) : 'Quem entrar no espaço';
       if (!(await confirmar('Compartilhar?', `${quem} vai poder ver, editar e excluir ${textos.este}.`, 'Compartilhar'))) return;
     }
@@ -105,8 +106,8 @@ export function Editor<T extends Registro, R extends Partilha>({ tabela, textos,
       ) : null}
       <Cartao>
         {children}
-        <EscolhaVisibilidade semResponsavel={semResponsavel} visibilidade={r.visibility} responsavel={r.assigned_to} donoId={base?.owner_id ?? eu.id}
-          onChange={(visibility, assigned_to) => mudar({ visibility, assigned_to } as Partial<R>)} />
+        {semPartilha ? <Texto v="nota">{semPartilha}</Texto> : <EscolhaVisibilidade semResponsavel={semResponsavel} filho={filho} visibilidade={r.visibility} responsavel={r.assigned_to} donoId={base?.owner_id ?? eu.id}
+          onChange={(visibility, assigned_to) => mudar({ visibility, assigned_to } as Partial<R>)} />}
         {aposPartilha}
         {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}
         <Botao titulo="Salvar" onPress={() => void salvar()} ocupado={envio.ocupado} desligado={!sujo || !valido} />

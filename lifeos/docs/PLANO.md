@@ -6,7 +6,7 @@
 | 2 | Convite e aceite nas telas, Nosso Espaço, foto, sair, exportar e excluir conta | Concluída |
 | 3 | Dashboard, agenda, tarefas | Concluída (lembretes ficam na Fase 9) |
 | 4 | Financeiro | Concluída |
-| 5 | Hábitos, metas, diário, casa, compras | A fazer (anotações simples adiantadas para a Fase 2) |
+| 5 | Hábitos, metas, diário, casa, compras | Concluída (horários dos hábitos avisam na Fase 9) |
 | 6 | Trabalho, estudos, treinos, sono, viagens, pets | A fazer |
 | 7 | Assistente | A fazer |
 | 8 | Planejamento e relatórios | A fazer |
@@ -23,6 +23,14 @@
 - **Telas**, com dois navegadores ao mesmo tempo: convite e aceite ao vivo, nota privada invisível, nota compartilhada sincronizada, autoria, histórico, edição simultânea, voltar a privado, foto, exportação, saída e exclusão da conta.
 
 As anotações simples foram adiantadas para que o compartilhamento tivesse um registro real desde já.
+
+## Fase 5: o que foi testado
+
+- **Regras:** sequência e taxa de hábitos sem contar dias fora do plano, períodos de meta pelo calendário, progresso por número ou por etapas, busca sem acento.
+- **Banco:** diário recusado como compartilhado ao criar e ao alterar; hábito do casal com registro separado de cada pessoa.
+- **Telas**, com duas contas ao mesmo tempo: hábito, meta, lista de compras marcada por um e vista pelo outro, serviço da casa por cômodo, diário invisível para o par, listas, etiquetas e busca.
+
+**Decisão da Karine:** não existe diário compartilhado. Uma regra do banco impede.
 
 ## Fase 4: o que foi testado
 

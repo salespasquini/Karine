@@ -84,7 +84,7 @@ describe('ocorrências na agenda', () => {
 
 describe('painel', () => {
   it('padrão, ordem salva e cartões desconhecidos', () => {
-    expect(cartoesDe('nossa', [])).toHaveLength(6);
+    expect(cartoesDe('nossa', [])).toHaveLength(8);
     expect(cartoesDe('nossa', { nossa: ['tarefas', 'x', 'tarefas'] })).toEqual(['tarefas']);
     expect(cartoesDe('nossa', { nossa: [] })).toEqual([]);
     expect(cartoesDe('minha', { nossa: [] })[0]).toBe('atalhos');

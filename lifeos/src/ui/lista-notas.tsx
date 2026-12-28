@@ -1,41 +1,31 @@
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 import { quando } from '@/domain/datas';
+import { lerLista } from '@/domain/notas';
 import { useEspaco } from '@/services/espaco';
-import { listarNotas, type Nota } from '@/services/notas';
+import { useNotas, type Nota } from '@/services/notas';
 import { useConta } from '@/services/sessao';
-import { useConsulta } from '@/services/usar-consulta';
-import { Falha, Linha, Texto } from './componentes';
-import { useTema } from './tema';
+import { Linha } from './componentes';
+import { Lista } from './itens';
 
-const TABELAS = ['notes'] as const;
+const tipos = { note: null, idea: 'ideia', list: 'lista', diary: 'diário' } as const;
 
-export function ListaNotas({ limite }: { limite: number }) {
-  const { area, nomes, dados: espaco } = useEspaco();
+export function LinhaNota({ n }: { n: Nota }) {
+  const { nomes } = useEspaco();
   const { preferencias } = useConta();
-  const { cores } = useTema();
   const router = useRouter();
-  const buscar = useCallback(() => listarNotas(area, limite), [area, limite]);
-  const { dados, erro, recarregar } = useConsulta<Nota[]>(buscar, TABELAS);
-  if (erro && !dados) return <Falha texto={erro} tentar={recarregar} />;
-  if (!dados) return <ActivityIndicator color={cores.suave} accessibilityLabel="Carregando" />;
-  if (dados.length === 0) {
-    return (
-      <Texto cor={cores.suave}>
-        {area === 'minha' ? 'Nenhuma anotação só sua ainda.' : espaco?.espaco ? 'Nada compartilhado ainda.' : 'Crie o Nosso Espaço para compartilhar anotações.'}
-      </Texto>
-    );
-  }
-  const agora = new Date();
-  return dados.map((n) => {
-    const data = quando(n.updated_at, agora, preferencias.timezone);
-    const quem = n.updated_by ?? n.created_by;
-    return (
-      <Linha key={n.id} titulo={n.title || n.body.split('\n')[0] || 'Sem título'}
-        detalhe={area === 'nossa' ? `${(quem && nomes[quem]) || 'Conta removida'}, ${data}` : data}
-        onPress={() => router.push({ pathname: '/notas/[id]', params: { id: n.id } })} />
-    );
-  });
+  const data = quando(n.updated_at, new Date(), preferencias.timezone);
+  const quem = n.updated_by ?? n.created_by;
+  const itens = n.kind === 'list' ? lerLista(n.body) : [];
+  const detalhe = [n.visibility === 'private' ? data : `${(quem && nomes[quem]) || 'Conta removida'}, ${data}`, tipos[n.kind],
+    itens.length ? `${itens.filter((i) => i.feito).length} de ${itens.length}` : null, n.favorite ? 'favorita' : null, ...n.tags.map((t) => `#${t}`)].filter(Boolean).join(' · ');
+  return <Linha titulo={n.title || itens[0]?.texto || n.body.split('\n')[0] || 'Sem título'} detalhe={detalhe} onPress={() => router.push({ pathname: '/notas/[id]', params: { id: n.id } })} />;
+}
+
+/** Cartão da tela inicial. */
+export function ListaNotas({ limite }: { limite: number }) {
+  const { area, dados: espaco } = useEspaco();
+  const c = useNotas(area);
+  const vazio = area === 'minha' ? 'Nenhuma anotação só sua ainda.' : espaco?.espaco ? 'Nada compartilhado ainda.' : 'Crie o Nosso Espaço para compartilhar anotações.';
+  return <Lista c={c} vazio={vazio}>{(l) => l.slice(0, limite).map((n) => <LinhaNota key={n.id} n={n} />)}</Lista>;
 }

@@ -94,6 +94,17 @@ function Navegacao() {
           <Stack.Screen name="financas/fatura/[id]" />
           <Stack.Screen name="financas/limites" />
           <Stack.Screen name="financas/acerto" />
+          <Stack.Screen name="habitos/index" />
+          <Stack.Screen name="habitos/[id]" />
+          <Stack.Screen name="metas/index" />
+          <Stack.Screen name="metas/[id]" />
+          <Stack.Screen name="diario/index" />
+          <Stack.Screen name="diario/[id]" />
+          <Stack.Screen name="casa/index" />
+          <Stack.Screen name="compras/index" />
+          <Stack.Screen name="compras/[id]" />
+          <Stack.Screen name="compras/dados/[id]" />
+          <Stack.Screen name="compras/item/[id]" />
           <Stack.Screen name="personalizar" />
           <Stack.Screen name="excluir-conta" />
           <Stack.Screen name="trocar-senha" options={{ presentation: 'modal' }} />

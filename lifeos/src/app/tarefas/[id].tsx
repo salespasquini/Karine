@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
+import { COMODOS, SERVICOS } from '@/domain/casa';
 import { diaExiste, type Dia } from '@/domain/calendario';
 import { lerRegra, primeiroDia } from '@/domain/recorrencia';
 import type { Prioridade } from '@/domain/tarefas';
@@ -20,28 +21,28 @@ const textos = { novo: 'Nova tarefa', editar: 'Tarefa', este: 'esta tarefa', exc
 const prioridades = [{ v: 'low', nome: 'Baixa' }, { v: 'medium', nome: 'Média' }, { v: 'high', nome: 'Alta' }] as const;
 
 type Rascunho = Partilha & {
-  title: string; description: string; category: string | null; due_date: Dia | null; due_time: string | null; priority: Prioridade; recurrence_rule: string | null;
+  title: string; description: string; category: string | null; due_date: Dia | null; due_time: string | null; priority: Prioridade; recurrence_rule: string | null; room: string | null;
 };
 const ler = (t: Tarefa): Rascunho => ({
   title: t.title, description: t.description ?? '', category: t.category, due_date: t.due_date, due_time: t.due_time?.slice(0, 5) ?? null,
-  priority: t.priority, recurrence_rule: t.recurrence_rule, visibility: t.visibility, assigned_to: t.assigned_to,
+  priority: t.priority, recurrence_rule: t.recurrence_rule, room: t.room, visibility: t.visibility, assigned_to: t.assigned_to,
 });
 
 export default function TelaTarefa() {
-  const { id, dia } = useLocalSearchParams<{ id: string; dia?: string }>();
-  if (id === 'nova') return <Formulario atual={null} dia={dia && diaExiste(dia) ? dia : null} />;
+  const { id, dia, comodo } = useLocalSearchParams<{ id: string; dia?: string; comodo?: string }>();
+  if (id === 'nova') return <Formulario atual={null} dia={dia && diaExiste(dia) ? dia : null} comodo={comodo ?? null} />;
   return (
     <Carregar<Tarefa> key={id} tabela="tasks" id={id} sumiu="Esta tarefa foi excluída ou deixou de ser compartilhada.">
-      {(t) => <Formulario atual={t} dia={null} />}
+      {(t) => <Formulario atual={t} dia={null} comodo={null} />}
     </Carregar>
   );
 }
 
-function Formulario({ atual, dia }: { atual: Tarefa | null; dia: Dia | null }) {
+function Formulario({ atual, dia, comodo }: { atual: Tarefa | null; dia: Dia | null; comodo: string | null }) {
   const { hoje } = useAgora();
   const partilha = usePartilhaInicial();
   const rascunho = useRascunho<Tarefa, Rascunho>(atual, {
-    title: '', description: '', category: null, due_date: dia, due_time: null, priority: 'medium', recurrence_rule: null, ...partilha,
+    title: '', description: '', category: null, due_date: dia, due_time: null, priority: 'medium', recurrence_rule: null, room: comodo, ...partilha,
   }, ler);
   const { r, mudar } = rascunho;
   const regra = lerRegra(r.recurrence_rule);
@@ -62,11 +63,12 @@ function Formulario({ atual, dia }: { atual: Tarefa | null; dia: Dia | null }) {
         onChange={(d) => mudar(d ? { due_date: d } : { due_date: null, due_time: null, recurrence_rule: null })} />
       {r.due_date ? <CampoOpcional rotulo="Horário" tipo="hora" valor={r.due_time} padrao="09:00" onChange={(due_time) => mudar({ due_time })} /> : null}
       <Opcoes rotulo="Prioridade" valor={r.priority} opcoes={prioridades} onChange={(priority) => mudar({ priority })} />
-      <MaisOpcoes aberto={Boolean(r.description || r.category || r.recurrence_rule)}>
+      <MaisOpcoes aberto={Boolean(r.description || r.category || r.recurrence_rule || r.room)}>
         {r.due_date
           ? <EscolhaRepeticao valor={r.recurrence_rule} inicio={r.due_date} onChange={(x) => mudar({ recurrence_rule: x })} />
           : <Texto v="nota">Para repetir a tarefa, defina um prazo.</Texto>}
-        <EscolhaCategoria valor={r.category} onChange={(category) => mudar({ category })} />
+        <EscolhaCategoria rotulo="Cômodo da casa" valor={r.room} lista={COMODOS} onChange={(room) => mudar({ room })} />
+        <EscolhaCategoria valor={r.category} lista={r.room ? SERVICOS : undefined} onChange={(category) => mudar({ category })} />
         <Campo rotulo="Descrição" value={r.description} onChangeText={(description) => mudar({ description })} multiline textAlignVertical="top" linhas={3} />
       </MaisOpcoes>
       {atual ? null : <Texto v="nota">Depois de salvar, abra a tarefa para dividi-la em etapas.</Texto>}

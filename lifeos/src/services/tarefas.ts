@@ -6,7 +6,7 @@ import { avisarMudanca } from './tempo-real';
 import { useConsulta } from './usar-consulta';
 
 export type Situacao = 'todo' | 'doing' | 'done';
-export type Tarefa = Registro & TarefaBase & { parent_id: string | null; description: string | null; category: string | null; status: Situacao };
+export type Tarefa = Registro & TarefaBase & { parent_id: string | null; description: string | null; category: string | null; status: Situacao; room: string | null; trip_id: string | null };
 export type TarefaComEtapas = Tarefa & { etapas: Tarefa[] };
 export const TABELA_TAREFAS = ['tasks'] as const;
 
