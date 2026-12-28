@@ -43,7 +43,8 @@ jobs:
           "%LOCALAPPDATA%\LifeOS-IA\node\node.exe" "%TEMP%\provar.mjs" "%LOCALAPPDATA%\LifeOS-IA\programa" --processador
       - name: Tamanho em disco
         shell: pwsh
-        run: Get-ChildItem "$env:LOCALAPPDATA\LifeOS-IA" -Directory | ForEach-Object { "{0}: {1:N0} MB" -f $_.Name, ((Get-ChildItem $_ -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) }
+        run: |
+          Get-ChildItem "$env:LOCALAPPDATA\LifeOS-IA" -Directory | ForEach-Object { "{0}: {1:N0} MB" -f $_.Name, ((Get-ChildItem $_ -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) }
       - name: Desinstalar não deixa nada
         shell: cmd
         run: |
