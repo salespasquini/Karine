@@ -50,7 +50,7 @@ describe('isolamento por RLS, em todas as tabelas', () => {
     const spec = await (await fetch(`${(admin as any).supabaseUrl}/rest/v1/`, {
       headers: { apikey: (admin as any).supabaseKey, authorization: `Bearer ${(admin as any).supabaseKey}` },
     })).json() as { definitions: Record<string, unknown> };
-    const semVisibilidade = ['profiles', 'user_preferences', 'households', 'household_members', 'invitations', 'audit_logs', 'ai_conversations', 'ai_messages', 'assistant_actions', 'plans', 'notifications', 'invoice_totals'];
+    const semVisibilidade = ['profiles', 'user_preferences', 'households', 'household_members', 'invitations', 'audit_logs', 'ai_conversations', 'ai_messages', 'assistant_actions', 'plans', 'devices', 'google_connections', 'google_links', 'notifications', 'invoice_totals'];
     expect(Object.keys(spec.definitions).sort()).toEqual([...Object.keys(EXEMPLOS), ...semVisibilidade].sort());
   });
 
@@ -74,8 +74,12 @@ describe('isolamento por RLS, em todas as tabelas', () => {
   it('conversas e notificações nunca passam para o par', async () => {
     const conv = await criar(karine, 'ai_conversations', { title: 'x' });
     await criar(karine, 'ai_messages', { conversation_id: conv.id, role: 'user', content: 'segredo' });
-    await criar(karine, 'notifications', { kind: 'task', title: 'x' });
-    for (const t of ['ai_conversations', 'ai_messages', 'assistant_actions', 'notifications']) expect(await ok(bruno.c.from(t).select('id'))).toEqual([]);
+    expect(await erro(karine.c.from('notifications').insert({ kind: 'task', title: 'x' }))).toMatch(/permission denied/);
+    // Cada pessoa tem os seus avisos: criar algo compartilhado avisa a outra, e só ela lê.
+    await criar(karine, 'notes', { title: 'nossa', visibility: 'shared' });
+    expect((await ok(bruno.c.from('notifications').select('user_id'))).every((n: { user_id: string }) => n.user_id === bruno.id)).toBe(true);
+    expect(await ok(karine.c.from('notifications').select('id').eq('actor_id', karine.id))).toEqual([]);
+    for (const t of ['ai_conversations', 'ai_messages', 'assistant_actions']) expect(await ok(bruno.c.from(t).select('id'))).toEqual([]);
     await erro(bruno.c.from('ai_messages').insert({ conversation_id: conv.id, role: 'user', content: 'oi' }));
     await erro(bruno.c.from('ai_messages').insert({ conversation_id: conv.id, user_id: karine.id, role: 'user', content: 'oi' }));
   });

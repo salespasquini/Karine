@@ -19,6 +19,9 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     'expo-localization',
+    'expo-web-browser',
+    // Distribuição ad hoc e TestFlight usam o ambiente de produção do push.
+    ['expo-notifications', { mode: 'production' }],
     ['expo-image-picker', { photosPermission: 'Para você escolher sua foto de perfil.', cameraPermission: false, microphonePermission: false }],
     ['expo-secure-store', { faceIDPermission: false }],
     ['expo-splash-screen', {
@@ -26,5 +29,7 @@ const config: ExpoConfig = {
     }],
   ],
   experiments: { typedRoutes: true },
+  // `eas init` informa este número. Sem ele o push do par não funciona; os lembretes do aparelho, sim.
+  ...(process.env.EAS_PROJECT_ID ? { extra: { eas: { projectId: process.env.EAS_PROJECT_ID } } } : {}),
 };
 export default config;

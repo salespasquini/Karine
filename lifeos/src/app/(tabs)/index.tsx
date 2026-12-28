@@ -9,6 +9,7 @@ import { cartoesDe, nomeDoCartao } from '@/domain/painel';
 import { primeiroNome } from '@/domain/pessoa';
 import { ordenar } from '@/domain/tarefas';
 import { useEspaco } from '@/services/espaco';
+import { useNovidades } from '@/services/avisos';
 import { useEventos } from '@/services/eventos';
 import { usePrazos } from '@/services/prazos';
 import { useConta } from '@/services/sessao';
@@ -44,6 +45,7 @@ export default function Inicio() {
           <Texto cor={cores.suave}>{diaPorExtenso(agora, fuso)}</Texto>
           <Texto v="titulo">{saudacao(agora, fuso)}, {primeiroNome(perfil.display_name)}</Texto>
         </View>
+        <Sino />
         <Avatar pessoa={perfil} />
       </View>
       <TrocaArea />
@@ -66,6 +68,19 @@ export default function Inicio() {
         </>
       )}
     </Tela>
+  );
+}
+
+function Sino() {
+  const { cores } = useTema();
+  const router = useRouter();
+  const novos = useNovidades().dados?.filter((n) => !n.read_at).length ?? 0;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={novos ? `Avisos, ${novos} ${novos === 1 ? 'novo' : 'novos'}` : 'Avisos'} onPress={() => router.push('/avisos')}
+      style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <Icone nome={{ ios: 'bell', android: 'notifications', web: 'notifications' }} cor={cores.tinta} tamanho={24} />
+      {novos ? <View style={{ position: 'absolute', top: 8, right: 9, width: 10, height: 10, borderRadius: 5, backgroundColor: cores.foco, borderWidth: 2, borderColor: cores.fundo }} /> : null}
+    </Pressable>
   );
 }
 

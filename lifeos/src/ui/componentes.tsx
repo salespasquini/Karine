@@ -174,18 +174,18 @@ export function Avatar({ pessoa, tamanho = 44 }: { pessoa: Perfil; tamanho?: num
 
 /** Linha tocável de lista. */
 export function Linha({ titulo, detalhe, icone, onPress }: {
-  titulo: string; detalhe?: string; icone?: SymbolViewProps['name']; onPress(): void;
+  titulo: string; detalhe?: string; icone?: SymbolViewProps['name']; onPress?(): void;
 }) {
   const { cores } = useTema();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={detalhe ? `${titulo}. ${detalhe}` : titulo} onPress={onPress}
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} accessibilityLabel={detalhe ? `${titulo}. ${detalhe}` : titulo} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
       {icone ? <Icone nome={icone} cor={cores.tinta} /> : null}
       <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={[variantes.corpo, { color: cores.tinta }]}>{titulo}</Text>
         {detalhe ? <Texto v="nota">{detalhe}</Texto> : null}
       </View>
-      <Icone nome={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} cor={cores.suave} tamanho={16} />
+      {onPress ? <Icone nome={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} cor={cores.suave} tamanho={16} /> : null}
     </Pressable>
   );
 }

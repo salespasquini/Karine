@@ -79,6 +79,25 @@ Ferramenta nova: um item em `servidor/ferramentas/`, com `campos`, `executar` e,
 
 `dados/relatorio.ts` soma tudo de um período. A assistente recebe os números prontos.
 
+## Avisos
+
+- **Lembretes com hora** (compromissos, contas, faturas, tarefas, hábitos, estudos, provas, pets, viagens): `domain/avisos.ts` calcula, `lib/avisos-do-aparelho.ts` agenda no iPhone. Funcionam sem internet. O iOS aceita 64 por app; ficam agendados os 60 mais próximos, até 14 dias, e tudo é refeito quando o app abre ou algo muda.
+- **O que o par fez:** um gatilho no histórico cria a linha em `notifications` com quem fez, quem criou e quem é responsável; outro envia o push pelo serviço da Expo com `pg_net`, depois do commit. Como o histórico só registra o que é compartilhado, nada privado chega aqui. Se o envio falhar, a gravação não é afetada.
+- O texto do push passa pela Expo e pela Apple.
+
+## Google Agenda
+
+`servidor/google-agenda.ts`. O navegador volta do Google para a função, que só repassa o código ao app; quem conclui é o app, já identificado (`state` por pessoa e PKCE). O acesso é guardado cifrado, com uma chave derivada do segredo do cliente, que o banco não conhece.
+
+Cada sincronização lê a janela inteira (30 dias atrás, 180 à frente) e compara com `google_links`:
+- nasceu no Google: entra privado, com `external_id` único por dono;
+- nasceu aqui: vai com um id fixo derivado do nosso, então reenviar não duplica;
+- anotado à mão nos dois lados, com mesmo título e hora: os dois são ligados;
+- mudou dos dois lados: vale o lado em que nasceu;
+- excluir aqui algo do Google só o tira daqui; excluir no Google algo que nasceu aqui não o recria lá.
+
+Séries do Google entram como ocorrências separadas; as daqui vão como série, e mudanças feitas nelas pelo site do Google não voltam.
+
 ## Tempo real
 
 O Supabase Realtime aplica a mesma RLS. Quando algo deixa de ser compartilhado, o par para de receber a linha; o aviso chega pelo evento `unshared` em `audit_logs`, e a tela deve se atualizar por ele.

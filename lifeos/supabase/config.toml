@@ -3,3 +3,7 @@ project_id = "lifeos"
 # A própria função confere o acesso com o Auth; assim funciona com as chaves novas e as antigas do Supabase.
 [functions.assistente]
 verify_jwt = false
+
+# O Google volta para cá sem sessão (GET); os pedidos do app (POST) são conferidos dentro da função.
+[functions.google]
+verify_jwt = false

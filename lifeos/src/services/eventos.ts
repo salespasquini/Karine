@@ -8,7 +8,7 @@ import type { Registro } from './registros';
 import { avisarMudanca } from './tempo-real';
 import { useConsulta } from './usar-consulta';
 
-export type Evento = Registro & EventoBase & { title: string; description: string | null; location: string | null; category: string | null };
+export type Evento = Registro & EventoBase & { title: string; description: string | null; location: string | null; category: string | null; reminder_minutes: number[]; external_source: string | null };
 const TABELAS = ['events'] as const;
 
 export function useEventos(de: Dia, ate: Dia, fuso: string) {

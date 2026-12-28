@@ -63,6 +63,8 @@ export default function Perfil() {
         <Linha titulo={espaco?.espaco?.name ?? 'Nosso Espaço'} icone={{ ios: 'person.2', android: 'group', web: 'group' }}
           detalhe={par ? `Com ${par.display_name}` : espaco?.espaco ? 'Só você por enquanto' : 'Criar ou aceitar convite'}
           onPress={() => router.push('/espaco')} />
+        <Linha titulo="Avisos" detalhe="O que avisar e quando" icone={{ ios: 'bell', android: 'notifications', web: 'notifications' }} onPress={() => router.push('/avisos')} />
+        <Linha titulo="Google Agenda" detalhe="Ligar a sua agenda" icone={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} onPress={() => router.push('/google')} />
       </Cartao>
 
       <Cartao>

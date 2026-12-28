@@ -1,5 +1,6 @@
 import * as Linking from 'expo-linking';
 
+import { cancelarTudo, enderecoDePush } from '@/lib/avisos-do-aparelho';
 import { supabase } from '@/lib/supabase';
 
 export type Destaque = 'lavanda' | 'salvia' | 'rosa' | 'grafite';
@@ -17,8 +18,10 @@ export type Preferencias = {
   day_start: string;
   day_end: string;
   focus_minutes: number;
+  notification_settings: unknown;
+  notify_at: string;
 };
-const COLUNAS_PREFERENCIAS = 'theme, assistant_name, assistant_tone, timezone, home_cards, assistant_enabled_at, assistant_reads_notes, assistant_reads_diary, day_start, day_end, focus_minutes';
+const COLUNAS_PREFERENCIAS = 'theme, assistant_name, assistant_tone, timezone, home_cards, assistant_enabled_at, assistant_reads_notes, assistant_reads_diary, day_start, day_end, focus_minutes, notification_settings, notify_at';
 export type ModoCadastro = 'first' | 'invite' | 'closed';
 
 export async function modoCadastro(): Promise<ModoCadastro> {
@@ -63,7 +66,15 @@ export async function trocarSenha(email: string, atual: string, nova: string) {
   await definirSenha(nova);
 }
 
+/** Nada desta pessoa pode continuar aparecendo no aparelho depois que ela sai. */
+async function desligarAvisos() {
+  await cancelarTudo();
+  // Sem rede não dá para tirar o endereço agora; quem entrar depois neste aparelho fica com ele.
+  const token = await Promise.race([enderecoDePush(), new Promise<null>((ok) => setTimeout(() => ok(null), 3000))]);
+  if (token) await supabase.from('devices').delete().eq('token', token);
+}
 export async function sair() {
+  await desligarAvisos().catch(() => undefined);
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw error;
 }

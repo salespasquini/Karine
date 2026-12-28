@@ -124,6 +124,28 @@ export function EscolhaRepeticao({ valor, inicio, onChange }: { valor: string | 
   );
 }
 
+const ANTES = [[0, 'Na hora'], [10, '10 min antes'], [30, '30 min antes'], [60, '1 hora antes'], [1440, '1 dia antes']] as const;
+/** Quando avisar. Em dia inteiro só faz sentido no dia ou na véspera. */
+export function EscolhaLembretes({ valor, diaInteiro, onChange }: { valor: number[]; diaInteiro: boolean; onChange(v: number[]): void }) {
+  const { cores } = useTema();
+  const opcoes = diaInteiro ? [[0, 'No dia'], [1440, 'Na véspera']] as const : [...ANTES, ...valor.filter((v) => !ANTES.some(([m]) => m === v)).map((v) => [v, v % 1440 === 0 ? `${v / 1440} dias antes` : v % 60 === 0 ? `${v / 60} horas antes` : `${v} min antes`] as const)];
+  const marcado = (m: number) => (diaInteiro ? valor.some((v) => (v >= 1440) === (m >= 1440)) : valor.includes(m));
+  const trocar = (m: number) => onChange(marcado(m) ? valor.filter((v) => (diaInteiro ? (v >= 1440) !== (m >= 1440) : v !== m)) : [...valor, m].sort((a, b) => a - b));
+  return (
+    <View style={{ gap: 8 }}>
+      <Texto v="rotulo">Avisar</Texto>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {opcoes.map(([m, nome]) => (
+          <Pressable key={m} accessibilityRole="checkbox" accessibilityLabel={`Avisar: ${nome}`} accessibilityState={{ checked: marcado(m) }} aria-checked={marcado(m)} onPress={() => trocar(m)}
+            style={{ minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: marcado(m) ? cores.acao : cores.linha, backgroundColor: marcado(m) ? cores.acao : 'transparent' }}>
+            <Texto v="nota" cor={marcado(m) ? cores.sobreAcao : cores.tinta}>{nome}</Texto>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Esconde os campos menos usados até a pessoa precisar deles. */
 export function MaisOpcoes({ aberto, children }: { aberto: boolean; children: ReactNode }) {
   const [ver, setVer] = useState(aberto);

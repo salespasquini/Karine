@@ -55,7 +55,7 @@ async function subir() {
   const sql = (texto, usuario = 'postgres') => docker(['exec', '-i', '-e', `PGPASSWORD=${senha}`, 'lifeos-db', 'psql', '-h', '127.0.0.1', '-U', usuario,
     '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt'], { input: texto });
 
-  rodar('lifeos-db', 'supabase/postgres:17.6.1.054', { POSTGRES_PASSWORD: senha, JWT_SECRET: segredo, JWT_EXP: 3600 });
+  rodar('lifeos-db', 'supabase/postgres:17.6.1.054', { POSTGRES_PASSWORD: senha, JWT_SECRET: segredo, JWT_EXP: 3600 }, ['--add-host', 'host.docker.internal:host-gateway']);
   await ate('Postgres', () => sql('select 1').trim() === '1');
   sql(`alter user authenticator with password '${senha}'; alter user supabase_auth_admin with password '${senha}';
        alter user supabase_storage_admin with password '${senha}';
@@ -85,6 +85,8 @@ async function subir() {
     try { sql(`begin;\n${readFileSync(join(dir, f), 'utf8')}\ncommit;`); } catch (e) { throw new Error(`${f}\n${e.stderr}`); }
   }
 
+  sql(`update app_private.settings set value = 'http://host.docker.internal:${PORTA + 10}/push' where key = 'push_url'`);
+
   rodar('lifeos-rest', 'postgrest/postgrest:v13.0.7', {
     PGRST_DB_URI: `postgres://authenticator:${senha}@lifeos-db:5432/postgres`, PGRST_DB_SCHEMAS: 'public',
     PGRST_DB_EXTRA_SEARCH_PATH: 'public,extensions', PGRST_DB_ANON_ROLE: 'anon', PGRST_JWT_SECRET: segredo,
@@ -106,6 +108,8 @@ async function subir() {
   rodar('lifeos-funcoes', 'supabase/edge-runtime:v1.69.5', {
     SUPABASE_URL: `http://host.docker.internal:${PORTA + 8}`, SUPABASE_ANON_KEY: chaves.anon,
     OPENAI_API_KEY: 'chave-de-teste', OPENAI_BASE_URL: `http://host.docker.internal:${PORTA + 7}/v1`,
+    // O mesmo vale para o Google (PORTA + 9) e para o push da Expo (PORTA + 10, logo abaixo).
+    GOOGLE_CLIENT_ID: 'cliente-de-teste', GOOGLE_CLIENT_SECRET: 'segredo-de-teste', ...Object.fromEntries(['AUTH', 'TOKEN', 'API'].map((x) => [`GOOGLE_${x}_BASE`, `http://host.docker.internal:${PORTA + 9}`])),
   }, ['-p', `127.0.0.1:${PORTA + 6}:9000`, '--add-host', 'host.docker.internal:host-gateway', '-v', `${funcoes}:/home/deno/functions:ro`],
   ['start', '--main-service', '/home/deno/functions/main']);
 

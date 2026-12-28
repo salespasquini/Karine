@@ -4,13 +4,47 @@
 |---|---|---|
 | 1 | Projeto, design system, contas, banco multiusuário | Concluída |
 | 2 | Convite e aceite nas telas, Nosso Espaço, foto, sair, exportar e excluir conta | Concluída |
-| 3 | Dashboard, agenda, tarefas | Concluída (lembretes ficam na Fase 9) |
+| 3 | Dashboard, agenda, tarefas | Concluída |
 | 4 | Financeiro | Concluída |
-| 5 | Hábitos, metas, diário, casa, compras | Concluída (horários dos hábitos avisam na Fase 9) |
-| 6 | Trabalho, estudos, treinos, sono, viagens, pets | Concluída (planejamento de estudos pela IA na Fase 8) |
+| 5 | Hábitos, metas, diário, casa, compras | Concluída |
+| 6 | Trabalho, estudos, treinos, sono, viagens, pets | Concluída |
 | 7 | Assistente | Concluída, falta testar com a chave real da OpenAI |
 | 8 | Planejamento e relatórios | Concluída |
-| 9 | Google Agenda, notificações, testes finais | A fazer |
+| 9 | Google Agenda, notificações, testes finais | Concluída na pilha local; falta o iPhone e as contas reais |
+
+## Testes finais
+
+Os 17 itens pedidos. “Local” é o Supabase real rodando em contêiner; “telas” é o app no navegador, em tamanho de iPhone, com duas contas.
+
+| # | Item | Local | Telas | Falta |
+|---|---|---|---|---|
+| 1 | Autenticação | Sim | Sim | |
+| 2 | Convite e aceitação | Sim | Sim | |
+| 3 | Separação dos dados privados | Sim | Sim | |
+| 4 | Sincronização dos compartilhados | Sim | Sim | |
+| 5 | Autoria | Sim | Sim | |
+| 6 | Edição por outro usuário | Sim | Sim | |
+| 7 | Histórico | Sim | Sim | |
+| 8 | Financeiro individual | Sim | Sim | |
+| 9 | Financeiro compartilhado | Sim | Sim | |
+| 10 | Faturas e parcelas | Sim | Sim | |
+| 11 | Agenda e Google Agenda | Sim, Google simulado | Sim | Conta Google real |
+| 12 | Notificações | Regras e envio, push simulado | Lista e ajustes | **Ver tocar em um iPhone** |
+| 13 | Ferramentas da IA | Sim, OpenAI simulada | Sim | **Chave real: qualidade das respostas** |
+| 14 | Planejamento semanal | Sim | Sim | |
+| 15 | Relatórios | Sim | Sim | |
+| 16 | RLS | Todas as tabelas | | Projeto na nuvem |
+| 17 | iPhone | | Compila e abre no simulador (CI) | **Aparelho físico** |
+
+Primeiro teste a fazer com as contas reais: ligar os avisos, criar um compromisso para dali a poucos minutos e bloquear a tela.
+
+## Fase 9: o que foi testado
+
+- **Lembretes:** hora certa em cada repetição, dia inteiro, véspera, o que está com o par fica de fora, hábito já feito não insiste.
+- **Aviso do par:** diz quem criou e quem é responsável; nada privado; sem rajada; o aparelho troca de dono ao trocar de conta.
+- **Google:** sem duplicar mesmo com queda no meio, mudança e exclusão nos dois sentidos, compromisso alheio sem permissão de edição, acesso retirado, duas sincronizações ao mesmo tempo, desligar e religar.
+
+**Limites:** o lembrete de algo que o par criou só fica agendado no seu iPhone depois que você abre o app (o push da criação chega antes). Quem passar 14 dias sem abrir deixa de receber lembretes. A Google Agenda sincroniza ao abrir o app e pelo botão, não sozinha em segundo plano, e só a agenda principal.
 
 ## Fase 1: o que foi testado
 
@@ -76,7 +110,7 @@ As anotações simples foram adiantadas para que o compartilhamento tivesse um r
 - **Banco:** próxima tarefa criada uma única vez mesmo com toques simultâneos, desfazer, separar um dia da série preservando o autor.
 - **Telas:** série do casal, mudança de um dia só, compromisso privado ausente em todas as visões do outro, tarefa atribuída, quadro, calendário, tela inicial personalizada.
 
-**De propósito fora:** lembretes não aparecem na tela porque ainda não disparam (Fase 9). O quadro move por botões, não por arraste. A previsão do tempo depende de escolher um serviço.
+**De propósito fora:** o quadro move por botões, não por arraste. A previsão do tempo depende de escolher um serviço.
 
 **Ainda não testado:** seletores de data e hora nativos; seletor de fotos e folha de compartilhamento nativos do iOS; app em um iPhone físico e em um projeto Supabase na nuvem. Dependem das contas da Apple e do Supabase.
 
@@ -86,10 +120,10 @@ As anotações simples foram adiantadas para que o compartilhamento tivesse um r
 |---|---|---|
 | Projeto Supabase | Usar o app | Agora |
 | Apple Developer Program e conta Expo | Instalar nos iPhones | Agora |
-| Chave da OpenAI | Assistente | Fase 7 |
-| Credencial OAuth do Google | Google Agenda | Fase 9 |
+| Chave da OpenAI | Assistente | Quando quiser conversar |
+| Credencial OAuth do Google | Google Agenda | Opcional |
+| Serviço de previsão do tempo | Clima na tela inicial | Não feito; precisa escolher um |
 
 ## Pontos em aberto
 
-- As tabelas dos módulos foram criadas a partir da especificação e devem ganhar colunas por migrations novas em cada fase.
 - "Financeiro do meu marido" mostrará apenas o que ele compartilhar; o privado dele nunca aparece.

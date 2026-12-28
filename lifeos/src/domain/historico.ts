@@ -16,7 +16,7 @@ const verbos: Record<Evento['action'], string> = {
 const campos: Record<string, string> = {
   title: 'o título', name: 'o nome', body: 'o texto', description: 'a descrição',
   starts_at: 'o horário', ends_at: 'o horário', all_day: 'o horário', timezone: 'o horário', location: 'o local', category: 'a categoria',
-  recurrence_rule: 'a repetição', excluded_dates: 'os dias da série', due_date: 'o prazo', due_time: 'o prazo', priority: 'a prioridade', status: 'o andamento',
+  recurrence_rule: 'a repetição', excluded_dates: 'os dias da série', reminder_minutes: 'os lembretes', due_date: 'o prazo', due_time: 'o prazo', priority: 'a prioridade', status: 'o andamento',
   amount_cents: 'o valor', limit_cents: 'o limite', opening_balance_cents: 'o saldo inicial', payer_id: 'quem pagou', kind: 'o tipo',
   occurred_on: 'a data', due_on: 'o vencimento', settled: 'o vencimento', installments: 'as parcelas', invoice_shift: 'a fatura', payment_method: 'a forma de pagamento',
   account_id: 'a conta', to_account_id: 'a conta', credit_card_id: 'o cartão', notes: 'as observações', closing_day: 'o fechamento', due_day: 'o vencimento', archived_at: 'o arquivamento',

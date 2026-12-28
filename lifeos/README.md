@@ -2,7 +2,7 @@
 
 Organização pessoal e da vida a dois, para iPhone. Duas contas, dados privados de cada um e um espaço comum.
 
-**Situação:** Fases 1 a 6 concluídas: contas, Nosso Espaço e todos os módulos da Organização. Assistente, planejamento, lembretes e Google Agenda ainda não existem; veja [docs/PLANO.md](docs/PLANO.md).
+**Situação:** as 9 fases do plano estão escritas e testadas em uma pilha Supabase local. O que ainda depende de contas externas (OpenAI, Google, Apple e Supabase na nuvem) e, por isso, não foi testado de verdade está em [docs/PLANO.md](docs/PLANO.md#testes-finais).
 
 - [Colocar no ar e instalar no iPhone](docs/INSTALACAO.md)
 - [Arquitetura e regras de privacidade](docs/ARQUITETURA.md)
@@ -18,8 +18,8 @@ npm start
 
 npm run typecheck
 npm test                  # regras puras
-npm run stack:up          # Supabase local de verdade: Postgres, Auth, PostgREST, Realtime, Storage
-npm run test:integracao   # RLS, convite, autoria, histórico, tempo real
+npm run stack:up          # Supabase local de verdade: Postgres, Auth, PostgREST, Realtime, Storage, Functions
+npm run test:integracao   # RLS, autoria, dinheiro, assistente, planos, avisos, Google (OpenAI e Google simulados)
 npm run test:e2e          # telas, no navegador (precisa de Playwright)
 npm run stack:down
 ```

@@ -8,7 +8,10 @@ import { ActivityIndicator, Appearance, Platform } from 'react-native';
 
 import { configurado } from '@/lib/supabase';
 import { sair } from '@/services/conta';
+import { cancelarTudo } from '@/lib/avisos-do-aparelho';
+import { useAvisosDoAparelho } from '@/services/avisos';
 import { EspacoProvider } from '@/services/espaco';
+import { useGoogleEmDia } from '@/services/google';
 import { SessaoProvider, useSessao } from '@/services/sessao';
 import { Botao, Cartao, Tela, Texto } from '@/ui/componentes';
 import { TemaProvider, useTema } from '@/ui/tema';
@@ -38,6 +41,13 @@ function ComTema() {
   );
 }
 
+/** Trabalho que não tem tela: lembretes do iPhone e a Google Agenda em dia. */
+function EmSegundoPlano() {
+  useAvisosDoAparelho();
+  useGoogleEmDia();
+  return null;
+}
+
 function Navegacao() {
   const { usuario, conta, erro, recarregar } = useSessao();
   const { cores, escuro } = useTema();
@@ -45,6 +55,8 @@ function Navegacao() {
   const [fontes, erroFontes] = useFonts({ Newsreader_400Regular });
   const pronto = (fontes || erroFontes !== null) && usuario !== undefined;
   useEffect(() => { if (pronto) void SplashScreen.hideAsync(); }, [pronto]);
+  // O acesso pode acabar sem a pessoa tocar em Sair (senha trocada em outro aparelho).
+  useEffect(() => { if (usuario === null) void cancelarTudo().catch(() => undefined); }, [usuario]);
   if (!pronto) return null;
 
   if (!configurado) {
@@ -76,6 +88,7 @@ function Navegacao() {
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: cores.fundo, card: cores.superficie, text: cores.tinta, border: cores.linha, primary: cores.tinta } }}>
       <StatusBar style={escuro ? 'light' : 'dark'} />
+      {usuario && conta ? <EmSegundoPlano /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cores.fundo } }}>
         <Stack.Protected guard={Boolean(usuario && conta)}>
           <Stack.Screen name="(tabs)" />
@@ -83,6 +96,8 @@ function Navegacao() {
           <Stack.Screen name="conversa/[id]" />
           <Stack.Screen name="memoria/index" />
           <Stack.Screen name="memoria/[id]" />
+          <Stack.Screen name="avisos" />
+          <Stack.Screen name="google" />
           <Stack.Screen name="planejar/index" />
           <Stack.Screen name="planejar/[id]" />
           <Stack.Screen name="relatorios" />
