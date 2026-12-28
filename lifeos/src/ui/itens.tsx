@@ -29,11 +29,12 @@ export function Marca({ rotulo, feita, onPress }: { rotulo: string; feita: boole
 export const marcar = <T extends Registro>(tabela: string, r: T) => alterar<T>(tabela, r, { completed_at: r.completed_at ? null : new Date().toISOString() } as Partial<T>);
 
 /** Subitens simples de um registro: etapas de meta, itens de mala, reservas. */
-export function Itens<T extends Registro & { title: string }>({ titulo, tabela, pai, fixos = {}, rotuloNovo, detalhe, onAbrir }: {
+export function Itens<T extends Registro & { title: string }>({ titulo, tabela, pai, fixos = {}, rotuloNovo, ordem, detalhe, onAbrir, children }: {
+  ordem?: string; children?: ReactNode;
   titulo: string; tabela: string; pai: { campo: string; id: string }; fixos?: Record<string, string>; rotuloNovo: string; detalhe?(t: T): ReactNode; onAbrir?(t: T): void;
 }) {
   const { cores } = useTema();
-  const { dados, erro, recarregar } = useLista<T>(tabela, { igual: { [pai.campo]: pai.id, ...fixos } });
+  const { dados, erro, recarregar } = useLista<T>(tabela, { igual: { [pai.campo]: pai.id, ...fixos }, ordem });
   const envio = useEnvio();
   const [novo, setNovo] = useState('');
   const incluir = () => {
@@ -42,6 +43,7 @@ export function Itens<T extends Registro & { title: string }>({ titulo, tabela, 
   return (
     <Cartao style={{ gap: 6 }}>
       <Texto v="secao">{titulo}</Texto>
+      {children}
       {erro && !dados ? <Falha texto={erro} tentar={recarregar} /> : null}
       {dados?.map((t) => (
         <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center' }}>

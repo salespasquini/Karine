@@ -78,6 +78,12 @@ No app há um canal único (`services/tempo-real.ts`). O aviso não traz dados: 
 
 - **Exportar:** `export_my_data` roda com as permissões de quem pede; a RLS decide o que entra. As fotos não vão no arquivo.
 
+## Telas de cadastro
+
+`ui/ficha.tsx` monta criar e editar a partir de uma lista de campos. Tela própria só quando o formulário tem regra que a lista não expressa (compromisso, tarefa, lançamento, anotação).
+
+`day_items(de, até, fuso)` junta tudo o que tem data nos módulos. Agenda, tela inicial, avisos e assistente leem dela; módulo novo com data entra ali.
+
 ## Módulo novo
 
 1. `create table public.x (like app_private.record_base including all, …)` em uma migration nova.

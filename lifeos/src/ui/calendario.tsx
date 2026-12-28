@@ -14,7 +14,7 @@ import { useTema } from './tema';
 /** De quem é: privado é meu; com responsável é dele; do casal leva as duas cores. */
 export function usePessoasDe() {
   const { eu, par } = useEspaco();
-  return (r: Registro): Perfil[] => {
+  return (r: Pick<Registro, 'visibility' | 'assigned_to'>): Perfil[] => {
     if (r.visibility === 'private') return [eu];
     const todos = par ? [eu, par] : [eu];
     const dono = todos.find((p) => p.id === r.assigned_to);

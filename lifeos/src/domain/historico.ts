@@ -22,6 +22,9 @@ const campos: Record<string, string> = {
   account_id: 'a conta', to_account_id: 'a conta', credit_card_id: 'o cartão', notes: 'as observações', closing_day: 'o fechamento', due_day: 'o vencimento', archived_at: 'o arquivamento',
   weekdays: 'os dias', target_count: 'a quantidade', unit: 'a unidade', reminder_times: 'os horários', period: 'o período', target_value: 'o alvo', current_value: 'o progresso',
   tags: 'as etiquetas', favorite: 'os favoritos', quantity: 'a quantidade', room: 'o cômodo',
+  scheduled_at: 'a data', topics: 'o conteúdo', grade: 'a nota', weight: 'o peso', stage: 'a etapa', due_at: 'a data', dosage: 'a dose', destination: 'o destino', starts_on: 'as datas', ends_on: 'as datas',
+  lodging: 'a hospedagem', transport: 'o transporte', budget_cents: 'o orçamento', details: 'os detalhes', review_on: 'a revisão', duration_minutes: 'a duração', exercises: 'os exercícios', species: 'a espécie',
+  breed: 'a raça', born_on: 'o nascimento', weight_grams: 'o peso', slept_at: 'o horário', woke_at: 'o horário', quality: 'a qualidade', difficulty: 'a dificuldade', course_id: 'o curso',
   // Definir ou tirar responsável mexe nas duas colunas; para a pessoa é uma mudança só.
   assigned_to: 'o responsável', visibility: 'o responsável',
 };

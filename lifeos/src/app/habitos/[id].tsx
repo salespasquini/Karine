@@ -12,7 +12,7 @@ const campos: CampoDef[] = [
   { campo: 'reminder_times', rotulo: 'Horários', tipo: 'horarios', mais: true },
 ];
 export default function TelaHabito() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <Ficha<Habito> tabela="habits" id={id} campos={campos} comResponsavel={false} padroes={{ weekdays: [0, 1, 2, 3, 4, 5, 6], target_count: 1, reminder_times: [] }}
+  const { id, nome } = useLocalSearchParams<{ id: string; nome?: string }>();
+  return <Ficha<Habito> tabela="habits" id={id} campos={campos} comResponsavel={false} padroes={{ name: nome ?? null, weekdays: [0, 1, 2, 3, 4, 5, 6], target_count: 1, reminder_times: [] }}
     textos={{ novo: 'Novo hábito', editar: 'Hábito', este: 'este hábito', excluir: 'Excluir hábito' }} depois={(h) => <Arquivar tabela="habits" registro={h} />} />;
 }

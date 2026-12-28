@@ -12,6 +12,7 @@ const PAIS: Record<string, [string, string]> = {
   pet_care_records: ['pet_id', 'pets'], transaction_splits: ['transaction_id', 'transactions'],
   habit_logs: ['habit_id', 'habits'], goal_milestones: ['goal_id', 'goals'],
   shopping_items: ['list_id', 'shopping_lists'], project_tasks: ['project_id', 'projects'],
+  study_topics: ['subject_id', 'subjects'], trip_items: ['trip_id', 'trips'],
   exams: ['subject_id', 'subjects'], study_sessions: ['subject_id', 'subjects'],
 };
 const EXEMPLOS: Record<string, object> = {
@@ -26,6 +27,7 @@ const EXEMPLOS: Record<string, object> = {
   shopping_lists: { name: 'Mercado' }, shopping_items: { name: 'Café' }, projects: { name: 'Site' }, project_tasks: { title: 'Texto' },
   courses: { name: 'Direito' }, subjects: { name: 'Civil' }, exams: { title: 'P1' },
   study_sessions: { starts_at: '2027-01-02T12:00:00Z', duration_minutes: 50 },
+  study_topics: { title: 'Contratos' }, trip_items: { kind: 'packing', title: 'Passaporte' },
   workouts: { modality: 'Corrida', starts_at: '2027-01-02T12:00:00Z' },
   sleep_logs: { slept_at: '2027-01-01T23:00:00-03:00', woke_at: '2027-01-02T07:00:00-03:00' },
   assistant_memories: { content: 'Prefere manhã' },

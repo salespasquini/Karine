@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { sequencia, taxa } from '@/domain/habitos';
 import { periodoDe, progresso } from '@/domain/metas';
+import { duracao, idade, porDia, porSemana, proximaRevisao, resumoDoSono } from '@/domain/vida';
 import { combina, escreverLista, lerLista } from '@/domain/notas';
 
 describe('hábitos', () => {
@@ -39,4 +40,28 @@ it('listas em texto vão e voltam; busca ignora acento', () => {
   expect(lerLista('solto')).toEqual([{ texto: 'solto', feito: false }]);
   expect(combina({ title: 'Ideia', body: 'Avó', tags: ['família'] }, 'avo FAMILIA')).toBe(true);
   expect(combina({ title: 'Ideia', body: '', tags: [] }, 'avo')).toBe(false);
+});
+
+describe('estudos, treinos, sono e pets', () => {
+  it('durações e idades por extenso', () => {
+    expect([45, 60, 90, 125].map(duracao)).toEqual(['45 min', '1h', '1h30', '2h05']);
+    expect(idade('2026-12-20', '2026-12-28')).toBe('menos de um mês');
+    expect(idade('2025-12-28', '2026-12-28')).toBe('1 ano');
+    expect(idade('2025-10-28', '2026-12-27')).toBe('1 ano e 1 mês');
+    expect(idade('2020-12-29', '2026-12-28')).toBe('5 anos');
+  });
+  it('soma por dia e por semana, com zeros onde não houve nada', () => {
+    const i = [{ dia: '2026-12-28', valor: 30 }, { dia: '2026-12-28', valor: 20 }, { dia: '2026-12-20', valor: 5 }];
+    expect(porDia(i, '2026-12-28', 3).map((x) => x.valor)).toEqual([0, 0, 50]);
+    expect(porSemana(i, '2026-12-28', 2).map((x) => [x.chave, x.valor])).toEqual([['2026-12-20', 5], ['2026-12-27', 50]]);
+  });
+  it('revisões espaçadas terminam', () => {
+    expect([0, 1, 4].map((n) => proximaRevisao(n, '2026-12-28'))).toEqual(['2026-12-29', '2027-01-04', '2027-02-26']);
+    expect(proximaRevisao(5, '2026-12-28')).toBeNull();
+  });
+  it('média do sono ignora qualidade não informada', () => {
+    const n = (h: number, quality: number | null) => ({ slept_at: '2027-01-01T00:00:00Z', woke_at: `2027-01-01T0${h}:00:00Z`, quality });
+    expect(resumoDoSono([n(6, 4), n(8, null)])).toEqual({ noites: 2, minutos: 420, qualidade: 4 });
+    expect(resumoDoSono([])).toBeNull();
+  });
 });

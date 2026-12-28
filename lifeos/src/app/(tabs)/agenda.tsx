@@ -7,11 +7,13 @@ import { doDia } from '@/domain/agenda';
 import { gradeDoMes, inicioDaSemana, somarDias, somarMeses, tituloDoDia, tituloDoMes, type Dia } from '@/domain/calendario';
 import { ordenar } from '@/domain/tarefas';
 import { useEventos } from '@/services/eventos';
+import { usePrazos } from '@/services/prazos';
 import { useTarefas } from '@/services/tarefas';
 import { useAgora } from '@/services/usar-agora';
 import { LinhaDoTempo, LinhaEvento, Mes, usePessoasDe } from '@/ui/calendario';
 import { Botao, Cartao, Falha, Icone, Opcoes, Tela, Texto } from '@/ui/componentes';
 import { LinhaTarefa } from '@/ui/linha-tarefa';
+import { LinhaPrazo } from '@/ui/prazos';
 import { useTema } from '@/ui/tema';
 
 const modos = [{ v: 'dia', nome: 'Dia' }, { v: 'semana', nome: 'Semana' }, { v: 'mes', nome: 'Mês' }, { v: 'lista', nome: 'Lista' }] as const;
@@ -38,10 +40,13 @@ export default function Agenda() {
   const [de, ate] = periodo(modo, dia, hoje);
   const eventos = useEventos(de, ate, fuso);
   const tarefas = useTarefas();
+  const prazos = usePrazos(de, ate, fuso);
   const cabe = (v: string) => filtro === 'tudo' || (filtro === 'meus') === (v === 'private');
   const oc = (eventos.ocorrencias ?? []).filter((o) => cabe(o.evento.visibility));
   const comPrazo = useMemo(() => ordenar((tarefas.dados ?? []).filter((t) => t.due_date)), [tarefas.dados]);
   const tarefasDe = (d: Dia) => comPrazo.filter((t) => t.due_date === d && cabe(t.visibility));
+
+  const prazosDe = (d: Dia) => (prazos.dados ?? []).filter((p) => p.day === d && cabe(p.visibility));
 
   const andar = (n: 1 | -1) => setDia(modo === 'dia' ? somarDias(dia, n) : modo === 'semana' ? somarDias(dia, 7 * n) : somarMeses(dia, n));
   const titulo = modo === 'dia' ? tituloDoDia(dia, hoje) : modo === 'lista' ? 'Próximos dias'
@@ -53,13 +58,16 @@ export default function Agenda() {
   const secao = (d: Dia, vazio?: string) => {
     const lista = doDia(oc, d);
     const ts = tarefasDe(d);
-    if (!lista.length && !ts.length && !vazio) return null;
+    const ps = prazosDe(d);
+    const nada = !lista.length && !ts.length && !ps.length;
+    if (nada && !vazio) return null;
     return (
       <Cartao key={d}>
         <Texto v="secao">{tituloDoDia(d, hoje)}</Texto>
         {lista.map((o) => <LinhaEvento key={o.chave} o={o} />)}
         {ts.map((t) => <LinhaTarefa key={t.id} tarefa={t} />)}
-        {!lista.length && !ts.length ? <Texto cor={cores.suave}>{vazio}</Texto> : null}
+        {ps.map((p) => <LinhaPrazo key={`${p.kind}${p.record_id}`} p={p} />)}
+        {nada ? <Texto cor={cores.suave}>{vazio}</Texto> : null}
       </Cartao>
     );
   };
@@ -83,12 +91,13 @@ export default function Agenda() {
           </>
         )}
       </View>
-      {eventos.erro || tarefas.erro ? <Falha texto={(eventos.erro ?? tarefas.erro)!} tentar={() => { eventos.recarregar(); tarefas.recarregar(); }} /> : null}
+      {eventos.erro || tarefas.erro || prazos.erro ? <Falha texto={(eventos.erro ?? tarefas.erro ?? prazos.erro)!} tentar={() => { eventos.recarregar(); tarefas.recarregar(); prazos.recarregar(); }} /> : null}
       {modo === 'mes' ? (
         <Cartao style={{ paddingHorizontal: 8 }}>
           <Mes dia={dia} hoje={hoje} onChange={setDia} marcas={(d) => [
             ...doDia(oc, d).map((o) => ({ chave: o.chave, pessoa: pessoasDe(o.evento)[0]! })),
             ...tarefasDe(d).filter((t) => !t.completed_at).map((t) => ({ chave: t.id, pessoa: pessoasDe(t)[0]! })),
+            ...prazosDe(d).map((p) => ({ chave: `${p.kind}${p.record_id}`, pessoa: pessoasDe(p)[0]! })),
           ]} />
         </Cartao>
       ) : null}
@@ -99,10 +108,11 @@ export default function Agenda() {
           {modo === 'semana' ? intervalo(7).map((d) => secao(d, 'Livre')) : null}
           {modo === 'dia' ? (
             <>
-              {diaTodo.length || tarefasDe(dia).length ? (
+              {diaTodo.length || tarefasDe(dia).length || prazosDe(dia).length ? (
                 <Cartao>
                   {diaTodo.map((o) => <LinhaEvento key={o.chave} o={o} />)}
                   {tarefasDe(dia).map((t) => <LinhaTarefa key={t.id} tarefa={t} />)}
+                  {prazosDe(dia).map((p) => <LinhaPrazo key={`${p.kind}${p.record_id}`} p={p} />)}
                 </Cartao>
               ) : null}
               <Cartao><LinhaDoTempo dia={dia} ocorrencias={oc} area={area} /></Cartao>

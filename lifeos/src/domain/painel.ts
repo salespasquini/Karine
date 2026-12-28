@@ -1,8 +1,8 @@
 import type { Area } from '@/services/registros';
 
 export const CARTOES = {
-  minha: { atalhos: 'Atalhos', proximo: 'Próximo compromisso', dia: 'Resumo do dia', tarefas: 'Tarefas pendentes', contas: 'Próximas contas', habitos: 'Hábitos de hoje', metas: 'Progresso das metas', casal: 'Atividades do casal', anotacoes: 'Minhas anotações' },
-  nossa: { compromissos: 'Compromissos do casal', tarefas: 'Tarefas compartilhadas', contas: 'Contas da casa', compras: 'Compras pendentes', metas: 'Metas do casal', pessoas: 'Pendências de cada um', anotacoes: 'Nossas anotações', atividade: 'Atividade recente' },
+  minha: { atalhos: 'Atalhos', proximo: 'Próximo compromisso', dia: 'Resumo do dia', tarefas: 'Tarefas pendentes', contas: 'Próximas contas', habitos: 'Hábitos de hoje', metas: 'Progresso das metas', estudos: 'Provas e entregas', casal: 'Atividades do casal', anotacoes: 'Minhas anotações' },
+  nossa: { compromissos: 'Compromissos do casal', tarefas: 'Tarefas compartilhadas', contas: 'Contas da casa', compras: 'Compras pendentes', viagens: 'Próximas viagens', pets: 'Cuidados dos pets', metas: 'Metas do casal', pessoas: 'Pendências de cada um', anotacoes: 'Nossas anotações', atividade: 'Atividade recente' },
 } as const;
 export type Cartoes = Partial<Record<Area, string[]>>;
 

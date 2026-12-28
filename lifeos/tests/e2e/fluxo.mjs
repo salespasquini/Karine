@@ -296,7 +296,7 @@ await roteiro('Contas, agenda e financeiro', () => ({ k, b }), async () => {
     await k.reload();
     await botao(k, 'Mostrar Compromissos do casal').waitFor().catch(async () => { await k.getByRole('radio', { name: 'Nosso Espaço' }).click(); });
     const { data } = await admin.from('user_preferences').select('home_cards').eq('assistant_name', 'Aurora').single();
-    assert.deepEqual(data.home_cards.nossa, ['contas', 'tarefas', 'compras', 'metas', 'pessoas', 'anotacoes', 'atividade']);
+    assert.deepEqual(data.home_cards.nossa, ['contas', 'tarefas', 'compras', 'viagens', 'pets', 'metas', 'pessoas', 'anotacoes', 'atividade']);
     await k.goto(base);
     await k.getByRole('radio', { name: 'Nosso Espaço' }).filter({ visible: true }).click();
     await ver(k, 'Pendências de cada um');

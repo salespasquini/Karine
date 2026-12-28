@@ -7,7 +7,7 @@
 | 3 | Dashboard, agenda, tarefas | Concluída (lembretes ficam na Fase 9) |
 | 4 | Financeiro | Concluída |
 | 5 | Hábitos, metas, diário, casa, compras | Concluída (horários dos hábitos avisam na Fase 9) |
-| 6 | Trabalho, estudos, treinos, sono, viagens, pets | A fazer |
+| 6 | Trabalho, estudos, treinos, sono, viagens, pets | Concluída (planejamento de estudos pela IA na Fase 8) |
 | 7 | Assistente | A fazer |
 | 8 | Planejamento e relatórios | A fazer |
 | 9 | Google Agenda, notificações, testes finais | A fazer |
@@ -23,6 +23,14 @@
 - **Telas**, com dois navegadores ao mesmo tempo: convite e aceite ao vivo, nota privada invisível, nota compartilhada sincronizada, autoria, histórico, edição simultânea, voltar a privado, foto, exportação, saída e exclusão da conta.
 
 As anotações simples foram adiantadas para que o compartilhamento tivesse um registro real desde já.
+
+## Fase 6: o que foi testado
+
+- **Regras:** revisões espaçadas, somas por dia e semana, médias do sono, idades.
+- **Banco:** próximo cuidado do pet criado uma única vez, pet particular intocável, visão única de prazos (`day_items`) respeitando fuso e privacidade, disciplina que segue o curso.
+- **Telas**, com duas contas: projeto movido no quadro por um e visto pelo outro, prova que aparece na agenda, treino e sono com gráfico sem misturar as pessoas, viagem com orçamento e mala, cuidado do pet que se repete.
+
+**Limites:** os documentos de viagem são uma lista de conferência; o app não guarda arquivos. Autocuidado é acompanhado como hábito. O sono e os treinos são digitados: não há ligação com o app Saúde.
 
 ## Fase 5: o que foi testado
 

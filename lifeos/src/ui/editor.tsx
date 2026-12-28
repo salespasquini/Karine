@@ -110,7 +110,7 @@ export function Editor<T extends Registro, R extends Partilha>({ tabela, textos,
           onChange={(visibility, assigned_to) => mudar({ visibility, assigned_to } as Partial<R>)} />}
         {aposPartilha}
         {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}
-        <Botao titulo="Salvar" onPress={() => void salvar()} ocupado={envio.ocupado} desligado={!sujo || !valido} />
+        <Botao titulo="Salvar" onPress={() => void salvar()} ocupado={envio.ocupado} desligado={(Boolean(base) && !sujo) || !valido} />
       </Cartao>
       {depois}
       {base && base.visibility !== 'private' ? (

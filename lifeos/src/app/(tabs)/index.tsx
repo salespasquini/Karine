@@ -10,6 +10,7 @@ import { primeiroNome } from '@/domain/pessoa';
 import { ordenar } from '@/domain/tarefas';
 import { useEspaco } from '@/services/espaco';
 import { useEventos } from '@/services/eventos';
+import { usePrazos } from '@/services/prazos';
 import { useConta } from '@/services/sessao';
 import { useTarefas, type TarefaComEtapas } from '@/services/tarefas';
 import { useAgora } from '@/services/usar-agora';
@@ -20,6 +21,8 @@ import { LinhaTarefa } from '@/ui/linha-tarefa';
 import { ListasDeCompras } from '@/ui/compras';
 import { HabitosDeHoje } from '@/ui/habitos';
 import { ProgressoDasMetas } from '@/ui/metas';
+import { LinhaPrazo, ProximosPrazos } from '@/ui/prazos';
+import { ProximasViagens } from '@/ui/viagens';
 import { ProximasContas } from '@/ui/financas';
 import { ListaNotas } from '@/ui/lista-notas';
 import { useTema } from '@/ui/tema';
@@ -92,6 +95,7 @@ function Cartoes({ ids }: { ids: string[] }) {
   const router = useRouter();
   const eventos = useEventos(hoje, somarDias(hoje, JANELA), fuso);
   const tarefas = useTarefas();
+  const prazos = usePrazos(hoje, hoje, fuso);
 
   const nossa = area === 'nossa';
   const oc = eventos.ocorrencias?.filter((o) => !nossa || o.evento.visibility !== 'private');
@@ -132,17 +136,22 @@ function Cartoes({ ids }: { ids: string[] }) {
     }), Boolean(comuns)),
     contas: () => <ProximasContas visao="nosso" />,
     compras: () => <ListasDeCompras area="nossa" soPendentes />,
+    viagens: () => <ProximasViagens area="nossa" resumo />,
+    pets: () => <ProximosPrazos tipos={['pet_care']} area="nossa" dias={30} vazio="Nada marcado para os próximos 30 dias." />,
     metas: () => <ProgressoDasMetas area="nossa" />,
     anotacoes: () => <Notas />,
     atividade: () => <Historico limite={5} vazio={VAZIO_ATIVIDADE} />,
   } : {
     proximo: () => espera(eventos, proximo ? <LinhaEvento o={proximo} comDia={hoje} /> : vazio(`Nada marcado para os próximos ${JANELA} dias.`), Boolean(oc)),
-    dia: () => espera(eventos, oc && doDia(oc, hoje).length ? doDia(oc, hoje).map((o) => <LinhaEvento key={o.chave} o={o} />) : vazio('Dia livre.'), Boolean(oc)),
+    dia: () => espera(eventos, oc && (doDia(oc, hoje).length || prazos.dados?.length) ? [
+      ...doDia(oc, hoje).map((o) => <LinhaEvento key={o.chave} o={o} />), ...(prazos.dados ?? []).map((p) => <LinhaPrazo key={`${p.kind}${p.record_id}`} p={p} />),
+    ] : vazio('Dia livre.'), Boolean(oc && (prazos.dados || prazos.erro))),
     tarefas: () => listaTarefas(minhas, 'Tudo em dia.'),
     casal: () => (dados?.espaco ? <Historico limite={3} vazio={VAZIO_ATIVIDADE} /> : null),
     contas: () => <ProximasContas visao="meu" />,
     habitos: () => <HabitosDeHoje />,
     metas: () => <ProgressoDasMetas area="minha" />,
+    estudos: () => <ProximosPrazos tipos={['exam', 'assignment']} dias={30} vazio="Nenhuma prova ou entrega nos próximos 30 dias." />,
     anotacoes: () => <Notas />,
   };
 
