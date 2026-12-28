@@ -18,6 +18,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Estão na faixa que o Linux sorteia para conexões de saída; sem reserva, uma delas pode ocupar a porta.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54421-54431
       - run: npm run stack:up
       - run: npm run test:integracao
       - name: Telas
