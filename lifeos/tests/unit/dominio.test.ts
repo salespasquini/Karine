@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { diaPorExtenso, saudacao } from '@/domain/datas';
+import { diaPorExtenso, quando, saudacao } from '@/domain/datas';
 import { mensagemDeErro } from '@/domain/erros';
+import { descreverEvento, type Evento } from '@/domain/historico';
 import { autoria, iniciais, primeiroNome } from '@/domain/pessoa';
 import { erroEmail, erroSenhaNova } from '@/domain/validacao';
 import { emBlocos, type Cofre } from '@/lib/blocos';
@@ -17,6 +18,22 @@ describe('datas', () => {
   });
   it('a data vira à meia-noite local', () => {
     expect(diaPorExtenso(new Date('2027-01-11T02:00:00Z'), SP)).toBe('Domingo, 10 de janeiro');
+  });
+});
+
+describe('histórico', () => {
+  const agora = new Date('2027-01-01T15:00:00Z');
+  it('datas viram o ano e respeitam o fuso', () => {
+    expect(quando('2027-01-01T14:05:00Z', agora, SP)).toBe('11:05');
+    expect(quando('2027-01-01T02:59:00Z', agora, SP)).toBe('ontem, 23:59');
+    expect(quando('2026-12-30T14:05:00Z', agora, SP)).toMatch(/^30 de dez.*11:05$/);
+  });
+  it('frases', () => {
+    const e = { id: 1, table_name: 'notes', record_id: 'x', label: 'Lista', action: 'updated', actor_id: 'b', changes: { title: {}, body: {} }, created_at: '' } as Evento;
+    const nomes = { b: 'Bruno' };
+    expect(descreverEvento(e, nomes)).toBe('Bruno alterou o título e o texto de “Lista”');
+    expect(descreverEvento({ ...e, changes: { visibility: {}, assigned_to: {} } }, nomes)).toBe('Bruno alterou o responsável de “Lista”');
+    expect(descreverEvento({ ...e, action: 'unshared', label: null, actor_id: null }, nomes)).toBe('Alguém deixou de compartilhar um item sem título');
   });
 });
 

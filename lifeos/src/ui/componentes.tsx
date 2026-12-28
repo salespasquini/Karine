@@ -1,3 +1,5 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import {
@@ -7,7 +9,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { iniciais } from '@/domain/pessoa';
-import type { Destaque } from '@/services/conta';
+import type { Perfil } from '@/services/conta';
+import { useFoto } from '@/services/fotos';
 import { espaco, raio, useTema } from './tema';
 
 export const SERIFA = 'Newsreader_400Regular';
@@ -31,6 +34,23 @@ export function Texto({ v = 'corpo', cor, style, children, alerta }: {
       style={[variantes[v], { color: cor ?? (v === 'nota' ? cores.suave : cores.tinta) }, style]}>
       {children}
     </Text>
+  );
+}
+
+/** Volta uma tela; se a tela foi aberta direto, vai para o início. */
+export function useVoltar() {
+  const router = useRouter();
+  return () => (router.canGoBack() ? router.back() : router.replace('/'));
+}
+
+export function Voltar({ onPress }: { onPress?(): void }) {
+  const { cores } = useTema();
+  const voltar = useVoltar();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Voltar" onPress={onPress ?? voltar} hitSlop={8}
+      style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -12, marginBottom: -12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <Icone nome={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} cor={cores.tinta} />
+    </Pressable>
   );
 }
 
@@ -62,11 +82,11 @@ export function Cartao({ children, style }: { children: ReactNode; style?: Style
 }
 
 export function Botao({ titulo, onPress, tipo = 'principal', ocupado, desligado }: {
-  titulo: string; onPress(): void; tipo?: 'principal' | 'discreto'; ocupado?: boolean; desligado?: boolean;
+  titulo: string; onPress(): void; tipo?: 'principal' | 'discreto' | 'perigo'; ocupado?: boolean; desligado?: boolean;
 }) {
   const { cores } = useTema();
   const parado = ocupado || desligado;
-  const cor = tipo === 'principal' ? cores.sobreAcao : cores.tinta;
+  const cor = tipo === 'principal' ? cores.sobreAcao : tipo === 'perigo' ? cores.erro : cores.tinta;
   return (
     <Pressable
       accessibilityRole="button"
@@ -84,7 +104,7 @@ export function Botao({ titulo, onPress, tipo = 'principal', ocupado, desligado 
   );
 }
 
-export function Campo({ rotulo, erro, ...props }: TextInputProps & { rotulo: string; erro?: string }) {
+export function Campo({ rotulo, erro, linhas = 1, ...props }: TextInputProps & { rotulo: string; erro?: string; linhas?: number }) {
   const { cores, escuro } = useTema();
   const [foco, setFoco] = useState(false);
   return (
@@ -99,7 +119,7 @@ export function Campo({ rotulo, erro, ...props }: TextInputProps & { rotulo: str
         onFocus={(e) => { setFoco(true); props.onFocus?.(e); }}
         onBlur={(e) => { setFoco(false); props.onBlur?.(e); }}
         style={{
-          minHeight: 50, borderRadius: raio.campo, borderCurve: 'continuous', borderWidth: 1.5, paddingHorizontal: 14, fontSize: 16,
+          minHeight: linhas > 1 ? linhas * 23 + 28 : 50, paddingVertical: linhas > 1 ? 14 : 0, borderRadius: raio.campo, borderCurve: 'continuous', borderWidth: 1.5, paddingHorizontal: 14, fontSize: 16,
           color: cores.tinta, backgroundColor: cores.superficie, borderColor: erro ? cores.erro : foco ? cores.foco : cores.linha,
           ...(Platform.OS === 'web' ? { outlineStyle: 'none' as never } : null),
         }}
@@ -109,15 +129,15 @@ export function Campo({ rotulo, erro, ...props }: TextInputProps & { rotulo: str
   );
 }
 
-export function Opcoes<T extends string>({ rotulo, valor, opcoes, onChange }: {
-  rotulo: string; valor: T; opcoes: readonly { v: T; nome: string }[]; onChange(v: T): void;
+export function Opcoes<T extends string>({ rotulo, semRotulo, valor, opcoes, onChange }: {
+  rotulo: string; semRotulo?: boolean; valor: T; opcoes: readonly { v: T; nome: string }[]; onChange(v: T): void;
 }) {
   const { cores } = useTema();
   return (
     <View style={{ gap: espaco.s }}>
-      <Texto v="rotulo">{rotulo}</Texto>
+      {semRotulo ? null : <Texto v="rotulo">{rotulo}</Texto>}
       <View accessibilityRole="radiogroup" accessibilityLabel={rotulo}
-        style={{ flexDirection: 'row', backgroundColor: cores.fundo, borderRadius: raio.campo, padding: 4 }}>
+        style={{ flexDirection: 'row', backgroundColor: semRotulo ? cores.linha : cores.fundo, borderRadius: raio.campo, padding: 4 }}>
         {opcoes.map((o) => {
           const ativo = o.v === valor;
           return (
@@ -136,13 +156,46 @@ export function Opcoes<T extends string>({ rotulo, valor, opcoes, onChange }: {
   );
 }
 
-export function Avatar({ nome, destaque, tamanho = 44 }: { nome: string; destaque: Destaque; tamanho?: number }) {
-  const cor = useTema().destaque(destaque);
+export function Avatar({ pessoa, tamanho = 44 }: { pessoa: Perfil; tamanho?: number }) {
+  const cor = useTema().destaque(pessoa.accent);
+  const foto = useFoto(pessoa.avatar_path);
+  const redondo = { width: tamanho, height: tamanho, borderRadius: tamanho / 2 };
   return (
-    <View accessible={false} style={{
-      width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: cor.fundo, alignItems: 'center', justifyContent: 'center',
-    }}>
-      <Text allowFontScaling={false} style={{ fontFamily: SERIFA, fontSize: tamanho * 0.4, color: cor.texto }}>{iniciais(nome)}</Text>
+    <View accessible={false} style={{ ...redondo, backgroundColor: cor.fundo, alignItems: 'center', justifyContent: 'center' }}>
+      {foto && pessoa.avatar_path ? (
+        <Image source={{ uri: foto, cacheKey: pessoa.avatar_path }} style={redondo} contentFit="cover" transition={150}
+          testID={`foto-${pessoa.id}`} />
+      ) : (
+        <Text allowFontScaling={false} style={{ fontFamily: SERIFA, fontSize: tamanho * 0.4, color: cor.texto }}>{iniciais(pessoa.display_name)}</Text>
+      )}
+    </View>
+  );
+}
+
+/** Linha tocável de lista. */
+export function Linha({ titulo, detalhe, icone, onPress }: {
+  titulo: string; detalhe?: string; icone?: SymbolViewProps['name']; onPress(): void;
+}) {
+  const { cores } = useTema();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={detalhe ? `${titulo}. ${detalhe}` : titulo} onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+      {icone ? <Icone nome={icone} cor={cores.tinta} /> : null}
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={[variantes.corpo, { color: cores.tinta }]}>{titulo}</Text>
+        {detalhe ? <Texto v="nota">{detalhe}</Texto> : null}
+      </View>
+      <Icone nome={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} cor={cores.suave} tamanho={16} />
+    </Pressable>
+  );
+}
+
+export function Falha({ texto, tentar }: { texto: string; tentar(): void }) {
+  const { cores } = useTema();
+  return (
+    <View style={{ gap: espaco.s }}>
+      <Texto cor={cores.erro} alerta>{texto}</Texto>
+      <Botao titulo="Tentar de novo" tipo="discreto" onPress={tentar} />
     </View>
   );
 }

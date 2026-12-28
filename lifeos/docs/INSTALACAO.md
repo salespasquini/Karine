@@ -3,7 +3,7 @@
 ## 1. Supabase (uns 10 minutos, pelo navegador)
 
 1. Crie um projeto **novo** em [supabase.com/dashboard](https://supabase.com/dashboard), região São Paulo. Não use o do Alinho: ele tem outra regra de contas.
-2. Em *SQL Editor*, rode **em ordem** o conteúdo dos quatro arquivos de [`supabase/migrations`](../supabase/migrations).
+2. Em *SQL Editor*, rode **em ordem** o conteúdo de cada arquivo de [`supabase/migrations`](../supabase/migrations).
 3. Em *Authentication → Sign In / Providers → Email*:
    - deixe *Allow new users to sign up* **ligado** (o banco barra quem não tem convite);
    - **desligue** *Confirm email* (o código do convite já faz esse papel);
@@ -11,7 +11,7 @@
 4. Em *Authentication → URL Configuration → Redirect URLs*, adicione `lifeos://**`.
 5. Copie a URL do projeto e a chave **publishable**. Nunca use a chave secreta no app.
 
-Crie a sua conta logo depois: a primeira que entrar é a que abre o app.
+Crie a sua conta logo depois: a primeira que entrar é a que abre o app. Para trazer a segunda pessoa, vá em *Perfil → Nosso Espaço*, crie o espaço, gere o convite e envie o código.
 
 **Recuperação de senha:** o e-mail padrão do Supabase só envia para membros da sua organização no painel. Para o segundo usuário receber, convide-o em *Organization → Team* ou configure um SMTP próprio.
 

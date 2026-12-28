@@ -8,6 +8,7 @@ import { ActivityIndicator, Appearance, Platform } from 'react-native';
 
 import { configurado } from '@/lib/supabase';
 import { sair } from '@/services/conta';
+import { EspacoProvider } from '@/services/espaco';
 import { SessaoProvider, useSessao } from '@/services/sessao';
 import { Botao, Cartao, Tela, Texto } from '@/ui/componentes';
 import { TemaProvider, useTema } from '@/ui/tema';
@@ -17,7 +18,9 @@ void SplashScreen.preventAutoHideAsync();
 export default function Raiz() {
   return (
     <SessaoProvider>
-      <ComTema />
+      <EspacoProvider>
+        <ComTema />
+      </EspacoProvider>
     </SessaoProvider>
   );
 }
@@ -76,6 +79,10 @@ function Navegacao() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cores.fundo } }}>
         <Stack.Protected guard={Boolean(usuario && conta)}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="espaco" />
+          <Stack.Screen name="notas/index" />
+          <Stack.Screen name="notas/[id]" />
+          <Stack.Screen name="excluir-conta" />
           <Stack.Screen name="trocar-senha" options={{ presentation: 'modal' }} />
         </Stack.Protected>
         <Stack.Protected guard={!usuario}>

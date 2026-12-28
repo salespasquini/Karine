@@ -35,6 +35,12 @@ for (const u of (await admin.auth.admin.listUsers()).data.users) await admin.aut
 
 const navegador = await chromium.launch();
 const problemas = [];
+// Aceita ou recusa a próxima caixa de confirmação e confere o texto dela.
+const responder = (p, texto, aceitar = true) => p.once('dialog', (d) => {
+  if (!texto.test(d.message())) problemas.push(`confirmação inesperada: ${d.message()}`);
+  void (aceitar ? d.accept() : d.dismiss());
+});
+const ver = (p, texto) => p.getByText(texto).filter({ visible: true }).first().waitFor();
 async function aparelho(hora) {
   const c = await navegador.newContext({ viewport: { width: 393, height: 852 }, locale: 'pt-BR', deviceScaleFactor: 2 });
   const p = await c.newPage();
@@ -105,10 +111,12 @@ try {
     await botao(k, 'Salvar senha').waitFor({ state: 'detached' });
   });
   await passo('segunda conta só entra com convite', async () => {
-    const api = createClient(env.url, env.anon, { auth: { persistSession: false } });
-    await api.auth.signInWithPassword({ email: 'karine@exemplo.com', password: 'outra-senha-boa-2' });
-    await api.rpc('create_household');
-    codigo = (await api.rpc('create_invitation', { p_email: 'bruno@exemplo.com' }).single()).data.code;
+    await k.getByRole('button', { name: /^Nosso Espaço\. Criar/ }).click();
+    await botao(k, 'Criar espaço').click();
+    await campo(k, 'E-mail da pessoa').fill('bruno@exemplo.com');
+    await botao(k, 'Gerar convite').click();
+    codigo = (await k.getByText(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/).innerText()).trim();
+    await foto(k, '7-convite');
     b = await aparelho();
     await botao(b, 'Criar conta').click();
     await campo(b, 'Código do convite').fill('ERRADO-1234');
@@ -126,6 +134,93 @@ try {
     await botao(c, 'Criar conta').click();
     await c.getByText('As duas contas já existem').waitFor();
     await c.context().close();
+  });
+  await passo('Bruno aceita o convite e Karine vê na hora', async () => {
+    await b.getByRole('button', { name: /^Você tem um convite/ }).click();
+    await ver(b, 'Karine Teste convidou você para Nosso Espaço');
+    await foto(b, '8-aceitar');
+    await botao(b, 'Aceitar convite').click();
+    await ver(b, 'Karine Teste');
+    await ver(k, 'Bruno');
+    await k.getByText('Convite aberto').waitFor({ state: 'detached' });
+    await botao(b, 'Voltar').click();
+    await botao(k, 'Voltar').click();
+    await k.getByRole('tab', { name: 'Início' }).click();
+  });
+  await passo('anotação privada não chega ao outro; compartilhada chega sem recarregar', async () => {
+    await k.getByRole('radio', { name: 'Minha área' }).filter({ visible: true }).click();
+    await botao(k, 'Nova anotação').click();
+    await campo(k, 'Título').fill('Presente do Bruno');
+    await botao(k, 'Salvar').click();
+    await ver(k, 'Presente do Bruno');
+    await ver(b, 'Nada compartilhado ainda.');
+    await k.getByRole('radio', { name: 'Nosso Espaço' }).filter({ visible: true }).click();
+    await botao(k, 'Nova anotação').click();
+    await campo(k, 'Título').fill('Lista da viagem');
+    await campo(k, 'Texto').fill('Passaportes');
+    await k.getByRole('radio', { name: 'Bruno' }).click();
+    await botao(k, 'Salvar').click();
+    await b.getByRole('button', { name: /^Lista da viagem/ }).waitFor();
+    await ver(b, 'Karine Teste criou “Lista da viagem”');
+    assert.equal(await b.getByText('Presente do Bruno').count(), 0);
+  });
+  await passo('autoria, histórico e aviso de edição simultânea', async () => {
+    await b.getByRole('button', { name: /^Lista da viagem/ }).click();
+    await ver(b, 'Criado por Karine Teste. Responsável: Bruno.');
+    await k.getByRole('button', { name: /^Lista da viagem/ }).click();
+    await campo(k, 'Texto').fill('Passaportes e adaptador');
+    await campo(b, 'Texto').fill('Passaportes e remédios');
+    await botao(b, 'Salvar').click();
+    await ver(k, 'Bruno alterou esta anotação enquanto você escrevia.');
+    await botao(k, 'Salvar').click();
+    await ver(k, /mudou em outro aparelho/);
+    await foto(k, '9-conflito');
+    responder(k, /Trocar pela versão atual/);
+    await botao(k, 'Ver a versão atual').click();
+    await k.waitForFunction(() => [...document.querySelectorAll('textarea')].some((t) => t.value === 'Passaportes e remédios'));
+    await ver(k, 'Criado por Karine Teste. Última alteração por Bruno. Responsável: Bruno.');
+    await ver(k, 'Bruno alterou o texto de “Lista da viagem”');
+    await botao(k, 'Voltar').click();
+  });
+  await passo('compartilhar pede confirmação; tornar privado some para o outro', async () => {
+    await k.getByRole('radio', { name: 'Minha área' }).filter({ visible: true }).click();
+    await k.getByRole('button', { name: /^Presente do Bruno/ }).click();
+    await k.getByRole('radio', { name: 'Nós dois' }).click();
+    responder(k, /Bruno vai poder ver/, false);
+    await botao(k, 'Salvar').click();
+    await k.waitForTimeout(500);
+    const { data } = await admin.from('notes').select('visibility').eq('title', 'Presente do Bruno').single();
+    assert.equal(data.visibility, 'private');
+    responder(k, /Descartar/);
+    await botao(k, 'Voltar').click();
+    await k.getByRole('radio', { name: 'Nosso Espaço' }).filter({ visible: true }).click();
+    await foto(k, '10-nossa');
+    await k.getByRole('button', { name: /^Lista da viagem/ }).click();
+    await b.getByRole('button', { name: /^Lista da viagem/ }).click();
+    await ver(b, /Só Karine Teste pode tornar privado/);
+    await k.getByRole('radio', { name: 'Só eu' }).click();
+    await botao(k, 'Salvar').click();
+    await ver(b, 'Não está mais aqui');
+    await botao(b, 'Voltar').click();
+    await ver(b, 'Nada compartilhado ainda.');
+  });
+  await passo('foto de perfil sobe e o outro vê', async () => {
+    await k.getByRole('tab', { name: 'Perfil' }).click();
+    const escolha = k.waitForEvent('filechooser');
+    await botao(k, 'Escolher foto').click();
+    await (await escolha).setFiles(join(raiz, 'assets/images/icon.png'));
+    await botao(k, 'Trocar foto').waitFor();
+    await k.locator('[data-testid^=foto-] img').filter({ visible: true }).first().waitFor();
+    await b.getByRole('button', { name: /^Nosso Espaço\. Bruno e/ }).click();
+    await b.locator('[data-testid^=foto-] img').filter({ visible: true }).first().waitFor();
+    await foto(b, '11-espaco');
+    await botao(b, 'Voltar').click();
+  });
+  await passo('exportação traz o que a pessoa vê', async () => {
+    const baixa = k.waitForEvent('download');
+    await botao(k, 'Exportar meus dados').click();
+    const dados = JSON.parse(readFileSync(await (await baixa).path(), 'utf8'));
+    assert.deepEqual(dados.registros.notes.map((n) => n.title).sort(), ['Lista da viagem', 'Presente do Bruno']);
   });
   await passo('sair e recuperar a senha pelo link do e-mail', async () => {
     await k.getByRole('tab', { name: 'Perfil' }).click();
@@ -152,6 +247,24 @@ try {
     await b.unroute(`${env.url}/rest/**`);
     await botao(b, 'Tentar de novo').click();
     await b.getByText(/, Bruno$/).waitFor();
+  });
+  await passo('Bruno sai do espaço e depois exclui a conta', async () => {
+    await b.getByRole('tab', { name: 'Perfil' }).click();
+    await b.getByRole('button', { name: /^Nosso Espaço\. Com/ }).click();
+    responder(b, /fica com Karine/);
+    await botao(b, 'Sair do espaço').click();
+    await botao(b, 'Criar espaço').waitFor();
+    await botao(b, 'Voltar').click();
+    await botao(b, 'Excluir conta').click();
+    await campo(b, 'Sua senha').fill('senha-errada-9');
+    responder(b, /definitivo/);
+    await botao(b, 'Excluir minha conta').click();
+    await ver(b, 'E-mail ou senha incorretos.');
+    await campo(b, 'Sua senha').fill('senha-do-bruno-1');
+    responder(b, /definitivo/);
+    await botao(b, 'Excluir minha conta').click();
+    await botao(b, 'Entrar').waitFor();
+    assert.equal((await admin.auth.admin.listUsers()).data.users.length, 1);
   });
   assert.deepEqual(problemas, []);
   console.log('Fluxo completo sem erros de execução.');

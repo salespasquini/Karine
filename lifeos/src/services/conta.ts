@@ -3,7 +3,8 @@ import * as Linking from 'expo-linking';
 import { supabase } from '@/lib/supabase';
 
 export type Destaque = 'lavanda' | 'salvia' | 'rosa' | 'grafite';
-export type Perfil = { id: string; display_name: string; accent: Destaque };
+export type Perfil = { id: string; display_name: string; accent: Destaque; avatar_path: string | null };
+const COLUNAS_PERFIL = 'id, display_name, accent, avatar_path';
 export type Preferencias = {
   theme: 'system' | 'light' | 'dark';
   assistant_name: string;
@@ -61,7 +62,7 @@ export async function sair() {
 
 export async function carregarConta(id: string): Promise<{ perfil: Perfil; preferencias: Preferencias }> {
   const [p, f] = await Promise.all([
-    supabase.from('profiles').select('id, display_name, accent').eq('id', id).single(),
+    supabase.from('profiles').select(COLUNAS_PERFIL).eq('id', id).single(),
     supabase.from('user_preferences').select('theme, assistant_name, assistant_tone, timezone').eq('user_id', id).single(),
   ]);
   if (p.error) throw p.error;
@@ -70,7 +71,7 @@ export async function carregarConta(id: string): Promise<{ perfil: Perfil; prefe
 }
 
 export async function salvarPerfil(id: string, m: Partial<Omit<Perfil, 'id'>>): Promise<Perfil> {
-  const { data, error } = await supabase.from('profiles').update(m).eq('id', id).select('id, display_name, accent').single();
+  const { data, error } = await supabase.from('profiles').update(m).eq('id', id).select(COLUNAS_PERFIL).single();
   if (error) throw error;
   return data as Perfil;
 }
@@ -80,4 +81,26 @@ export async function salvarPreferencias(id: string, m: Partial<Preferencias>): 
     .select('theme, assistant_name, assistant_tone, timezone').single();
   if (error) throw error;
   return data as Preferencias;
+}
+
+/** Perfis que a RLS deixa ver: o próprio e, se houver espaço, o do par. */
+export async function listarPerfis(): Promise<Perfil[]> {
+  const { data, error } = await supabase.from('profiles').select(COLUNAS_PERFIL);
+  if (error) throw error;
+  return data as Perfil[];
+}
+
+export async function exportarDados(): Promise<string> {
+  const { data, error } = await supabase.rpc('export_my_data');
+  if (error) throw error;
+  return JSON.stringify(data, null, 2);
+}
+
+/** O banco confere, no token, se a senha foi digitada há pouco. */
+export async function excluirConta(email: string, senha: string, antes: () => Promise<void>) {
+  await entrar(email, senha);
+  await antes();
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) throw error;
+  await sair();
 }

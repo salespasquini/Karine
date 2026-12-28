@@ -1,4 +1,4 @@
-// Sobe um Supabase local de verdade (Postgres, Auth, PostgREST e Realtime) só com Docker.
+// Sobe um Supabase local de verdade (Postgres, Auth, PostgREST, Realtime e Storage) só com Docker.
 // Uso: node scripts/stack.mjs up | down. Os segredos são sorteados a cada subida e ficam em .stack/.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pasta = join(raiz, '.stack');
 const rede = 'lifeos-stack';
-const nomes = ['db', 'auth', 'rest', 'realtime'].map((n) => `lifeos-${n}`);
+const nomes = ['db', 'auth', 'rest', 'realtime', 'storage'].map((n) => `lifeos-${n}`);
 export const PORTA = 54421;
 const docker = (args, extra = {}) => execFileSync('docker', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...extra });
 const quieto = (args) => { try { return docker(args); } catch { return ''; } };
@@ -56,6 +56,7 @@ async function subir() {
   rodar('lifeos-db', 'supabase/postgres:17.6.1.054', { POSTGRES_PASSWORD: senha, JWT_SECRET: segredo, JWT_EXP: 3600 });
   await ate('Postgres', () => sql('select 1').trim() === '1');
   sql(`alter user authenticator with password '${senha}'; alter user supabase_auth_admin with password '${senha}';
+       alter user supabase_storage_admin with password '${senha}';
        create schema if not exists _realtime; alter schema _realtime owner to supabase_admin;`, 'supabase_admin');
 
   rodar('lifeos-auth', 'supabase/gotrue:v2.180.0', {
@@ -67,8 +68,15 @@ async function subir() {
     GOTRUE_PASSWORD_MIN_LENGTH: 10, GOTRUE_MAILER_URLPATHS_RECOVERY: '/auth/v1/verify', GOTRUE_RATE_LIMIT_EMAIL_SENT: 1000, GOTRUE_SMTP_MAX_FREQUENCY: '1s',
     GOTRUE_SMTP_HOST: 'host.docker.internal', GOTRUE_SMTP_PORT: PORTA + 1, GOTRUE_SMTP_ADMIN_EMAIL: 'teste@exemplo.com', GOTRUE_SMTP_SENDER_NAME: 'LifeOS',
   }, ['-p', `127.0.0.1:${PORTA + 2}:9999`, '--add-host', 'host.docker.internal:host-gateway']);
-  // O Auth cria as próprias tabelas; as migrations do app dependem delas.
+  rodar('lifeos-storage', 'supabase/storage-api:v1.29.0', {
+    ANON_KEY: chaves.anon, SERVICE_KEY: chaves.service, POSTGREST_URL: 'http://lifeos-rest:3000', PGRST_JWT_SECRET: segredo,
+    DATABASE_URL: `postgres://supabase_storage_admin:${senha}@lifeos-db:5432/postgres`, SERVER_HOST: '0.0.0.0', SERVER_PORT: 5000,
+    FILE_SIZE_LIMIT: 52428800, STORAGE_BACKEND: 'file', FILE_STORAGE_BACKEND_PATH: '/var/lib/storage', TENANT_ID: 'stub',
+    REGION: 'local', GLOBAL_S3_BUCKET: 'stub', ENABLE_IMAGE_TRANSFORMATION: false,
+  }, ['-p', `127.0.0.1:${PORTA + 5}:5000`]);
+  // Auth e Storage criam as próprias tabelas; as migrations do app dependem delas.
   await ate('Auth', async () => (await fetch(`http://127.0.0.1:${PORTA + 2}/health`)).ok);
+  await ate('Storage', async () => (await fetch(`http://127.0.0.1:${PORTA + 5}/status`)).ok);
 
   const dir = join(raiz, 'supabase/migrations');
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {

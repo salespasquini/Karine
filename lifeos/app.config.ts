@@ -19,6 +19,7 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-font',
     'expo-localization',
+    ['expo-image-picker', { photosPermission: 'Para você escolher sua foto de perfil.', cameraPermission: false, microphonePermission: false }],
     ['expo-secure-store', { faceIDPermission: false }],
     ['expo-splash-screen', {
       image: './assets/images/splash.png', imageWidth: 120, backgroundColor: '#F6F2EB', dark: { backgroundColor: '#1B1918' },

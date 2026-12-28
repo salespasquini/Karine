@@ -3,9 +3,12 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { erroNome } from '@/domain/validacao';
-import { sair, type Destaque } from '@/services/conta';
+import { entregarArquivo } from '@/lib/arquivo';
+import { exportarDados, sair, type Destaque } from '@/services/conta';
+import { useEspaco } from '@/services/espaco';
+import { apagarFoto, escolherEEnviarFoto, limparFotos } from '@/services/fotos';
 import { useConta, useSessao } from '@/services/sessao';
-import { Avatar, Botao, Campo, Cartao, Opcoes, Tela, Texto } from '@/ui/componentes';
+import { Avatar, Botao, Campo, Cartao, Linha, Opcoes, Tela, Texto } from '@/ui/componentes';
 import { useTema } from '@/ui/tema';
 import { useEnvio } from '@/ui/usar-envio';
 
@@ -19,6 +22,7 @@ export default function Perfil() {
   const { perfil, preferencias, email } = useConta();
   const { mudarPerfil, mudarPreferencias } = useSessao();
   const { cores, destaque } = useTema();
+  const { dados: espaco, par } = useEspaco();
   const router = useRouter();
   const envio = useEnvio();
   const [nome, setNome] = useState(perfil.display_name);
@@ -31,16 +35,35 @@ export default function Perfil() {
     if (nome.trim() !== perfil.display_name) await mudarPerfil({ display_name: nome.trim() });
     if (assistente.trim() !== preferencias.assistant_name) await mudarPreferencias({ assistant_name: assistente.trim() });
   });
+  const trocarFoto = () => envio.enviar(async () => {
+    const caminho = await escolherEEnviarFoto(perfil.id);
+    if (!caminho) return;
+    await mudarPerfil({ avatar_path: caminho });
+    // A foto nova já vale; se a limpeza falhar, a próxima troca tenta de novo.
+    await limparFotos(perfil.id, caminho).catch(() => undefined);
+  });
+  const tirarFoto = () => envio.enviar(async () => { await apagarFoto(perfil.id); await mudarPerfil({ avatar_path: null }); });
+  const exportar = () => envio.enviar(async () => entregarArquivo('lifeos-meus-dados.json', await exportarDados()));
   return (
     <Tela>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <Avatar nome={perfil.display_name} destaque={perfil.accent} tamanho={68} />
+        <Avatar pessoa={perfil} tamanho={68} />
         <View style={{ flex: 1 }}>
           <Texto v="titulo" style={{ fontSize: 30, lineHeight: 36 }}>{perfil.display_name}</Texto>
           <Texto v="nota">{email}</Texto>
         </View>
       </View>
+      <View style={{ flexDirection: 'row', marginVertical: -12, marginLeft: -24 }}>
+        <Botao titulo={perfil.avatar_path ? 'Trocar foto' : 'Escolher foto'} tipo="discreto" onPress={() => void trocarFoto()} desligado={envio.ocupado} />
+        {perfil.avatar_path ? <Botao titulo="Remover foto" tipo="discreto" onPress={() => void tirarFoto()} desligado={envio.ocupado} /> : null}
+      </View>
       {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}
+
+      <Cartao>
+        <Linha titulo={espaco?.espaco?.name ?? 'Nosso Espaço'} icone={{ ios: 'person.2', android: 'group', web: 'group' }}
+          detalhe={par ? `Com ${par.display_name}` : espaco?.espaco ? 'Só você por enquanto' : 'Criar ou aceitar convite'}
+          onPress={() => router.push('/espaco')} />
+      </Cartao>
 
       <Cartao>
         <Texto v="secao">Você e sua assistente</Texto>
@@ -73,7 +96,9 @@ export default function Perfil() {
 
       <View>
         <Botao titulo="Trocar senha" tipo="discreto" onPress={() => router.push('/trocar-senha')} />
+        <Botao titulo="Exportar meus dados" tipo="discreto" onPress={() => void exportar()} desligado={envio.ocupado} />
         <Botao titulo="Sair da conta" tipo="discreto" onPress={() => void envio.enviar(sair)} />
+        <Botao titulo="Excluir conta" tipo="perigo" onPress={() => router.push('/excluir-conta')} />
       </View>
     </Tela>
   );

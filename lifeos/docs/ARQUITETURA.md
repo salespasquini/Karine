@@ -44,10 +44,18 @@ Todas as tabelas dos módulos têm as mesmas colunas (`app_private.record_base`)
 
 O Supabase Realtime aplica a mesma RLS. Quando algo deixa de ser compartilhado, o par para de receber a linha; o aviso chega pelo evento `unshared` em `audit_logs`, e a tela deve se atualizar por ele.
 
+No app há um canal único (`services/tempo-real.ts`). O aviso não traz dados: a tela relê o banco. Ao voltar para o app ou reconectar, tudo é relido.
+
+**Edição simultânea:** uma gravação só vale se ninguém mexeu no registro desde a leitura (`updated_at`). Caso contrário o app avisa, em vez de sobrescrever o que o outro escreveu.
+
+**Fotos:** bucket fechado, uma pasta por pessoa, links que expiram em 1 hora. São regravadas em 512 px, sem a localização da foto original.
+
 ## Sair e excluir
 
 - **Sair do espaço:** o privado vai junto; o compartilhado fica com quem permanece. Se ninguém permanecer, tudo volta a ser privado de quem saiu por último.
 - **Excluir conta:** exige senha digitada nos últimos 5 minutos, conferida no token. Apaga o privado e preserva o que é do casal.
+
+- **Exportar:** `export_my_data` roda com as permissões de quem pede; a RLS decide o que entra. As fotos não vão no arquivo.
 
 ## Módulo novo
 

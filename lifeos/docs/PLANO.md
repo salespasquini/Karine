@@ -3,10 +3,10 @@
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 1 | Projeto, design system, contas, banco multiusuário | Concluída |
-| 2 | Convite e aceite nas telas, Nosso Espaço, foto, sair, exportar e excluir conta | A fazer (banco pronto, exceto fotos e exportação) |
+| 2 | Convite e aceite nas telas, Nosso Espaço, foto, sair, exportar e excluir conta | Concluída |
 | 3 | Dashboard, agenda, tarefas | A fazer |
 | 4 | Financeiro | A fazer |
-| 5 | Hábitos, metas, diário, casa, compras | A fazer |
+| 5 | Hábitos, metas, diário, casa, compras | A fazer (anotações simples adiantadas para a Fase 2) |
 | 6 | Trabalho, estudos, treinos, sono, viagens, pets | A fazer |
 | 7 | Assistente | A fazer |
 | 8 | Planejamento e relatórios | A fazer |
@@ -17,7 +17,14 @@
 - **Banco** contra Supabase local real: contas, convite, isolamento em todas as tabelas, autoria, histórico, saída, exclusão e tempo real.
 - **Telas** no navegador em tamanho de iPhone, contra o mesmo banco: cadastro, entrada, perfil, tema, troca e recuperação de senha, falta de conexão.
 
-**Ainda não testado:** app em um iPhone físico e em um projeto Supabase na nuvem. Dependem das contas da Apple e do Supabase.
+## Fase 2: o que foi testado
+
+- **Banco:** prévia, aceite e cancelamento do convite, volta ao espaço, acesso às fotos, conteúdo da exportação.
+- **Telas**, com dois navegadores ao mesmo tempo: convite e aceite ao vivo, nota privada invisível, nota compartilhada sincronizada, autoria, histórico, edição simultânea, voltar a privado, foto, exportação, saída e exclusão da conta.
+
+As anotações simples foram adiantadas para que o compartilhamento tivesse um registro real desde já.
+
+**Ainda não testado:** seletor de fotos e folha de compartilhamento nativos do iOS; app em um iPhone físico e em um projeto Supabase na nuvem. Dependem das contas da Apple e do Supabase.
 
 ## Dependências externas
 

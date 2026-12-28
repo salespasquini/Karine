@@ -2,7 +2,7 @@
 
 Organização pessoal e da vida a dois, para iPhone. Duas contas, dados privados de cada um e um espaço comum.
 
-**Situação:** Fase 1 concluída (base do app, contas e banco). Agenda, tarefas, finanças e assistente ainda não existem; veja [docs/PLANO.md](docs/PLANO.md).
+**Situação:** Fases 1 e 2 concluídas (contas, banco, Nosso Espaço e anotações compartilháveis). Agenda, tarefas, finanças e assistente ainda não existem; veja [docs/PLANO.md](docs/PLANO.md).
 
 - [Colocar no ar e instalar no iPhone](docs/INSTALACAO.md)
 - [Arquitetura e regras de privacidade](docs/ARQUITETURA.md)
@@ -18,7 +18,7 @@ npm start
 
 npm run typecheck
 npm test                  # regras puras
-npm run stack:up          # Supabase local de verdade: Postgres, Auth, PostgREST, Realtime
+npm run stack:up          # Supabase local de verdade: Postgres, Auth, PostgREST, Realtime, Storage
 npm run test:integracao   # RLS, convite, autoria, histórico, tempo real
 npm run test:e2e          # telas, no navegador (precisa de Playwright)
 npm run stack:down

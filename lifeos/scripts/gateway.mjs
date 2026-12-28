@@ -7,6 +7,7 @@ const rotas = [
   ['/auth/v1', porta + 2, ''],
   ['/rest/v1', porta + 3, ''],
   ['/realtime/v1', porta + 4, '/socket'],
+  ['/storage/v1', porta + 5, ''],
 ];
 const emails = [];
 const destino = (url) => {
@@ -18,7 +19,7 @@ const cabecalhos = (req) => {
   if (!h.authorization && h.apikey) h.authorization = `Bearer ${h.apikey}`;
   return h;
 };
-const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, x-client-info, prefer, accept-profile, content-profile, x-supabase-api-version', 'access-control-allow-methods': '*' };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, authorization, apikey, content-type, x-client-info, prefer, x-upsert, cache-control, accept-profile, content-profile, x-supabase-api-version', 'access-control-allow-methods': '*' };
 
 const srv = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') return res.writeHead(204, cors).end();

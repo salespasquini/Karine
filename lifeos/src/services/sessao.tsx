@@ -4,7 +4,7 @@ import { mensagemDeErro } from '@/domain/erros';
 import { configurado, supabase } from '@/lib/supabase';
 import { carregarConta, salvarPerfil, salvarPreferencias, type Perfil, type Preferencias } from './conta';
 
-type Usuario = { id: string; email: string };
+type Usuario = { id: string; email: string; codigoConvite: string | null };
 type Conta = { perfil: Perfil; preferencias: Preferencias };
 type Sessao = {
   /** undefined enquanto a sessão guardada é lida. */
@@ -42,7 +42,9 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
       setUsuario((antes) => {
         if (!s) return null;
         const email = s.user.email ?? '';
-        return antes?.id === s.user.id && antes.email === email ? antes : { id: s.user.id, email };
+        const codigo: unknown = s.user.user_metadata.invite_code;
+        return antes?.id === s.user.id && antes.email === email
+          ? antes : { id: s.user.id, email, codigoConvite: typeof codigo === 'string' ? codigo : null };
       });
     });
     return () => data.subscription.unsubscribe();
