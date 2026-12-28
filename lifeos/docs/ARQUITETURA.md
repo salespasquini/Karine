@@ -1,0 +1,57 @@
+# Arquitetura
+
+## Camadas
+
+| Pasta | Papel |
+|---|---|
+| `src/app` | Telas e navegação (Expo Router) |
+| `src/ui` | Design system: cores, tipografia, componentes |
+| `src/domain` | Regras puras, sem rede nem React; testadas isoladamente |
+| `src/services` | Única camada que fala com o Supabase |
+| `src/lib` | Cliente Supabase e cofre da sessão (Keychain) |
+| `supabase/migrations` | Banco, versionado |
+
+## Decisões
+
+- **Quem manda é o banco.** Permissão, autoria e datas são decididas no PostgreSQL. O app pode mandar `created_by` errado; ele é ignorado.
+- **Duas contas, garantido no banco.** Um gatilho em `auth.users` aceita a primeira conta, exige convite na segunda e recusa a terceira, seja pelo app, pela API ou pelo painel.
+- **Convite.** Código de 50 bits, vale 7 dias, só para o e-mail convidado e uma vez. O banco guarda apenas o hash. Criar a conta não basta: é preciso aceitar.
+- **Estilo com tokens próprios, sem NativeWind.** Na data da escolha a versão 5 ainda era candidata a lançamento, e o conjunto de componentes é pequeno.
+- **OpenAI só no servidor.** A assistente (Fase 7) será uma Edge Function que usa o token de quem pediu, e não a chave de serviço. Assim a RLS vale para a IA.
+
+## O padrão de um registro
+
+Todas as tabelas dos módulos têm as mesmas colunas (`app_private.record_base`) e recebem as mesmas regras de `app_private.setup_record_table`.
+
+| Coluna | Significado |
+|---|---|
+| `owner_id` | Quem controla. Quando privado, só esta pessoa vê |
+| `created_by` | Autor original. Nunca é trocado; fica vazio só se a conta for excluída |
+| `updated_by`, `completed_by`, `assigned_to` | Último editor, quem concluiu, responsável |
+| `visibility` | `private`, `shared` ou `shared_assigned` |
+| `household_id` | Preenchido pelo banco quando é compartilhado |
+
+`owner_id` existe separado de `created_by` porque, quando alguém sai do espaço, o controle passa para quem fica e a autoria não muda.
+
+- **Compartilhado:** os dois leem, editam, concluem e excluem. Só quem controla pode torná-lo privado.
+- **Itens** (parcela, item de compra, etapa) herdam a visibilidade do registro principal e a acompanham.
+- **Referências:** ninguém liga um registro a outro que não enxerga.
+- **Conversas com a IA** não têm coluna de visibilidade: não há como compartilhá-las.
+- **Histórico (`audit_logs`):** só do que é compartilhado, com antes e depois. Ao compartilhar algo antes privado, o passado não aparece.
+- **Dinheiro:** `bigint` em centavos.
+
+## Tempo real
+
+O Supabase Realtime aplica a mesma RLS. Quando algo deixa de ser compartilhado, o par para de receber a linha; o aviso chega pelo evento `unshared` em `audit_logs`, e a tela deve se atualizar por ele.
+
+## Sair e excluir
+
+- **Sair do espaço:** o privado vai junto; o compartilhado fica com quem permanece. Se ninguém permanecer, tudo volta a ser privado de quem saiu por último.
+- **Excluir conta:** exige senha digitada nos últimos 5 minutos, conferida no token. Apaga o privado e preserva o que é do casal.
+
+## Módulo novo
+
+1. `create table public.x (like app_private.record_base including all, …)` em uma migration nova.
+2. `select app_private.setup_record_table('x', 'pai_id:pais', array['ref_id:tabela'])`.
+3. Exemplo em `tests/integracao/registros.test.ts`. Sem ele, o teste de cobertura falha.
+4. `alter publication supabase_realtime add table public.x`.

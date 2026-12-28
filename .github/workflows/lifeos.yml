@@ -1,0 +1,57 @@
+name: LifeOS
+on:
+  push:
+    paths: ['lifeos/**', '.github/workflows/lifeos.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run: { working-directory: lifeos }
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: lifeos/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run stack:up
+      - run: npm run test:integracao
+      - name: Telas
+        run: |
+          npm install -g playwright@1
+          playwright install --with-deps chromium
+          NODE_PATH=$(npm root -g) npm run test:e2e
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      # Endereço fictício: aqui só se confere que o app compila e abre.
+      EXPO_PUBLIC_SUPABASE_URL: https://exemplo.invalid
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ficticia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: lifeos/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Compilar para o simulador
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/LifeOS.xcworkspace -scheme LifeOS -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Abrir no simulador
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" build/Build/Products/Release-iphonesimulator/LifeOS.app
+          pid=$(xcrun simctl launch "$id" app.lifeos.casal | awk '{print $2}')
+          sleep 20
+          xcrun simctl io "$id" screenshot tela.png
+          kill -0 "$pid"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tela-ios, path: lifeos/tela.png, if-no-files-found: ignore }

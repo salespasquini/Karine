@@ -1,0 +1,8 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "casal": { "distribution": "internal", "autoIncrement": true, "environment": "preview" },
+    "testflight": { "autoIncrement": true, "environment": "production" }
+  },
+  "submit": { "testflight": {} }
+}

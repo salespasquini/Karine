@@ -33,6 +33,10 @@ Em *Signing & Capabilities*, escolha sua equipe, troque o identificador do app s
 
 A pasta `closet/` é outro app, independente, publicado em `/closet/`. Veja [closet/README.md](closet/README.md).
 
+## LifeOS
+
+A pasta `lifeos/` é outro app, independente, de organização pessoal e do casal. Veja [lifeos/README.md](lifeos/README.md).
+
 ## Desenvolvimento
 
 ```

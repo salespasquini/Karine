@@ -1,0 +1,88 @@
+import { Newsreader_400Regular } from '@expo-google-fonts/newsreader/400Regular';
+import { useFonts } from 'expo-font';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { ActivityIndicator, Appearance, Platform } from 'react-native';
+
+import { configurado } from '@/lib/supabase';
+import { sair } from '@/services/conta';
+import { SessaoProvider, useSessao } from '@/services/sessao';
+import { Botao, Cartao, Tela, Texto } from '@/ui/componentes';
+import { TemaProvider, useTema } from '@/ui/tema';
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function Raiz() {
+  return (
+    <SessaoProvider>
+      <ComTema />
+    </SessaoProvider>
+  );
+}
+
+function ComTema() {
+  const preferencia = useSessao().conta?.preferencias.theme ?? 'system';
+  // Leva a escolha também às partes nativas: barra de abas, teclado e alertas.
+  useEffect(() => {
+    if (Platform.OS !== 'web') Appearance.setColorScheme(preferencia === 'system' ? 'unspecified' : preferencia);
+  }, [preferencia]);
+  return (
+    <TemaProvider preferencia={preferencia}>
+      <Navegacao />
+    </TemaProvider>
+  );
+}
+
+function Navegacao() {
+  const { usuario, conta, erro, recarregar } = useSessao();
+  const { cores, escuro } = useTema();
+  const caminho = usePathname();
+  const [fontes, erroFontes] = useFonts({ Newsreader_400Regular });
+  const pronto = (fontes || erroFontes !== null) && usuario !== undefined;
+  useEffect(() => { if (pronto) void SplashScreen.hideAsync(); }, [pronto]);
+  if (!pronto) return null;
+
+  if (!configurado) {
+    return (
+      <Tela centro>
+        <Texto v="titulo">Falta conectar o banco</Texto>
+        <Texto>Preencha o endereço e a chave pública do Supabase no arquivo .env e gere o app de novo. O passo a passo está em docs/INSTALACAO.md.</Texto>
+      </Tela>
+    );
+  }
+  // O link de recuperação abre a sessão antes de o perfil carregar. Desmontar a navegação aqui
+  // faria a pessoa entrar sem passar pela tela de nova senha.
+  if (usuario && !conta && caminho !== '/nova-senha') {
+    return erro ? (
+      <Tela centro>
+        <Texto v="titulo">Não deu para abrir</Texto>
+        <Cartao>
+          <Texto alerta>{erro}</Texto>
+          <Botao titulo="Tentar de novo" onPress={recarregar} />
+          <Botao titulo="Sair da conta" tipo="discreto" onPress={() => { sair().catch(recarregar); }} />
+        </Cartao>
+      </Tela>
+    ) : (
+      <Tela centro><ActivityIndicator color={cores.suave} accessibilityLabel="Carregando" /></Tela>
+    );
+  }
+
+  const base = escuro ? DarkTheme : DefaultTheme;
+  return (
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: cores.fundo, card: cores.superficie, text: cores.tinta, border: cores.linha, primary: cores.tinta } }}>
+      <StatusBar style={escuro ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cores.fundo } }}>
+        <Stack.Protected guard={Boolean(usuario && conta)}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="trocar-senha" options={{ presentation: 'modal' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!usuario}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+        <Stack.Screen name="nova-senha" />
+      </Stack>
+    </ThemeProvider>
+  );
+}
