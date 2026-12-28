@@ -194,9 +194,19 @@ await roteiro('Contas, agenda e financeiro', () => ({ k, b }), async () => {
   });
   await passo('mudar só um dia não mexe na série', async () => {
     await aba(b, 'Agenda');
+    await item(b, /^Jantar\. 20:00/).waitFor();
+    // Trocar de período não pode mostrar o resultado do período anterior nem piscar: depois que a lista aparece, ela fica.
+    await b.evaluate(() => {
+      window.contagens = [];
+      new MutationObserver(() => window.contagens.push(document.querySelectorAll('[aria-label^="Jantar. 20:00"]').length)).observe(document.body, { subtree: true, childList: true });
+    });
     await radio(b, 'Lista').click();
     const semana = b.getByRole('button', { name: /^Jantar\. 20:00/ }).filter({ visible: true });
     await semana.nth(1).waitFor();
+    await b.waitForTimeout(500);
+    const vistas = await b.evaluate(() => window.contagens);
+    const cheia = vistas.findIndex((n) => n > 1);
+    assert(cheia >= 0 && vistas.slice(cheia).every((n) => n > 1), `a lista piscou: ${vistas}`);
     const antes = await semana.count();
     await semana.nth(1).click();
     await ver(b, /^Toda semana/);
