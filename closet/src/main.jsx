@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import '@fontsource-variable/bodoni-moda';
 import '@fontsource-variable/hanken-grotesk';
 import './styles.css';
-import { abrirConexao, carregar, conexao, useAmb, useDados } from './dados.js';
+import { abrirConexao, carregar, modo, useAmb, useDados } from './dados.js';
 import { retomar } from './fila.js';
 import { Camadas, Folha, Icon, Nav } from './ui/kit.jsx';
 import { Inicio } from './ui/inicio.jsx';
@@ -14,7 +14,7 @@ import { Montar, abrirNoProvador } from './ui/montar.jsx';
 import { Look, Looks } from './ui/looks.jsx';
 import { EditarViagem, Viagem } from './ui/viagens.jsx';
 import { Ajustes } from './ui/ajustes.jsx';
-import { Conectar, Entrar, SemRede, SemTabelas } from './ui/entrada.jsx';
+import { Comecar, Entrar, SemEspaco, SemRede, SemTabelas } from './ui/entrada.jsx';
 
 const ABAS = [['inicio', 'Início'], ['closet', 'Meu closet'], ['stylist', 'Stylist IA'], ['montar', 'Montar look'], ['looks', 'Meus looks']];
 const PAG = { peca: Peca, cadastro: Cadastro, explorar: Explorar, redescobrir: Redescobrir, versatilidade: Versatilidade, look: Look, viagem: Viagem, 'viagem-editar': EditarViagem, ajustes: Ajustes };
@@ -39,9 +39,9 @@ function App({ d0 }) {
   </Nav.Provider>;
 }
 function Raiz() {
-  const d = useDados(), [, re] = useState(0); let t; if (!conexao()) t = <Conectar pronto={() => re((x) => x + 1)} />; else if (d.sessao === undefined) t = <div class="abrindo"><p class="marca">Alinho</p></div>; else if (!d.sessao) t = <Entrar trocar={() => re((x) => x + 1)} />; else if (d.erroBanco) t = <SemTabelas />; else if (!d.pronto) t = d.offline ? <SemRede /> : <div class="abrindo"><p class="marca">Alinho</p></div>; else t = <App d0={d} />;
+  const d = useDados(), [, re] = useState(0); let t; if (!modo()) t = <Comecar pronto={() => re((x) => x + 1)} />; else if (d.sessao === undefined) t = <div class="abrindo"><p class="marca">Alinho</p></div>; else if (!d.sessao) t = <Entrar trocar={() => re((x) => x + 1)} />; else if (d.erroBanco === 'aparelho') t = <SemEspaco texto={d.erroTexto} />; else if (d.erroBanco) t = <SemTabelas />; else if (!d.pronto) t = d.offline ? <SemRede /> : <div class="abrindo"><p class="marca">Alinho</p></div>; else t = <App d0={d} />;
   return <>{t}<Camadas /></>;
 }
-if (conexao()) abrirConexao();
+if (modo()) abrirConexao();
 render(<Raiz />, document.getElementById('app'));
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js');

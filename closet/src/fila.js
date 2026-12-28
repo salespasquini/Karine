@@ -4,7 +4,6 @@ import { local, E, salvarPeca } from './dados.js';
 import { extrairCores, resumirCores } from './nucleo/cores.js';
 import { completar } from './nucleo/fichas.js';
 import { CAT } from './nucleo/vocabulario.js';
-import { fichaPelaIA, iaLigada } from './ia.js';
 import { ler, temPessoa } from './visao/leitura.js';
 
 let F = { itens: [], baixando: null, leve: localStorage.getItem('alinho-leve') === '1' }; const ouv = new Set(), avisa = (p) => { F = { ...F, ...p }; ouv.forEach((f) => f(F)); };
@@ -36,7 +35,6 @@ async function reconhecer(i) {
     vetor = (await visao('reconhecer', { tratada: i.tratada })).vetor; l = ler(vetor, basica, E.pecas);
     if (temPessoa(vetor)) { const s = await protegido('tirarPessoa', { tratada: i.tratada, corte: i.corte, conferir: true, grupo: CAT[l.ficha.categoria].grupo }).catch((e) => { console.warn('corpo', e.message); return null; }); if (s?.tratada) { const antes = l; img = { ...i, ...s, url: URL.createObjectURL(s.miniatura) }; vetor = (await visao('reconhecer', { tratada: s.tratada })).vetor; l = ler(vetor, tons(s.pixels), E.pecas); if (l.duvidas.includes('categoria') && !antes.duvidas.includes('categoria')) l = { ...l, ficha: completar({ ...l.ficha, categoria: antes.ficha.categoria }), duvidas: [] }; if (s.parcial) l.duvidas.push('recorte'); } else if (!s?.semCorpo) l.duvidas.push('recorte'); }
     if (l.ficha.tecido === 'jeans') l = ler(vetor, tons(img.pixels, true), E.pecas);
-    if (iaLigada()) await fichaPelaIA(img.miniatura, l.ficha).then((r) => { l = { ...l, ficha: r.ficha, duvidas: [...r.duvidas, ...l.duvidas.filter((d) => d === 'recorte')] }; }).catch((e) => console.warn('ia', e));
   } catch (e) { console.warn('reconhecimento', e); l = { ...sem(), semModelo: true }; }
   if (i.incerto && img === i) l.duvidas.push('recorte');
   await muda(i.id, { ...l, estado: 'pronta', vetor, tratada: img.tratada, miniatura: img.miniatura, proporcao: img.proporcao, corte: img.corte, pixels: null, url: img.url });

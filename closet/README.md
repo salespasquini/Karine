@@ -2,45 +2,33 @@
 
 Closet inteligente pessoal. Você fotografa as roupas; o app recorta, reconhece e monta looks só com o que você tem. Sem rede social, sem manequins e sem roupa inventada.
 
-## Colocar no ar (uma vez, cerca de 10 minutos)
+## Usar
 
-1. **Supabase**: crie uma conta em [supabase.com](https://supabase.com/dashboard) e um projeto na região São Paulo.
-2. **Banco**: em *SQL Editor*, cole todo o conteúdo de [`supabase/migrations/0001_closet.sql`](supabase/migrations/0001_closet.sql) e clique em *Run*. O app também tem um botão que copia esse texto.
-3. **Seu acesso**: em *Authentication → Users → Add user*, informe e-mail e senha e deixe *Auto Confirm User* marcado. Depois da primeira conta, o banco recusa qualquer outra.
-4. **Cadastros**: em *Authentication → Sign In / Providers*, desligue *Allow new users to sign up*.
-5. **Chaves**: copie a URL do projeto e a chave **pública** (publishable). Nunca use a chave secreta; o app a recusa.
-6. **App**: o GitHub Pages publica a pasta `docs/`, e o closet fica em `/closet/` no mesmo endereço. Abra no Safari, cole a URL e a chave, e entre.
-7. **iPhone**: Compartilhar → *Adicionar à Tela de Início*. Abra pelo ícone e entre de novo, porque o iOS separa os dados do Safari e do app instalado.
+1. Abra o endereço do app no Safari: Compartilhar → *Adicionar à Tela de Início*.
+2. Abra pelo ícone novo e toque em *Começar meu closet*. Não há conta nem senha: quem protege o closet é o bloqueio do aparelho.
+3. Adicione fotos no Wi-Fi. Na primeira leitura o celular baixa cerca de 170 MB de modelos e os guarda.
+4. Faça backup em *Ajustes* e guarde o arquivo fora do celular. O app lembra quando estiver na hora.
 
-## O que roda onde
-
-| Parte | Onde | Custo |
-|---|---|---|
-| Recorte, cores e reconhecimento | No aparelho | Grátis |
-| Stylist, look do dia, mala, versatilidade | No aparelho, por regras de styling e pelo seu histórico | Grátis |
-| Banco, login e fotos | Seu projeto Supabase | Plano gratuito, com limite de espaço |
-| Previsão do tempo | Open-Meteo, que recebe só as coordenadas da cidade | Grátis para uso pessoal |
-| IA avançada | Função `ia` no Supabase | Paga e desligada por padrão |
-
-Na primeira leitura o celular baixa cerca de 170 MB de modelos do Hugging Face e os guarda. Prefira Wi-Fi.
+Custo obrigatório: R$ 0,00. A lista completa de tecnologias, limites e licenças está em [CUSTOS.md](CUSTOS.md).
 
 ## Limites conhecidos
 
+- **O closet só existe no aparelho.** Sem backup, perder ou trocar de celular é perder o closet. Para levar a outro aparelho, use *Já tenho um backup*.
 - O reconhecimento erra. Quando tem dúvida, o app pergunta; confira sempre a tela de revisão.
 - Transparências, franjas e pelos podem pedir ajuste manual em *Ajustar recorte*.
 - O processamento para quando o app é fechado e continua ao abrir de novo.
-- No plano gratuito, o Supabase pausa projetos sem uso por alguns dias. Reative pelo painel. Faça backup em *Ajustes*.
-- Sem internet dá para consultar, mas não salvar.
+- A stylist segue regras de styling e o seu histórico; não é um modelo de linguagem.
 
-## IA avançada (opcional)
+## Supabase (opcional)
 
-A stylist padrão segue regras; não é um modelo de linguagem. Para usar um modelo pago da Anthropic:
+Só faz sentido para usar o mesmo closet em mais de um aparelho. O plano gratuito tem 1 GB de fotos e pausa sem uso; ao passar do limite ele bloqueia, não cobra. Não cadastre cartão.
 
-1. Em *Edge Functions*, crie a função `ia` com o conteúdo de [`supabase/functions/ia/index.ts`](supabase/functions/ia/index.ts). Desligue *Verify JWT*: a própria função confere o login.
-2. Em *Secrets*, crie `ANTHROPIC_API_KEY` com a chave e `MODELO_IA` com o nome do modelo.
-3. No app, ligue *IA avançada* em *Ajustes*. A foto recortada e as fichas das peças passam a ser enviadas à Anthropic.
+1. Crie um projeto em [supabase.com](https://supabase.com/dashboard), na região São Paulo.
+2. Em *SQL Editor*, rode [`supabase/migrations/0001_closet.sql`](supabase/migrations/0001_closet.sql).
+3. Em *Authentication → Users → Add user*, crie seu acesso com *Auto Confirm User* marcado. Depois, em *Sign In / Providers*, desligue *Allow new users to sign up*.
+4. No app, toque em *Usar meu próprio Supabase* e cole a URL e a chave **pública**. O app recusa a chave secreta.
 
-A função foi testada contra uma API simulada, não contra a real.
+Para voltar: *Ajustes → Trazer tudo para este aparelho*. Para levar um closet do aparelho ao Supabase, use backup e restauração.
 
 ## Desenvolvimento
 
@@ -52,4 +40,4 @@ node tests/servidor.mjs     # Supabase de teste em http://localhost:54399
 npm run build               # gera ../docs/closet
 ```
 
-`src/nucleo` tem as regras, `src/visao` os modelos, `src/ui` as telas. `scripts/vocabulario.mjs` recria `vetores.json` quando o vocabulário muda e precisa de `@huggingface/transformers`.
+`src/fontes` tem os dois lugares onde o closet pode morar (aparelho e Supabase), `src/nucleo` as regras, `src/visao` os modelos, `src/ui` as telas. `scripts/vocabulario.mjs` recria `vetores.json` quando o vocabulário muda e precisa de `@huggingface/transformers`.

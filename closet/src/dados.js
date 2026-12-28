@@ -1,6 +1,8 @@
-// Dados: Supabase é a fonte; o aparelho guarda uma cópia para abrir na hora e consultar sem internet.
+// Dados: por padrão tudo mora no aparelho (fontes/aparelho.js). Quem quiser pode usar o próprio Supabase (fontes/nuvem.js);
+// nesse caso o aparelho guarda uma cópia para abrir na hora e consultar sem internet.
 import Dexie from 'dexie';
-import { createClient } from '@supabase/supabase-js';
+import { aparelho, apagarTudo, traduzir } from './fontes/aparelho.js';
+import { desligar, ligar, nuvem } from './fontes/nuvem.js';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { memoria } from './nucleo/stylist.js';
 import { iso } from './nucleo/datas.js';
@@ -16,17 +18,22 @@ const ouvintes = new Set(); const muda = (p) => { E = { ...E, ...p }; ouvintes.f
 export function useDados() { const [s, set] = useState(E); useEffect(() => { ouvintes.add(set); set(E); return () => ouvintes.delete(set); }, []); return s; }
 
 // ---------- Conexão ----------
-let sb = null;
-export const conexao = () => (import.meta.env?.VITE_SUPABASE_URL ? { url: import.meta.env.VITE_SUPABASE_URL, chave: import.meta.env.VITE_SUPABASE_KEY, fixa: true } : JSON.parse(localStorage.getItem('alinho-conexao') || 'null'));
-export function abrirConexao() { const c = conexao(); if (!c) return muda({ sessao: null }); sb = createClient(c.url, c.chave, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'alinho-sessao' } }); sb.auth.onAuthStateChange((ev, s) => { const antes = E.sessao?.user?.id; muda({ sessao: s }); if (s && s.user.id !== antes) setTimeout(() => iniciar(s.user.id), 0); }); }
+let B = aparelho, sb = null;
+export const conexao = () => JSON.parse(localStorage.getItem('alinho-conexao') || 'null');
+// Quem já tinha conectado um Supabase continua nele até escolher trazer tudo para o aparelho
+export const modo = () => localStorage.getItem('alinho-modo') || (conexao() ? 'nuvem' : '');
+export const noAparelho = () => modo() === 'aparelho';
+const LOCAL = { user: { id: 'aparelho', email: '' } };
+export async function usarAparelho() { localStorage.setItem('alinho-modo', 'aparelho'); B = aparelho; navigator.storage?.persist?.(); muda({ ...vazio(), sessao: LOCAL, pronto: false, offline: false, erroBanco: '' }); await carregar(); }
+export function abrirConexao() { if (noAparelho()) return usarAparelho(); const c = conexao(); if (!c) return muda({ sessao: null }); B = nuvem; sb = ligar(c, () => E.sessao.user.id); sb.auth.onAuthStateChange((ev, s) => { if (B !== nuvem) return; const antes = E.sessao?.user?.id; muda({ sessao: s }); if (s && s.user.id !== antes) setTimeout(() => iniciar(s.user.id), 0); }); }
 export async function conectar(url, chave) {
   url = url.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, ''); chave = chave.trim(); if (!/^https?:\/\/[^\s/]+$/.test(url)) throw new Error('O endereço deve ser parecido com https://abcd.supabase.co');
   // A chave secreta daria acesso total ao banco. Nunca pode ficar no aparelho.
   let papel = ''; try { papel = JSON.parse(atob(chave.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role; } catch { /* chave no formato novo */ } if (chave.startsWith('sb_secret_') || papel === 'service_role') throw new Error('Esta é a chave secreta. Use a chave pública (publishable ou anon).');
   let r; try { r = await fetch(url + '/auth/v1/settings', { headers: { apikey: chave } }); } catch { throw new Error('Não consegui falar com esse endereço. Confira a URL e a internet.'); } if (!r.ok) throw new Error('O Supabase recusou essa chave. Copie de novo a chave pública.');
-  localStorage.setItem('alinho-conexao', JSON.stringify({ url, chave })); abrirConexao();
+  localStorage.setItem('alinho-conexao', JSON.stringify({ url, chave })); localStorage.setItem('alinho-modo', 'nuvem'); abrirConexao();
 }
-export const desconectar = () => { localStorage.removeItem('alinho-conexao'); sb = null; muda({ sessao: null }); };
+export const desconectar = () => { localStorage.removeItem('alinho-conexao'); localStorage.removeItem('alinho-modo'); desligar(); sb = null; muda({ sessao: null }); };
 export async function entrar(email, senha) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha }); if (error) throw new Error(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : /confirm/i.test(error.message) ? 'Conta ainda não confirmada. No Supabase, crie o acesso com “Auto Confirm User” marcado.' : 'Não consegui entrar: ' + error.message); }
 export async function sair() { await sb.auth.signOut({ scope: 'local' }); await Promise.all([local.copia.clear(), local.fotos.clear(), local.fila.clear()]); localStorage.removeItem('alinho-dona'); urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); muda({ ...vazio(), pronto: false }); }
 export async function trocarSenha(nova) { const { error } = await sb.auth.updateUser({ password: nova }); if (error) throw new Error(error.message); }
@@ -35,38 +42,41 @@ async function iniciar(uid) {
   if (localStorage.getItem('alinho-dona') !== uid) { await Promise.all([local.copia.clear(), local.fotos.clear()]); localStorage.setItem('alinho-dona', uid); }
   const c = await local.copia.toArray(); if (c.length) muda({ ...Object.fromEntries(c.map((x) => [x.tabela, x.linhas])), pronto: true }); await carregar();
 }
-async function ler(t) { if (t === 'perfil') { const { data, error } = await sb.from('perfil').select('*').maybeSingle(); if (error) throw error; return data || PERFIL; } const r = []; for (let i = 0; ; i += 1000) { const { data, error } = await sb.from(t).select('*').order('criado_em', { ascending: false }).order('id').range(i, i + 999); if (error) throw error; r.push(...data); if (data.length < 1000) return r; } }
+const ler = async (t) => (await B.ler(t)) || PERFIL;
 let escritas = 0;
 export async function carregar() {
-  if (!sb || !E.sessao) return; const antes = escritas;
+  if (!E.sessao) return; const antes = escritas;
   try { const v = await Promise.all(TABELAS.map(ler)); if (antes !== escritas) return; const d = Object.fromEntries(TABELAS.map((t, i) => [t, v[i]])); muda({ ...d, pronto: true, offline: false, erroBanco: '' }); await Promise.all(TABELAS.map(copiar)); }
-  catch (e) { const semTabela = /PGRST205|42P01|schema cache|does not exist/.test(`${e.code} ${e.message}`); muda({ offline: !semTabela, erroBanco: semTabela ? 'tabelas' : '', pronto: E.pronto || (!semTabela && !!(await local.copia.count())) }); }
+  catch (e) { if (B.local) return muda({ erroBanco: 'aparelho', erroTexto: traduzir(e).message }); const semTabela = /PGRST205|42P01|schema cache|does not exist/.test(`${e.code} ${e.message}`); muda({ offline: !semTabela, erroBanco: semTabela ? 'tabelas' : '', pronto: E.pronto || (!semTabela && !!(await local.copia.count())) }); }
 }
-const copiar = (t) => local.copia.put({ tabela: t, linhas: E[t] });
-const falha = (e) => new Error(/fetch|network|load failed/i.test(e.message) ? 'Sem internet. Tente de novo quando a conexão voltar.' : 'Não consegui salvar: ' + e.message);
+const copiar = (t) => !B.local && local.copia.put({ tabela: t, linhas: E[t] });
+// Conta o que mudou desde o último backup, para lembrar na hora certa
+const contar = (t) => { if (B.local && ['pecas', 'looks', 'viagens'].includes(t)) localStorage.setItem('alinho-mudancas', +(localStorage.getItem('alinho-mudancas') || 0) + 1); };
 
-export async function inserir(t, linha) { escritas++; const { data, error } = await sb.from(t).insert(linha).select().single(); if (error) throw falha(error); muda({ [t]: [data, ...E[t]] }); copiar(t); return data; }
-export async function atualizar(t, id, p) { escritas++; const antes = E[t]; muda({ [t]: antes.map((x) => (x.id === id ? { ...x, ...p } : x)) }); const { error } = await sb.from(t).update(p).eq('id', id); if (error) { const velho = antes.find((x) => x.id === id); muda({ [t]: E[t].map((x) => (x.id === id ? velho : x)) }); throw falha(error); } copiar(t); }
-export async function remover(t, id) { escritas++; const { error } = await sb.from(t).delete().eq('id', id); if (error) throw falha(error); muda({ [t]: E[t].filter((x) => x.id !== id) }); copiar(t); }
-export async function salvarPerfil(p) { escritas++; const antes = E.perfil; muda({ perfil: { ...antes, ...p } }); const { error } = await sb.from('perfil').upsert({ user_id: E.sessao.user.id, ...p }); if (error) { muda({ perfil: antes }); throw falha(error); } copiar('perfil'); }
+export async function inserir(t, linha) { escritas++; const data = await B.inserir(t, linha); muda({ [t]: [data, ...E[t]] }); copiar(t); contar(t); return data; }
+export async function atualizar(t, id, p) { escritas++; const antes = E[t]; muda({ [t]: antes.map((x) => (x.id === id ? { ...x, ...p } : x)) }); try { await B.atualizar(t, id, p); } catch (e) { const velho = antes.find((x) => x.id === id); muda({ [t]: E[t].map((x) => (x.id === id ? velho : x)) }); throw e; } copiar(t); contar(t); }
+export async function remover(t, id) { escritas++; await B.remover(t, id); const solta = (l) => l.map((x) => (x.look_id === id ? { ...x, look_id: null } : x)); muda({ [t]: E[t].filter((x) => x.id !== id), ...(t === 'looks' ? { usos: solta(E.usos), planos: solta(E.planos) } : {}) }); copiar(t); contar(t); }
+export async function salvarPerfil(p) { escritas++; const antes = E.perfil; muda({ perfil: { ...antes, ...p } }); try { await B.perfil(p); } catch (e) { muda({ perfil: antes }); throw e; } copiar('perfil'); }
+export const fonte = () => B;
 
 // ---------- Fotos ----------
-const urls = new Map(), pedindo = new Map(), bucket = () => sb.storage.from('closet');
+const urls = new Map(), pedindo = new Map();
 export async function foto(caminho) {
   if (!caminho) return ''; if (urls.has(caminho)) return urls.get(caminho); if (pedindo.has(caminho)) return pedindo.get(caminho);
-  const p = (async () => { let f = await local.fotos.get(caminho); if (!f) { const { data, error } = await bucket().download(caminho); if (error) throw error; f = { caminho, tipo: data.type, buf: await data.arrayBuffer() }; if (!caminho.includes('/original')) await local.fotos.put(f).catch(() => {}); } const u = URL.createObjectURL(new Blob([f.buf], { type: f.tipo })); urls.set(caminho, u); return u; })().finally(() => pedindo.delete(caminho)); pedindo.set(caminho, p); return p;
+  const p = (async () => { const b = await baixarFoto(caminho, true), u = URL.createObjectURL(b); urls.set(caminho, u); return u; })().finally(() => pedindo.delete(caminho)); pedindo.set(caminho, p); return p;
 }
-export const baixarFoto = async (c) => { const f = await local.fotos.get(c); if (f) return new Blob([f.buf], { type: f.tipo }); const { data, error } = await bucket().download(c); if (error) throw error; return data; };
+export async function baixarFoto(c, guardar) { if (B.local) return B.lerFoto(c); const f = await local.fotos.get(c); if (f) return new Blob([f.buf], { type: f.tipo }); const b = await B.lerFoto(c); if (guardar && !c.includes('/original')) await local.fotos.put({ caminho: c, tipo: b.type, buf: await b.arrayBuffer() }).catch(() => {}); return b; }
 export function useFoto(caminho) { const [u, set] = useState(() => urls.get(caminho) || ''); useEffect(() => { let vivo = true; set(urls.get(caminho) || ''); if (caminho) foto(caminho).then((x) => vivo && set(x)).catch(() => vivo && set('erro')); return () => { vivo = false; }; }, [caminho]); return u; }
-async function enviar(pasta, nome, blob) { const ext = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }[blob.type] || 'jpg', c = `${E.sessao.user.id}/${pasta}/${nome}.${ext}`, buf = await blob.arrayBuffer(); const { error } = await bucket().upload(c, new Blob([buf], { type: blob.type }), { contentType: blob.type, upsert: true, cacheControl: '31536000' }); if (error) throw falha(error); if (nome !== 'original') await local.fotos.put({ caminho: c, tipo: blob.type, buf }).catch(() => {}); return c; }
+async function enviar(pasta, nome, blob) { const ext = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' }[blob.type] || 'jpg', c = `${B.dono()}/${pasta}/${nome}.${ext}`; await B.gravarFoto(c, blob); if (!B.local && nome !== 'original') await local.fotos.put({ caminho: c, tipo: blob.type, buf: await blob.arrayBuffer() }).catch(() => {}); return c; }
+const tirarFotos = async (cs) => { await B.apagarFotos(cs); if (!B.local) await local.fotos.bulkDelete(cs); };
 const COLUNAS = ['nome', 'categoria', 'tipo_acessorio', 'cor', 'hex', 'cores', 'estampa', 'tecido', 'modelagem', 'comprimento', 'gola', 'manga', 'salto', 'estilos', 'ocasioes', 'estacoes', 'formalidade', 'calor', 'detalhes', 'manuais', 'favorita', 'disponivel'];
 export const soColunas = (f) => Object.fromEntries(COLUNAS.filter((c) => f[c] !== undefined).map((c) => [c, f[c]]));
 export async function salvarPeca(i) {
   const id = i.id, [o, t, m] = await Promise.all([enviar(id, 'original', i.original), enviar(id, 'tratada', i.tratada), enviar(id, 'mini', i.miniatura)]);
-  try { return await inserir('pecas', { id, ...soColunas(i.ficha), proporcao: i.proporcao, corte: i.corte || [0, 0, 1, 1], vetor: i.vetor || '', foto_original: o, foto_tratada: t, miniatura: m }); } catch (e) { await bucket().remove([o, t, m]).catch(() => {}); throw e; }
+  try { return await inserir('pecas', { id, ...soColunas(i.ficha), proporcao: i.proporcao, corte: i.corte || [0, 0, 1, 1], vetor: i.vetor || '', foto_original: o, foto_tratada: t, miniatura: m }); } catch (e) { await tirarFotos([o, t, m]).catch(() => {}); throw e; }
 }
-export async function trocarFoto(p, r) { const v = Date.now().toString(36), [t, m] = await Promise.all([enviar(p.id, 'tratada-' + v, r.tratada), enviar(p.id, 'mini-' + v, r.miniatura)]); const velhas = [p.foto_tratada, p.miniatura]; await atualizar('pecas', p.id, { foto_tratada: t, miniatura: m, proporcao: r.proporcao, corte: r.corte }); await bucket().remove(velhas).catch(() => {}); await local.fotos.bulkDelete(velhas); }
-export async function excluirPeca(p) { await remover('pecas', p.id); const f = [p.foto_original, p.foto_tratada, p.miniatura].filter(Boolean); await bucket().remove(f).catch(() => {}); await local.fotos.bulkDelete(f); }
+export async function trocarFoto(p, r) { const v = Date.now().toString(36), [t, m] = await Promise.all([enviar(p.id, 'tratada-' + v, r.tratada), enviar(p.id, 'mini-' + v, r.miniatura)]); const velhas = [p.foto_tratada, p.miniatura]; await atualizar('pecas', p.id, { foto_tratada: t, miniatura: m, proporcao: r.proporcao, corte: r.corte }); await tirarFotos(velhas).catch(() => {}); }
+export async function excluirPeca(p) { await remover('pecas', p.id); const f = [p.foto_original, p.foto_tratada, p.miniatura].filter(Boolean); await tirarFotos(f).catch(() => {}); }
 
 // ---------- Uso e aprendizado ----------
 export const reagir = (tipo, pecas, extra = {}) => inserir('reacoes', { tipo, pecas, data: iso(), ...extra }).catch(() => {});
@@ -74,6 +84,13 @@ export async function usarLook({ pecas, ocasiao = '', look_id = null }, data = i
 export const salvarLook = (l, origem) => { const novo = inserir('looks', { nome: l.nome || '', pecas: l.pecas, composicao: l.composicao || [], ocasiao: l.ocasiao || '', estilo: l.estilo || '', justificativa: l.justificativa || '', observacoes: l.observacoes || '', origem }); if (origem !== 'manual') novo.then(() => reagir('salvou', l.pecas, { ocasiao: l.ocasiao || '' }), () => {}); return novo; };
 export function useAmb(d) { const hoje = iso(), mem = useMemo(() => memoria({ ...d, hoje }), [d.usos, d.reacoes, d.looks, d.pecas, hoje]); return useMemo(() => ({ mem, perfil: d.perfil }), [mem, d.perfil]); }
 
-// ---------- IA avançada (opcional, desligada até a chave ser configurada no Supabase) ----------
-export async function pedirIA(corpo) { const { data, error } = await sb.functions.invoke('ia', { body: corpo }); if (error) { let m = ''; try { m = (await error.context.json()).erro; } catch { /* sem corpo */ } throw new Error(m || 'A IA avançada não respondeu.'); } return data; }
-export const bruto = () => sb;
+// ---------- Da nuvem para o aparelho ----------
+// Copia tudo e confere antes de trocar. Nada é apagado no Supabase.
+export async function trazerParaAparelho(andar) {
+  const linhas = Object.fromEntries(await Promise.all(TABELAS.map(async (t) => [t, await nuvem.ler(t)]))), limpa = ({ user_id: _, ...x }) => x, cs = linhas.pecas.flatMap((p) => [p.foto_original, p.foto_tratada, p.miniatura]).filter(Boolean); let n = 0;
+  for (const c of cs) { await aparelho.gravarFoto(c, await baixarFoto(c)); andar(++n / cs.length); }
+  for (const t of TABELAS) if (t === 'perfil') { if (linhas.perfil) await aparelho.perfil(limpa(linhas.perfil)); } else await aparelho.juntar(t, linhas[t].map(limpa));
+  const ok = await Promise.all(TABELAS.filter((t) => t !== 'perfil').map(async (t) => { const tem = new Set((await aparelho.ler(t)).map((x) => x.id)); return linhas[t].every((x) => tem.has(x.id)); })); if (ok.includes(false)) throw new Error('A cópia não ficou completa. Nada mudou; tente de novo.');
+  await usarAparelho(); await sb?.auth.signOut({ scope: 'local' }).catch(() => {}); localStorage.removeItem('alinho-conexao'); desligar(); sb = null; await Promise.all([local.copia.clear(), local.fotos.clear()]); return linhas.pecas.length;
+}
+export async function zerarAparelho() { await apagarTudo(); await local.fila.clear(); for (const k of ['alinho-modo', 'alinho-backup', 'alinho-mudancas']) localStorage.removeItem(k); }

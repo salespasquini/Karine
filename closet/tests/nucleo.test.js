@@ -9,7 +9,6 @@ import { indices, usoDasPecas, paresIneditos } from '../src/nucleo/versatilidade
 import { OCASIOES } from '../src/nucleo/vocabulario.js';
 import { completar } from '../src/nucleo/fichas.js';
 import { estacaoSul, somar, intervalo, ha } from '../src/nucleo/datas.js';
-import { conferirFicha, conferirLooks } from '../src/ia.js';
 import { preparar } from '../src/backup.js';
 const by = Object.fromEntries(closet.map((p) => [p.id, p])), gs = (l) => l.pecas.map((i) => grupo(by[i])), inteiro = (l) => { const g = gs(l); return g.includes('calcado') && (g.includes('inteiro') || (g.includes('topo') && g.includes('base'))); };
 const semConflito = (l) => l.pecas.every((i, k) => !conflita(l.pecas.slice(0, k).map((x) => by[x]), by[i])), calor = { min: 24, max: 34, chuva: 0 }, frio = { min: 6, max: 13, chuva: 10 };
@@ -53,9 +52,8 @@ describe('versatilidade e uso', () => {
   test('índice de 0 a 100, básicos na frente de peça chamativa', async () => { const x = await indices(closet, {}, () => {}); const v = Object.values(x).map((i) => i.indice).filter((i) => i != null); expect(v.length).toBeGreaterThan(25); expect(Math.min(...v)).toBeGreaterThanOrEqual(0); expect(Math.max(...v)).toBeLessThanOrEqual(100); expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(15); });
   test('contagem de usos e pares inéditos', () => { const u = usoDasPecas(closet, [{ data: '2026-01-01', pecas: ['t1', 'b1'] }, { data: '2026-02-01', pecas: ['t1'] }], [{ pecas: ['t1'] }], '2026-02-02'); expect(u.t1).toMatchObject({ vezes: 2, looks: 1, ultimo: '2026-02-01' }); expect(paresIneditos(closet, [{ pecas: ['t1', 'b1'], data: '2026-01-01' }], [], 200).some((x) => chave([x.a, x.b]) === chave(['t1', 'b1']))).toBe(false); });
 });
-describe('datas, fichas, backup e retorno da IA paga', () => {
+describe('datas, fichas, e backup', () => {
   test('datas no fuso local e estações do hemisfério sul', () => { expect(somar('2026-02-28', 1)).toBe('2026-03-01'); expect(intervalo('2026-10-17', '2026-10-19')).toBe(2); expect(estacaoSul('2026-07-01')).toBe('inverno'); expect(estacaoSul('2026-12-28')).toBe('verao'); expect(ha('2026-05-09', '2026-05-10')).toBe('ontem'); });
   test('correção manual não é recalculada', () => { expect(completar({ ...by.t1, nome: 'Camisa da vó', formalidade: 1 }, ['nome', 'formalidade'])).toMatchObject({ nome: 'Camisa da vó', formalidade: 1 }); });
   test('backup: rejeita arquivo estranho e não duplica o look do dia', () => { expect(() => preparar({}, { planos: [] })).toThrow(/não é um backup/); const r = preparar({ app: 'alinho', pecas: [{ id: 'a', user_id: 'velho' }], planos: [{ id: 'x', tipo: 'dia', data: '2026-01-01' }, { id: 'y', tipo: 'plano', data: '2026-01-01' }] }, { planos: [{ id: 'z', tipo: 'dia', data: '2026-01-01' }] }); expect(r.pecas[0]).not.toHaveProperty('user_id'); expect(r.planos.map((p) => p.id)).toEqual(['y']); });
-  test('IA paga não consegue inventar peça, categoria nem look incompleto', () => { const c = ordenar(closet), n = (i) => c.findIndex((p) => p.id === i), r = conferirLooks({ looks: [{ pecas: [n('t1'), n('b1'), n('s1'), 9999], ocasiao: 'trabalho', justificativa: 'ok' }, { pecas: [n('t1')], ocasiao: 'trabalho', justificativa: 'x' }, { pecas: [n('t1'), n('t2'), n('b1'), n('s1')], ocasiao: 'trabalho', justificativa: 'repetido' }] }, c, {}, {}); expect(r).toHaveLength(1); expect(r[0].pecas.sort()).toEqual(['b1', 's1', 't1']); const f = conferirFicha({ categoria: 'capa-magica', cor: 'preto', cores: ['preto', 'xyz'], gola: 'v', duvidas: ['categoria', 'nada'] }, by.b1); expect(f.ficha.categoria).toBe('jeans'); expect(f.ficha.cores).toEqual([]); expect(f.ficha.gola).toBe(''); expect(f.duvidas).toEqual(['categoria']); });
 });
