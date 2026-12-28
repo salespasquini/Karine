@@ -1,10 +1,15 @@
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { lerBanco } from './banco';
 import { cofre } from './cofre';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const chave = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
+/** Na versão web publicada o banco é informado uma vez em cada aparelho; ele não faz parte do que é publicado. */
+const guardado = lerBanco();
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL || guardado?.url || '';
+const chave = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || guardado?.chave || '';
+export const enderecoDoBanco = () => url;
+export const chaveDoBanco = () => chave;
 
 export const configurado = Boolean(url && chave);
 

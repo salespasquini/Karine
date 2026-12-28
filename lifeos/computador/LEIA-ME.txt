@@ -1,0 +1,63 @@
+LIFEOS NO COMPUTADOR
+Leia antes de instalar. Custo: R$ 0,00. Não pede cartão, conta nem senha.
+
+O QUE É
+Um programa que roda uma inteligência artificial aberta dentro do seu notebook.
+Ela ajuda a assistente do LifeOS a entender frases livres, como "fui no mercado
+e deixei 180 lá". Sem ela, a assistente continua entendendo pedidos diretos,
+como "dentista amanhã às 10h". É opcional.
+
+O QUE SERÁ BAIXADO
+  Node.js        programa que executa o código     cerca de 100 MB   nodejs.org
+  node-llama-cpp motor que usa a placa NVIDIA      cerca de 170 MB   npmjs.org
+  Qwen3.5 4B     o modelo de linguagem             2,7 GB            huggingface.co
+Total: cerca de 3 GB no disco. Os três são gratuitos e de código ou uso aberto
+(licenças MIT e Apache 2.0). Cada arquivo é conferido por uma assinatura digital
+antes de ser usado; se vier diferente do original, é apagado.
+
+ONDE FICA
+Tudo em uma pasta só: %LOCALAPPDATA%\LifeOS-IA
+(não fica em Documentos para o OneDrive não tentar enviar 3 GB para a nuvem)
+
+O QUE ELE NÃO FAZ
+Não pede permissão de administrador. Não mexe no driver de vídeo, no registro do
+Windows nem em outros programas. Não abre portas na internet. Não lê seus
+arquivos. Só liga junto com o Windows se você responder que sim no 3-conectar.
+
+QUANTO PESA
+Placa de vídeo: perto de 3 GB dos 4 GB, só enquanto responde. Depois de 10
+minutos sem uso ele devolve essa memória.
+Memória do computador: perto de MEMORIA MB. Como hoje sobram 2,7 GB, feche o que
+não estiver usando na primeira vez.
+Com o notebook suspenso ou desligado, ela não responde. Ele não muda suas
+configurações de energia.
+
+COMO INSTALAR
+1. Extraia o arquivo .zip inteiro para a pasta lifeos-ia. Não rode de dentro
+   do .zip.
+2. Abra 1-instalar. Ele explica de novo e só começa quando você responder S.
+   O Windows pode mostrar "O Windows protegeu o computador", porque este arquivo
+   não tem assinatura paga. Toque em Mais informações e em Executar assim mesmo.
+3. No fim ele roda o teste com pedidos do LifeOS e guarda o resultado em
+   resultado-do-teste.txt, nesta pasta.
+Se a internet cair, abra o 1-instalar de novo: ele continua de onde parou.
+
+DEPOIS
+  2-testar      repete o teste, sem internet
+  3-conectar    liga ao seu LifeOS com um código (só quando o LifeOS estiver no ar)
+  4-ligar       deixa a IA esperando pedidos; fechar a janela desliga
+
+PRIVACIDADE
+Os pedidos que a assistente não entende sozinha passam por este notebook e são
+apagados da fila depois de respondidos. Não vão para nenhuma empresa de IA.
+Atenção: quem tem acesso ao notebook e conhecimento técnico poderia ver o que
+passa por ele, inclusive pedidos do seu par, se o par autorizar o uso.
+
+COMO DESINSTALAR
+1. Abra desinstalar e responda S. Ele desliga o programa, tira da inicialização
+   (se você tiver colocado) e apaga a pasta %LOCALAPPDATA%\LifeOS-IA.
+2. Apague esta pasta lifeos-ia.
+3. Se tinha conectado: no LifeOS, em Computador de casa, toque em Desligar este
+   computador.
+Não sobra nada instalado. Se preferir, dá para fazer à mão: apagar as duas pastas
+tem o mesmo efeito.

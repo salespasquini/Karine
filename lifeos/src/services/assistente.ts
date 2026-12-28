@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { supabase } from '@/lib/supabase';
+import { chaveDoBanco, enderecoDoBanco, supabase } from '@/lib/supabase';
 import type { Registro } from './registros';
 import { avisarMudanca } from './tempo-real';
 import { useConsulta } from './usar-consulta';
@@ -57,4 +57,17 @@ export const confirmarAcao = (id: string) => chamar({ confirmar: id });
 export async function cancelarAcao(id: string) {
   await ler(supabase.from('assistant_actions').update({ status: 'cancelled' }).eq('id', id));
   avisarMudanca('assistant_actions');
+}
+
+export type Computador = { id: string; user_id: string; created_at: string; seen_at: string | null };
+export const useComputadores = () => useConsulta(useCallback(() => ler<Computador[]>(supabase.from('home_computers').select('id, user_id, created_at, seen_at')), []), ['home_computers']);
+/** Junta endereço, chave pública e código secreto em uma linha só, para colar uma vez no computador. */
+export async function gerarCodigoDoComputador(): Promise<string> {
+  const codigo = await ler<string>(supabase.rpc('connect_home_computer'));
+  avisarMudanca('home_computers');
+  return `${codigo}.${btoa(JSON.stringify([enderecoDoBanco(), chaveDoBanco()]))}`;
+}
+export async function desligarComputador(id: string) {
+  await ler(supabase.from('home_computers').delete().eq('id', id));
+  avisarMudanca('home_computers');
 }

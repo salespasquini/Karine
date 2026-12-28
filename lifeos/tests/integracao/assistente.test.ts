@@ -368,8 +368,8 @@ describe('IA no computador de casa', () => {
       for (let i = 0; i < 4; i++) expect((await dizer(karine, 'tô perdida com tanta coisa')).falhou).toBe(true);
       // Título inventado cai fora; vale o que a pessoa escreveu.
       respostas.push(pedidos(['ver aquele lance do cartório na terça', 'tarefa', 'Transferir herança']));
-      expect((await dizer(karine, 'ver aquele lance do cartório na terça')).texto).toMatch(/O que precisa ser feito/);
-      for (const t of ['tasks', 'events', 'transactions']) expect(await ok(karine.c.from(t).select('id'))).toHaveLength(0);
+      expect(cartao(await dizer(karine, 'ver aquele lance do cartório na terça')).titulo).toBe('Ver aquele lance do cartório');
+      for (const t of ['events', 'transactions']) expect(await ok(karine.c.from(t).select('id'))).toHaveLength(0);
     } finally { await pc.desligar(); }
   });
 

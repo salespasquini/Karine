@@ -32,7 +32,7 @@ export default function TelaMemoria() {
     <Tela>
       <Voltar />
       <Texto v="titulo">Memória e permissões</Texto>
-      <Texto cor={cores.suave}>O que {nome} leva em conta em toda conversa. Você pode mudar ou apagar quando quiser.</Texto>
+      <Texto cor={cores.suave}>O que {nome} leva em conta nas conversas livres, quando o computador de casa está ligado. Você pode mudar ou apagar quando quiser.</Texto>
       <Botao titulo="Nova memória" onPress={() => router.push('/memoria/nova')} />
       {grupo('Só minha', 'Nada guardado ainda.', true)}
       {grupo('De nós dois', 'Nada guardado ainda. O que entra aqui os dois veem.', false)}
@@ -43,6 +43,7 @@ export default function TelaMemoria() {
         <Opcoes rotulo="Diário" valor={preferencias.assistant_reads_diary ? 'sim' : 'nao'} opcoes={simNao} onChange={(v) => void envio.enviar(() => mudarPreferencias({ assistant_reads_diary: v === 'sim' }))} />
         {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}
       </Cartao>
+      <Cartao><Linha titulo="Computador de casa" detalhe={preferencias.assistant_home_ai ? 'Usando para frases livres' : 'Opcional: entender frases livres, sem custo'} onPress={() => router.push('/computador')} /></Cartao>
       {preferencias.assistant_enabled_at ? (
         <View><Botao titulo={`Desativar ${nome}`} tipo="perigo" desligado={envio.ocupado} onPress={() => void envio.enviar(() => mudarPreferencias({ assistant_enabled_at: null }))} /></View>
       ) : null}

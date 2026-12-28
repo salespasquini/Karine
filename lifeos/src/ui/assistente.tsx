@@ -38,7 +38,8 @@ export function Ativar({ nome }: { nome: string }) {
   return (
     <Cartao>
       <Texto v="secao">Antes de começar</Texto>
-      <Texto>{nome} usa a inteligência da OpenAI. O que você escrever e os registros que ela consultar para responder são enviados para lá.</Texto>
+      <Texto>{nome} entende pedidos diretos, como “dentista amanhã às 10h” ou “quanto gastei este mês?”. Isso funciona dentro do LifeOS, sem custo e sem mandar nada para outra empresa.</Texto>
+      <Texto>Para conversar com frases livres, vocês podem ligar uma inteligência gratuita no computador de casa. É opcional e fica em Memória e permissões.</Texto>
       <Texto>Ela enxerga o mesmo que você: suas coisas e o que é de vocês dois. Nunca o que é privado do seu par. Diário e anotações ficam de fora até você liberar.</Texto>
       <Texto>Excluir algo, mudar um valor ou mostrar algo privado ao seu par só acontece quando você toca em Confirmar.</Texto>
       {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}

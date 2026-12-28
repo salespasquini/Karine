@@ -14,7 +14,7 @@ export type Espera = { pedido: Pedido; extras: Extras; falta: Falta; opcoes?: Op
 type Falta = 'titulo' | 'dia' | 'valor' | 'forma' | 'pagou' | 'divisao' | 'qual' | 'novo' | 'serie' | 'cartao' | 'lista';
 type Extras = Partial<Detalhes> & { titulo?: string; alvo?: Opcao; serie?: 'um' | 'todas'; cartao?: string; lista?: string; vencimento?: boolean };
 type Fim = { texto: string; marcas: Marca[]; espera?: Omit<Espera, 'depois' | 'pedido' | 'extras'> & { extras?: Extras } };
-export type Apoio = { chamar: Chamar; ultimo: Opcao | null; resumir: ((textos: string) => Promise<string | null>) | null };
+export type Apoio = { chamar: Chamar; ultimo: Opcao | null; resumir: ((textos: string) => Promise<string | null>) | null; comentar?: (numeros: string) => Promise<string | null> };
 
 const TODOS = [0, 1, 2, 3, 4, 5, 6];
 const quem = (c: Contexto) => ({ hoje: c.hoje, par: c.par?.nome ?? null });
@@ -353,10 +353,32 @@ const FAZER: Record<Acao, Faz> = {
     const x = r.dados as Record<string, unknown> & { habitos: { nome: string; feito: string }[]; metas_em_andamento: { titulo: string; progresso: string }[] };
     const l = [`Compromissos: ${x.compromissos}`, `Tarefas concluídas: ${x.tarefas_concluidas}`, ...(x.no_prazo ? [`No prazo: ${x.no_prazo}`] : []), `Abertas agora: ${x.tarefas_abertas_agora}, sendo ${x.atrasadas_agora} em atraso`, `Estudo: ${x.estudo}`, `Treinos: ${x.treinos}`,
       ...(x.sono_medio ? [`Sono: ${x.sono_medio}`] : []), ...x.habitos.slice(0, 6).map((h) => `${h.nome}: ${h.feito}`), ...x.metas_em_andamento.slice(0, 4).map((m) => `Meta ${m.titulo}: ${m.progresso}`), ...(x.despesas ? [`Despesas: ${x.despesas} (mês anterior: ${x.despesas_mes_anterior})`, `Entradas: ${x.entradas} (mês anterior: ${x.entradas_mes_anterior})`] : [])];
-    return so(humano(c, `Balanço ${mensal ? `de ${String(x.mes).toLowerCase()}` : semanal ? 'da semana' : 'do dia'}${visao === 'casal' ? ', só com o que é compartilhado' : ''}:\n${linhas(l, 25)}\nOs gráficos estão em Relatórios.`));
+    const numeros = humano(c, `Balanço ${mensal ? `de ${String(x.mes).toLowerCase()}` : semanal ? 'da semana' : 'do dia'}${visao === 'casal' ? ', só com o que é compartilhado' : ''}:\n${linhas(l, 25)}`);
+    if (!/\bexpli|\bcoment|\batencao\b/.test(t)) return so(`${numeros}\nOs gráficos estão em Relatórios.`);
+    const fala = await ap.comentar?.(numeros);
+    return so(`${numeros}\n\n${fala && soComOsNumerosDados(fala, numeros) ? fala : observar(x)}`);
   },
   resumir_notas: resumo(false), resumir_diario: resumo(true),
 };
+
+/** Um número que não está no relatório é invenção: o comentário inteiro cai. */
+export function soComOsNumerosDados(fala: string, fonte: string): boolean {
+  const n = (s: string) => s.match(/\d+(?:[.,]\d+)*/g) ?? [];
+  const dados = new Set(n(fonte));
+  return n(fala).every((x) => dados.has(x));
+}
+function observar(x: Record<string, unknown> & { habitos: { nome: string; feito: string }[] }): string {
+  const par = (v: unknown) => /^(\d+) \(período anterior: (\d+)\)/.exec(String(v))?.slice(1).map(Number);
+  const f = par(x.tarefas_concluidas);
+  const dinheiro = (v: unknown) => Number(String(v).replace(/[^\d-]/g, ''));
+  const l = [
+    f && f[0]! > f[1]! ? 'Você concluiu mais tarefas que no período anterior.' : f && f[0]! < f[1]! ? 'Você concluiu menos tarefas que no período anterior.' : '',
+    Number(x.atrasadas_agora) > 0 ? `Há ${plural(Number(x.atrasadas_agora), 'tarefa atrasada', 'tarefas atrasadas')}. Peça “reorganize minha semana” para eu propor novas datas.` : 'Nada atrasado.',
+    ...x.habitos.map((h) => ({ h, m: /^(\d+) de (\d+)/.exec(h.feito) })).filter(({ m }) => m && Number(m[2]) >= 3 && Number(m[1]) < Number(m[2]) / 2).slice(0, 2).map(({ h }) => `${h.nome} ficou abaixo da metade dos dias previstos.`),
+    x.despesas && dinheiro(x.despesas) > dinheiro(x.despesas_mes_anterior) ? 'As despesas passaram as do mês anterior.' : '',
+  ].filter(Boolean);
+  return `O que chama atenção:\n${linhas(l)}`;
+}
 
 /** Em compromisso que se repete, a pessoa escolhe entre um dia e todos. */
 async function serie(c: Contexto, ap: Apoio, a: Opcao, x: Extras, d: Pick<Detalhes, 'dia'>, verbo: string, extras: Extras): Promise<Dia | null | Fim> {

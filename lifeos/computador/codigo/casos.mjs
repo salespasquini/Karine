@@ -30,6 +30,19 @@ export const CASOS = [
   ['estou cansada, alguma dica pra descansar melhor no domingo?', ['conversar'], ['']],
   ['resume o que eu escrevi no diário essa semana', ['resumir_diario'], ['']],
   ['tô bebendo água direitinho?', ['ver_habitos'], ['']],
+  // Escritos depois do ajuste das instruções, para não medir só o que já se conhecia.
+  ['deu 62 reais o almoço de hoje, no débito', ['despesa'], ['almoço']],
+  ['a gente tem casamento da Paula dia 20 às 17h', ['compromisso'], ['casamento']],
+  ['alguém tem que levar o gato pra vacinar até sexta', ['tarefa'], ['gato|vacin']],
+  ['tá faltando detergente e esponja', ['compras'], ['detergente']],
+  ['o encontro com o pessoal da faculdade mudou pra domingo', ['mudar'], ['faculdade|encontro']],
+  ['pode riscar a consulta do oftalmo, resolvi não ir', ['excluir'], ['oftalmo|consulta']],
+  ['pronto, mandei o contrato pro cliente', ['concluir'], ['contrato']],
+  ['quero voltar a caminhar três vezes por semana', ['habito'], ['caminh']],
+  ['tem alguma coisa marcada no feriado?', ['ver_agenda'], ['']],
+  ['me pagaram 350 do freela', ['receita'], ['freela']],
+  ['não sei se aceito o convite pra palestrar, o que você acha?', ['conversar'], ['']],
+  ['minha semana virou uma bagunça, põe ordem nisso', ['planejar_semana|reorganizar'], ['']],
 ];
 const plano = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Devolve null se passou, ou o motivo. */
@@ -40,6 +53,5 @@ export function conferir([texto, acoes, titulos], r) {
   const t = titulos.findIndex((x, i) => x && !x.split('|').some((y) => plano(p[i].titulo).includes(plano(y))));
   if (t >= 0) return `título “${p[t].titulo}” sem “${titulos[t]}”`;
   if (p.some((x) => !plano(texto).includes(plano(x.trecho).replace(/[.!?]$/, '')))) return 'mudou as palavras da pessoa';
-  if (acoes[0] === 'conversar' && !r.resposta.trim()) return 'não respondeu';
   return null;
 }

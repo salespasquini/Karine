@@ -50,3 +50,6 @@ example
 # geradas por scripts/funcoes.mjs
 /supabase/functions/
 /supabase/.temp/
+
+# pacote do computador, gerado por npm run computador
+dist-computador/

@@ -18,6 +18,8 @@ import { TemaProvider, useTema } from '@/ui/tema';
 
 void SplashScreen.preventAutoHideAsync();
 
+import { Conectar } from '@/ui/conectar';
+
 export default function Raiz() {
   return (
     <SessaoProvider>
@@ -59,14 +61,7 @@ function Navegacao() {
   useEffect(() => { if (usuario === null) void cancelarTudo().catch(() => undefined); }, [usuario]);
   if (!pronto) return null;
 
-  if (!configurado) {
-    return (
-      <Tela centro>
-        <Texto v="titulo">Falta conectar o banco</Texto>
-        <Texto>Preencha o endereço e a chave pública do Supabase no arquivo .env e gere o app de novo. O passo a passo está em docs/INSTALACAO.md.</Texto>
-      </Tela>
-    );
-  }
+  if (!configurado) return <Conectar />;
   // O link de recuperação abre a sessão antes de o perfil carregar. Desmontar a navegação aqui
   // faria a pessoa entrar sem passar pela tela de nova senha.
   if (usuario && !conta && caminho !== '/nova-senha') {

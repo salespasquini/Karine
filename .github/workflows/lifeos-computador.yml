@@ -1,0 +1,56 @@
+name: LifeOS no computador
+# Roda o instalador de verdade em um Windows. Ali não há placa NVIDIA: o modelo roda no processador.
+on:
+  push:
+    paths: ['lifeos/computador/**', 'lifeos/scripts/computador.mjs', 'lifeos/servidor/pedido.ts', '.github/workflows/lifeos-computador.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  instalar:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: lifeos/package-lock.json }
+      - run: npm ci
+        working-directory: lifeos
+      - run: npm run computador
+        working-directory: lifeos
+      - name: Extrair como a pessoa faria
+        shell: pwsh
+        run: |
+          $p = "$env:USERPROFILE\Documents\Claude Code"
+          New-Item -ItemType Directory -Force $p | Out-Null
+          Expand-Archive lifeos\dist-computador\lifeos-ia.zip $p
+      - name: Responder N não instala nada
+        shell: cmd
+        run: |
+          (echo N& echo.) | "%USERPROFILE%\Documents\Claude Code\lifeos-ia\1-instalar.cmd"
+          if exist "%LOCALAPPDATA%\LifeOS-IA" exit /b 1
+          exit /b 0
+      - name: Instalar e testar
+        shell: cmd
+        run: call "%USERPROFILE%\Documents\Claude Code\lifeos-ia\1-instalar.cmd" /sim
+      - name: Abrir de novo não baixa de novo
+        shell: cmd
+        run: call "%USERPROFILE%\Documents\Claude Code\lifeos-ia\1-instalar.cmd" /sim
+      - name: Conectar, responder e parar
+        shell: cmd
+        run: |
+          copy lifeos\computador\provar.mjs "%TEMP%\provar.mjs"
+          "%LOCALAPPDATA%\LifeOS-IA\node\node.exe" "%TEMP%\provar.mjs" "%LOCALAPPDATA%\LifeOS-IA\programa" --processador
+      - name: Tamanho em disco
+        shell: pwsh
+        run: Get-ChildItem "$env:LOCALAPPDATA\LifeOS-IA" -Directory | ForEach-Object { "{0}: {1:N0} MB" -f $_.Name, ((Get-ChildItem $_ -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) }
+      - name: Desinstalar não deixa nada
+        shell: cmd
+        run: |
+          call "%USERPROFILE%\Documents\Claude Code\lifeos-ia\desinstalar.cmd" /sim
+          if exist "%LOCALAPPDATA%\LifeOS-IA" exit /b 1
+          if exist "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\LifeOS-IA.cmd" exit /b 1
+          exit /b 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: resultado-do-teste, path: "~/Documents/Claude Code/lifeos-ia/resultado-do-teste.txt", if-no-files-found: ignore }

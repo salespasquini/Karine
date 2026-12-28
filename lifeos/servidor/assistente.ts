@@ -11,8 +11,8 @@ import { rotina } from './ferramentas/rotina';
 import { tarefas } from './ferramentas/tarefas';
 import { casaPronta, conversarPelaCasa, lerPelaCasa, resumirPelaCasa } from './casa';
 import { completar, cumprir, type Apoio, type Chamar, type Espera, type Marca, type Opcao } from './executar';
-import { sistemaDaConversa } from './pedido';
-import { lerPedido } from './regras';
+import { SISTEMA_COMENTARIO, sistemaDaConversa } from './pedido';
+import { arrumar, detalhar, lerPedido } from './regras';
 
 export type { Marca } from './executar';
 
@@ -63,6 +63,7 @@ export const chamador = (c: Contexto): Chamar => async (nome, a) => {
 
 type Mensagem = { role: 'user' | 'assistant'; content: string; tool_data: { marcas?: Marca[]; espera?: Espera } | null };
 type Resposta = { texto: string; marcas: Marca[]; espera?: Espera; falhou?: boolean };
+const COM_TITULO = new Set(['compromisso', 'tarefa', 'habito', 'compras']);
 /** Quem conversa não grava nada: se a IA disser que gravou, a frase não chega à pessoa. */
 const DISSE_QUE_FEZ = /\b(?:anotei|marquei|guardei|registrei|criei|adicionei|salvei|agendei|mudei|alterei|apaguei|excluí|cancelei|inclu[ií]|coloquei)\b/i;
 
@@ -73,7 +74,8 @@ async function conversar(c: Contexto, prefs: Preferencias, texto: string): Promi
   const ultimo: Opcao | null = cartao?.tipo === 'feito' ? { tabela: cartao.cartao.tabela, id: cartao.cartao.id, titulo: cartao.cartao.titulo } : null;
   let casa: Promise<boolean> | null = null;
   const temCasa = () => (casa ??= prefs.assistant_home_ai ? casaPronta(c.db) : Promise.resolve(false));
-  const ap: Apoio = { chamar: chamador(c), ultimo, resumir: async (t) => (await temCasa() ? resumirPelaCasa(c.db, t, prazo) : null) };
+  const ap: Apoio = { chamar: chamador(c), ultimo, resumir: async (t) => (await temCasa() ? resumirPelaCasa(c.db, t, prazo) : null),
+    comentar: async (n) => (await temCasa() ? conversarPelaCasa(c.db, SISTEMA_COMENTARIO, n, prazo) : null) };
 
   // A mensagem atual já está gravada; a pergunta em aberto é a última fala da assistente.
   const espera = historico.find((m) => m.role === 'assistant')?.tool_data?.espera;
@@ -88,7 +90,8 @@ async function conversar(c: Contexto, prefs: Preferencias, texto: string): Promi
   if (await temCasa()) {
     const l = await lerPelaCasa(c.db, texto, c.par?.nome ?? null, prazo);
     if (l) {
-      const r = await cumprir(c, ap, l.filter((p) => p.acao !== 'conversar'));
+      // Sem título, valem as palavras da pessoa que não são data, valor nem quem.
+      const r = await cumprir(c, ap, l.filter((p) => p.acao !== 'conversar').map((p) => ({ ...p, titulo: p.titulo || (COM_TITULO.has(p.acao) ? arrumar(detalhar(p.trecho, { hoje: c.hoje, par: c.par?.nome ?? null }).resto) : '') })));
       if (r.texto || r.marcas.length) return r;
       const memorias = await ler<{ content: string }[]>(c.db.from('assistant_memories').select('content').order('created_at', { ascending: false }).limit(30));
       const antes = historico.slice(1, 5).reverse().map((m) => `${m.role === 'user' ? c.eu.nome : prefs.assistant_name}: ${m.content.slice(0, 400)}`).join('\n');

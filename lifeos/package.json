@@ -7,6 +7,7 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "computador": "node scripts/computador.mjs",
     "typecheck": "tsc --noEmit",
     "stack:up": "node scripts/stack.mjs up",
     "stack:down": "node scripts/stack.mjs down",

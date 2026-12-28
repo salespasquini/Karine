@@ -24,12 +24,13 @@ const variantes: Record<Variante, TextStyle> = {
   nota: { fontSize: 14, lineHeight: 20 },
 };
 
-export function Texto({ v = 'corpo', cor, style, children, alerta }: {
-  v?: Variante; cor?: string; style?: StyleProp<TextStyle>; children: ReactNode; alerta?: boolean;
+export function Texto({ v = 'corpo', cor, style, children, alerta, copiavel }: {
+  v?: Variante; cor?: string; style?: StyleProp<TextStyle>; children: ReactNode; alerta?: boolean; copiavel?: boolean;
 }) {
   const { cores } = useTema();
   return (
     <Text
+      selectable={copiavel}
       accessibilityRole={alerta ? 'alert' : v === 'titulo' || v === 'secao' ? 'header' : undefined}
       style={[variantes[v], { color: cor ?? (v === 'nota' ? cores.suave : cores.tinta) }, style]}>
       {children}

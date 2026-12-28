@@ -46,7 +46,7 @@ export default function Relatorios() {
       </View>
       {nosso ? <Texto v="nota">Só entra o que é de vocês dois. Nada privado aparece aqui.</Texto> : null}
       {erro && !dados ? <Falha texto={erro} tentar={recarregar} /> : !dados ? <ActivityIndicator color={cores.suave} accessibilityLabel="Carregando" /> : <CartoesDoRelatorio r={dados} antes={antes[periodo]} />}
-      {dados ? <Cartao><Texto cor={cores.suave}>{preferencias.assistant_name} pode comentar estes números. Eles são enviados à OpenAI.</Texto><Botao titulo={`Pedir a ${preferencias.assistant_name} para explicar`} tipo="discreto" onPress={explicar} /></Cartao> : null}
+      {dados ? <Cartao><Texto cor={cores.suave}>{preferencias.assistant_name} aponta o que mudou e o que merece atenção.</Texto><Botao titulo={'Comentar estes números'} tipo="discreto" onPress={explicar} /></Cartao> : null}
     </Tela>
   );
 }
