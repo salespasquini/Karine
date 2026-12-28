@@ -14,11 +14,10 @@ import { EspacoProvider } from '@/services/espaco';
 import { useGoogleEmDia } from '@/services/google';
 import { SessaoProvider, useSessao } from '@/services/sessao';
 import { Botao, Cartao, Tela, Texto } from '@/ui/componentes';
+import { Conectar } from '@/ui/conectar';
 import { TemaProvider, useTema } from '@/ui/tema';
 
 void SplashScreen.preventAutoHideAsync();
-
-import { Conectar } from '@/ui/conectar';
 
 export default function Raiz() {
   return (

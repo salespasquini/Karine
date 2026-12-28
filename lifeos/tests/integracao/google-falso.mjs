@@ -4,9 +4,10 @@ import { createHash } from 'node:crypto';
 
 const abrir = (porta, f) => new Promise((ok, erro) => {
   const srv = createServer(async (req, res) => {
-    let corpo = '';
-    for await (const c of req) corpo += c;
-    const [status, d] = f(req, new URL(req.url, 'http://x'), corpo);
+    const partes = [];
+    for await (const c of req) partes.push(c);
+    const cru = Buffer.concat(partes);
+    const [status, d] = f(req, new URL(req.url, 'http://x'), cru.toString(), cru);
     res.writeHead(status, { 'content-type': 'application/json' }).end(d === undefined ? '' : JSON.stringify(d));
   });
   srv.once('error', erro);
@@ -55,7 +56,10 @@ export async function abrirGoogle() {
 }
 
 export async function abrirPush() {
-  const p = { recebidos: [] };
-  p.fechar = await abrir(54431, (_req, _url, corpo) => { p.recebidos.push(...JSON.parse(corpo)); return [200, { data: [] }]; });
+  const p = { recebidos: [], web: [], vencidos: new Set() };
+  p.fechar = await abrir(54431, (req, url, corpo, cru) => {
+    if (url.pathname.startsWith('/web/')) { p.web.push({ caminho: url.pathname, corpo: cru, cabecalhos: req.headers }); return [p.vencidos.has(url.pathname) ? 410 : 201, {}]; }
+    p.recebidos.push(...JSON.parse(corpo)); return [200, { data: [] }];
+  });
   return p;
 }

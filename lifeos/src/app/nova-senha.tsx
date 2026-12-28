@@ -4,7 +4,7 @@ import { ActivityIndicator } from 'react-native';
 
 import { mensagemDeErro } from '@/domain/erros';
 import { erroSenhaNova, SENHA_MINIMA } from '@/domain/validacao';
-import { definirSenha, trocarCodigoPorSessao } from '@/services/conta';
+import { abrirRecuperacao, definirSenha, trocarCodigoPorSessao } from '@/services/conta';
 import { Botao, Campo, Cartao, Tela, Texto } from '@/ui/componentes';
 import { useTema } from '@/ui/tema';
 import { useEnvio } from '@/ui/usar-envio';
@@ -13,7 +13,8 @@ import { useEnvio } from '@/ui/usar-envio';
 export default function NovaSenha() {
   const router = useRouter();
   const { cores } = useTema();
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  const { code, token } = useLocalSearchParams<{ code?: string; token?: string }>();
+  const chave = code ?? token;
   const { ocupado, erro, enviar } = useEnvio();
   const [estado, setEstado] = useState<'abrindo' | 'pronto' | 'falhou'>('abrindo');
   const [motivo, setMotivo] = useState('Este link venceu ou já foi usado. Peça outro.');
@@ -22,16 +23,16 @@ export default function NovaSenha() {
   const usado = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!code) { setEstado('falhou'); return; }
-    if (usado.current === code) return; // o código só vale uma vez
-    usado.current = code;
+    if (!chave) { setEstado('falhou'); return; }
+    if (usado.current === chave) return; // o código só vale uma vez
+    usado.current = chave;
     setEstado('abrindo');
-    trocarCodigoPorSessao(code).then(() => setEstado('pronto'), (e) => {
+    (code ? trocarCodigoPorSessao(code) : abrirRecuperacao(chave)).then(() => setEstado('pronto'), (e) => {
       const m = mensagemDeErro(e);
       if (!m.startsWith('Não foi possível')) setMotivo(m);
       setEstado('falhou');
     });
-  }, [code]);
+  }, [code, chave]);
 
   const invalida = erroSenhaNova(senha);
   const confirmar = () => {

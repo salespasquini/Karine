@@ -4,13 +4,15 @@ import { diaExiste, instante, noFuso, somarDias } from '@/domain/calendario';
 import { lerRegra } from '@/domain/recorrencia';
 import { ler, lerTudo } from '@/dados/paginas';
 
-export type AmbienteGoogle = { SUPABASE_URL: string; SUPABASE_ANON_KEY: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_REDIRECT_URL?: string; GOOGLE_AUTH_BASE?: string; GOOGLE_TOKEN_BASE?: string; GOOGLE_API_BASE?: string };
+export type AmbienteGoogle = { SUPABASE_URL: string; SUPABASE_ANON_KEY: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_REDIRECT_URL?: string; LIFEOS_WEB_URL?: string; GOOGLE_AUTH_BASE?: string; GOOGLE_TOKEN_BASE?: string; GOOGLE_API_BASE?: string };
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, x-supabase-api-version', 'access-control-allow-methods': 'POST, GET, OPTIONS' };
 const responder = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...cors, 'content-type': 'application/json' } });
 class Recusa extends Error { constructor(m: string, public codigo = 'recusa', public status = 400) { super(m); } }
 
 const ESCOPO = 'https://www.googleapis.com/auth/calendar.events';
 const VOLTA = 'lifeos://google';
+/** Quem começou pela versão web volta para ela. O endereço é fixo: vindo do pedido, serviria para desviar o código. */
+const VOLTA_WEB = 'https://salespasquini.github.io/Karine/lifeos/google';
 const PASSADO = 30;
 const FUTURO = 180;
 const TEMPO = 45_000;
@@ -255,7 +257,7 @@ export async function atenderGoogle(req: Request, amb: AmbienteGoogle): Promise<
     const p = new URL(req.url).searchParams;
     const q = new URLSearchParams();
     for (const k of ['code', 'state', 'error']) { const v = p.get(k); if (v) q.set(k, v.slice(0, 2000)); }
-    return new Response(null, { status: 302, headers: { location: `${VOLTA}?${q}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+    return new Response(null, { status: 302, headers: { location: `${q.get('state')?.endsWith('.w') ? amb.LIFEOS_WEB_URL ?? VOLTA_WEB : VOLTA}?${q}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   }
   try {
     const token = req.headers.get('authorization')?.replace(/^Bearer /i, '') ?? '';
@@ -264,13 +266,13 @@ export async function atenderGoogle(req: Request, amb: AmbienteGoogle): Promise<
     if (!data.user) throw new Recusa('Entre na sua conta.', 'sessao', 401);
     const eu = data.user.id;
     if (!amb.GOOGLE_CLIENT_ID || !amb.GOOGLE_CLIENT_SECRET) throw new Recusa('Falta a credencial do Google no Supabase. O passo a passo está em docs/INSTALACAO.md.', 'sem_chave', 503);
-    const corpo = await req.json().catch(() => ({})) as { acao?: string; code?: unknown; state?: unknown; apagar?: unknown };
+    const corpo = await req.json().catch(() => ({})) as { acao?: string; code?: unknown; state?: unknown; apagar?: unknown; web?: unknown };
     const v = await cofre(amb.GOOGLE_CLIENT_SECRET, eu);
     const conexao = () => ler<Conexao | null>(db.from('google_connections').select('*').eq('user_id', eu).maybeSingle());
     const salvar = (m: object) => ler(db.from('google_connections').upsert({ user_id: eu, ...m }).select('user_id'));
 
     if (corpo.acao === 'iniciar') {
-      const [state, verifier] = [sorteio(), sorteio()];
+      const [state, verifier] = [sorteio() + (corpo.web === true ? '.w' : ''), sorteio()];
       await salvar({ state_hash: await sha(state), verifier: await v.fechar(verifier), state_expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
       const q = new URLSearchParams({ client_id: amb.GOOGLE_CLIENT_ID, redirect_uri: redirecionamento(amb), response_type: 'code', scope: ESCOPO, access_type: 'offline', prompt: 'consent', state, code_challenge: await sha(verifier), code_challenge_method: 'S256' });
       return responder({ url: `${amb.GOOGLE_AUTH_BASE ?? 'https://accounts.google.com'}/o/oauth2/v2/auth?${q}` });

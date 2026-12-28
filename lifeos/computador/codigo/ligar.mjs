@@ -10,7 +10,8 @@ const canal = await ocuparCanal(parar);
 if (!canal) { console.log('Já está ligado em outra janela.'); process.exit(0); }
 process.on('SIGINT', parar); process.on('SIGTERM', parar);
 const { abrirMotor } = await import('./motor.mjs');
-const motor = await abrirMotor({ modelo: ARQUIVO, so: process.argv.includes('--processador') ? 'cpu' : 'gpu' });
+const motor = await abrirMotor({ modelo: ARQUIVO, so: process.argv.includes('--processador') ? 'cpu' : 'gpu' }).catch(() => null);
+if (!motor) { console.error('Não consegui usar a placa de vídeo. Reinicie o computador e tente de novo. Se continuar, abra o 2-testar e me envie o resultado.'); process.exit(1); }
 const esperar = (ms) => new Promise((ok) => { const t = setTimeout(ok, ms); acordar = () => { clearTimeout(t); ok(); }; });
 const hora = () => new Date().toLocaleTimeString('pt-BR');
 

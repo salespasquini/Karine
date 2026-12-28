@@ -7,3 +7,7 @@ verify_jwt = false
 # O Google volta para cá sem sessão (GET); os pedidos do app (POST) são conferidos dentro da função.
 [functions.google]
 verify_jwt = false
+
+# Quem chama é o banco, com um bilhete que vale uma vez; o pedido do app é conferido dentro da função.
+[functions.avisar]
+verify_jwt = false

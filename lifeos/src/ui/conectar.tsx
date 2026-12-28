@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform } from 'react-native';
 
-import { arrumarBanco, bancoValido } from '@/domain/banco';
+import { arrumarBanco, bancoDoTexto, bancoValido } from '@/domain/banco';
 import { bancoDoLink, guardarBanco } from '@/lib/banco';
 import { Botao, Campo, Cartao, Tela, Texto } from './componentes';
 import { useTema } from './tema';
@@ -28,9 +28,9 @@ export function Conectar() {
   return (
     <Tela centro>
       <Texto v="titulo">Onde ficam seus dados</Texto>
-      <Texto cor={cores.suave}>O LifeOS guarda tudo no Supabase de vocês, no plano gratuito. Informe os dois dados do projeto. É só na primeira vez neste aparelho.</Texto>
+      <Texto cor={cores.suave}>O LifeOS guarda tudo no Supabase de vocês, no plano gratuito. Se você recebeu um convite, cole a mensagem no primeiro campo. Se não, informe os dois dados do projeto. É só na primeira vez neste aparelho.</Texto>
       <Cartao>
-        <Campo rotulo="Endereço do projeto" value={b.url} onChangeText={(url) => setB({ ...b, url })} autoCapitalize="none" autoCorrect={false} placeholder="https://abcdefgh.supabase.co" />
+        <Campo rotulo="Endereço do projeto" value={b.url} onChangeText={(url) => setB(bancoDoTexto(url) ?? { ...b, url })} autoCapitalize="none" autoCorrect={false} placeholder="https://abcdefgh.supabase.co" />
         <Campo rotulo="Chave pública" value={b.chave} onChangeText={(chave) => setB({ ...b, chave })} autoCapitalize="none" autoCorrect={false} placeholder="sb_publishable_…" />
         {erro ? <Texto cor={cores.erro} alerta>{erro}</Texto> : null}
         <Botao titulo="Conectar" ocupado={ocupado} onPress={() => void conectar()} />

@@ -1,6 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { ler } from '@/dados/paginas';
 import { supabase } from '@/lib/supabase';
@@ -32,13 +32,16 @@ export const sincronizarGoogle = () => depois(chamar<Resultado>({ acao: 'sincron
 
 /** Abre o Google no navegador do próprio iPhone. Devolve null se a pessoa desistir. */
 export async function ligarGoogle(): Promise<Resultado | null> {
-  const { url } = await chamar<{ url: string }>({ acao: 'iniciar' });
+  const { url } = await chamar<{ url: string }>({ acao: 'iniciar', web: Platform.OS === 'web' });
+  // Na web o Google abre no lugar do app e volta para esta mesma tela, com o código no endereço.
+  if (Platform.OS === 'web') { window.location.assign(url); return new Promise(() => undefined); }
   const r = await WebBrowser.openAuthSessionAsync(url, 'lifeos://google');
   if (r.type !== 'success') return null;
   const p = new URLSearchParams(r.url.split('?')[1] ?? '');
   if (p.get('error')) return null;
-  return depois(chamar<Resultado>({ acao: 'concluir', code: p.get('code'), state: p.get('state') }));
+  return concluirGoogle(p.get('code'), p.get('state'));
 }
+export const concluirGoogle = (code: string | null, state: string | null) => depois(chamar<Resultado>({ acao: 'concluir', code, state }));
 export const desligarGoogle = (apagar: boolean) => depois(chamar<Resultado>({ acao: 'desligar', apagar }));
 export async function enviarMeus(valor: boolean, eu: string) {
   await ler(supabase.from('google_connections').update({ send_mine: valor }).eq('user_id', eu).select('user_id'));

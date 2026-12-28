@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { quando } from '@/domain/datas';
-import { desligarGoogle, enviarMeus, ligarGoogle, sincronizarGoogle, useLigacaoGoogle, type Resultado } from '@/services/google';
+import { concluirGoogle, desligarGoogle, enviarMeus, ligarGoogle, sincronizarGoogle, useLigacaoGoogle, type Resultado } from '@/services/google';
 import { useConta } from '@/services/sessao';
 import { useAgora } from '@/services/usar-agora';
 import { Botao, Cartao, Falha, Opcoes, Tela, Texto, Voltar } from '@/ui/componentes';
@@ -24,6 +25,16 @@ export default function Google() {
   const envio = useEnvio();
   const [resultado, setResultado] = useState<string | null>(null);
   const fazer = (f: () => Promise<Resultado | null>) => { setResultado(null); void envio.enviar(async () => { const r = await f(); if (r) setResultado(contar(r)); }); };
+  const router = useRouter();
+  const { code, state } = useLocalSearchParams<{ code?: string; state?: string }>();
+  const usado = useRef<string | null>(null);
+  useEffect(() => {
+    if (!code || !state || usado.current === code) return;
+    usado.current = code;
+    // Tira o código do endereço sem recriar a tela, que perderia o resultado.
+    router.setParams({ code: undefined, state: undefined });
+    fazer(() => concluirGoogle(code, state));
+  });
   const desligar = async () => {
     if (!(await confirmar('Desligar a Google Agenda?', 'O LifeOS perde o acesso. O que já foi enviado continua no Google.', 'Desligar', true))) return;
     const apagar = await confirmar('Tirar do LifeOS o que veio do Google?', 'Seus compromissos continuam na Google Agenda.', 'Tirar', true);

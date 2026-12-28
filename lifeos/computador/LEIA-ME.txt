@@ -27,8 +27,16 @@ arquivos. Só liga junto com o Windows se você responder que sim no 3-conectar.
 QUANTO PESA
 Placa de vídeo: perto de 3 GB dos 4 GB, só enquanto responde. Depois de 10
 minutos sem uso ele devolve essa memória.
-Memória do computador: perto de MEMORIA MB. Como hoje sobram 2,7 GB, feche o que
-não estiver usando na primeira vez.
+Memória do computador: com a placa de vídeo espero de 1 a 1,5 GB, mas isso ainda
+não foi medido em uma RTX. Rodando só no processador, foram 4,3 GB no teste. O
+resultado do teste mostra o número real do seu notebook. Como hoje sobram 2,7 GB,
+feche o que não estiver usando na primeira vez.
+
+O QUE JÁ FOI TESTADO
+Em um Windows limpo, na nuvem: instalar, testar e repetir a instalação.
+O modelo acertou 41 de 42 pedidos do LifeOS.
+Ainda não foi testado em uma RTX 3050 de verdade: isso é o que o teste do passo 2
+vai mostrar.
 Com o notebook suspenso ou desligado, ela não responde. Ele não muda suas
 configurações de energia.
 

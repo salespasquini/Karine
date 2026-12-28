@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { quando } from '@/domain/datas';
 import { desligarComputador, gerarCodigoDoComputador, useComputadores } from '@/services/assistente';
@@ -42,11 +42,11 @@ export default function TelaComputador() {
           {(l) => l.map((x) => {
             const ativo = x.seen_at !== null && Date.now() - Date.parse(x.seen_at) < 60_000;
             return (
-              <Cartao key={x.id}>
+              <View key={x.id} style={{ gap: 4 }}>
                 <Texto style={{ fontWeight: '500' }}>{x.user_id === perfil.id ? 'Seu computador' : 'Computador do seu par'}</Texto>
                 <Texto v="nota">{ativo ? 'Ligado agora' : x.seen_at ? `Visto ${quando(x.seen_at, agora, fuso)}` : 'Esperando o código ser colado no computador'}</Texto>
                 {x.user_id === perfil.id ? <Botao titulo="Desligar este computador" tipo="discreto" onPress={() => void envio.enviar(async () => { await desligarComputador(x.id); setCodigo(null); })} /> : null}
-              </Cartao>
+              </View>
             );
           })}
         </Lista>

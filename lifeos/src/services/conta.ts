@@ -1,6 +1,6 @@
 import * as Linking from 'expo-linking';
 
-import { cancelarTudo, enderecoDePush } from '@/lib/avisos-do-aparelho';
+import { cancelarTudo, desligarPush } from '@/lib/avisos-do-aparelho';
 import { supabase } from '@/lib/supabase';
 
 export type Destaque = 'lavanda' | 'salvia' | 'rosa' | 'grafite';
@@ -47,6 +47,15 @@ export async function criarConta(d: { nome: string; email: string; senha: string
   return data.session !== null;
 }
 
+/** Na Tela de Início do iPhone o link do e-mail abriria no Safari, que não conhece este app. Por isso ele é colado aqui. */
+export const codigoDoLink = (texto: string): string | null => {
+  try { const p = new URL(texto.trim()).searchParams; return p.get('type') === 'recovery' ? p.get('token') : null; } catch { return null; }
+};
+export async function abrirRecuperacao(token: string) {
+  const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' });
+  if (error) throw error;
+}
+
 export async function pedirNovaSenha(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: Linking.createURL('/nova-senha') });
   if (error) throw error;
@@ -69,10 +78,9 @@ export async function trocarSenha(email: string, atual: string, nova: string) {
 
 /** Nada desta pessoa pode continuar aparecendo no aparelho depois que ela sai. */
 async function desligarAvisos() {
-  await cancelarTudo();
   // Sem rede não dá para tirar o endereço agora; quem entrar depois neste aparelho fica com ele.
-  const token = await Promise.race([enderecoDePush(), new Promise<null>((ok) => setTimeout(() => ok(null), 3000))]);
-  if (token) await supabase.from('devices').delete().eq('token', token);
+  await Promise.race([desligarPush().catch(() => undefined), new Promise((ok) => setTimeout(ok, 3000))]);
+  await cancelarTudo();
 }
 export async function sair() {
   await desligarAvisos().catch(() => undefined);

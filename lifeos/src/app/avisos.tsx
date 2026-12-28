@@ -34,12 +34,12 @@ export default function Avisos() {
 function Permissao() {
   const { valor, reler } = usePermissao();
   const envio = useEnvio();
-  if (Platform.OS === 'web' || valor === null || valor === 'sim') return null;
+  if (valor === null || valor === 'sim' || valor === 'indisponivel') return null;
   return (
     <Cartao>
       <Texto v="secao">Os avisos estão desligados</Texto>
-      <Texto>{valor === 'perguntar' ? 'O iPhone vai pedir sua permissão.' : 'Para receber, libere as notificações do LifeOS nos Ajustes do iPhone.'}</Texto>
-      <Botao titulo={valor === 'perguntar' ? 'Ligar avisos' : 'Abrir Ajustes'} ocupado={envio.ocupado} onPress={() => void envio.enviar(async () => { if (valor === 'perguntar') await pedirPermissao(); else await Linking.openSettings(); reler(); })} />
+      <Texto>{valor === 'instalar' ? 'No iPhone, os avisos funcionam no app da Tela de Início. No Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra por lá.' : valor === 'perguntar' ? 'O iPhone vai pedir sua permissão.' : 'Para receber, libere as notificações do LifeOS nos Ajustes do iPhone.'}</Texto>
+      {valor === 'instalar' || (valor === 'nao' && Platform.OS === 'web') ? null : <Botao titulo={valor === 'perguntar' ? 'Ligar avisos' : 'Abrir Ajustes'} ocupado={envio.ocupado} onPress={() => void envio.enviar(async () => { if (valor === 'perguntar') await pedirPermissao(); else await Linking.openSettings(); reler(); })} />}
     </Cartao>
   );
 }
@@ -112,7 +112,7 @@ function Ajustes() {
           <EntradaHora rotulo="Hora de avisar o que não tem horário" valor={preferencias.notify_at.slice(0, 5)} onChange={(v) => void envio.enviar(() => mudarPreferencias({ notify_at: v }))} />
         </View>
       </Cartao>
-      <Texto v="nota">Os lembretes ficam guardados no iPhone, para os próximos 14 dias, e se renovam quando você abre o app. O título do que vence aparece na tela bloqueada.</Texto>
+      <Texto v="nota">{`Os lembretes ficam ${Platform.OS === 'web' ? 'prontos no banco de vocês' : 'guardados no iPhone'}, para os próximos 14 dias, e se renovam quando você abre o app. O título do que vence aparece na tela bloqueada.`}</Texto>
     </>
   );
 }

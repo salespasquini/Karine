@@ -28,7 +28,8 @@ const config: ExpoConfig = {
       image: './assets/images/splash.png', imageWidth: 120, backgroundColor: '#F6F2EB', dark: { backgroundColor: '#1B1918' },
     }],
   ],
-  experiments: { typedRoutes: true },
+  // A versão web publicada mora em uma subpasta; scripts/web.mjs informa qual.
+  experiments: { typedRoutes: true, ...(process.env.LIFEOS_BASE ? { baseUrl: process.env.LIFEOS_BASE } : {}) },
   // `eas init` informa este número. Sem ele o push do par não funciona; os lembretes do aparelho, sim.
   ...(process.env.EAS_PROJECT_ID ? { extra: { eas: { projectId: process.env.EAS_PROJECT_ID } } } : {}),
 };

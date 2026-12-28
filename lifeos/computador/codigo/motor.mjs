@@ -10,10 +10,12 @@ export async function abrirMotor({ modelo, so = 'gpu', resfriar = 10 * 60_000 })
 
   async function carregar() {
     const inicio = Date.now();
-    const abrir = (gpuLayers) => llama.loadModel({ modelPath: modelo, gpuLayers, useMmap: true });
+    // Indo para a placa, o arquivo é lido aos poucos: não chega a ocupar os 2,7 GB na memória do computador.
+    // O tamanho já foi escolhido para caber; a simulação de memória do motor usa um contexto enorme e derruba o programa em placas modestas.
+    const abrir = (gpuLayers) => llama.loadModel({ modelPath: modelo, gpuLayers, useMmap: so === 'cpu', ignoreMemorySafetyChecks: gpuLayers === 'max' });
     // Primeiro inteiro na placa. Se outro programa estiver usando a memória dela, põe o que couber em vez de falhar.
     const model = so === 'cpu' ? await abrir(0) : await abrir('max').catch(() => abrir('auto'));
-    const context = await model.createContext({ contextSize: CONTEXTO, sequences: 1, batchSize: 512 });
+    const context = await model.createContext({ contextSize: CONTEXTO, sequences: 1, batchSize: 512, ignoreMemorySafetyChecks: true });
     // Sem “pensar em voz alta”: para estas tarefas isso só gasta tempo.
     const chatWrapper = resolveChatWrapper(model, { customWrapperSettings: { qwen: { thoughts: 'discourage' } } });
     carga = { model, context, sequencia: context.getSequence(), chatWrapper, segundos: (Date.now() - inicio) / 1000 };

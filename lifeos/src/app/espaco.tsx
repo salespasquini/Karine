@@ -1,3 +1,5 @@
+import { linkDoBanco } from '@/lib/banco';
+import { chaveDoBanco, enderecoDoBanco } from '@/lib/supabase';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Share, View } from 'react-native';
 
@@ -128,6 +130,7 @@ function Convidar() {
   const [email, setEmail] = useState('');
   const [tentou, setTentou] = useState(false);
   const [codigo, setCodigo] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
   const convite = dados?.convite ?? null;
   const gerar = (para: string) => envio.enviar(async () => { setCodigo(await convidar(para)); recarregar(); });
 
@@ -141,11 +144,13 @@ function Convidar() {
           <>
             <Texto v="titulo" style={{ textAlign: 'center', letterSpacing: 2 }}>{codigo}</Texto>
             <Texto v="nota">Guarde ou envie agora: por segurança, o código não aparece de novo. Ele só funciona com esse e-mail.</Texto>
-            {Platform.OS === 'web' ? null : (
-              <Botao titulo="Enviar código" onPress={() => void envio.enviar(async () => {
-                await Share.share({ message: `Seu código para entrar no LifeOS: ${codigo}\nCrie a conta com o e-mail ${convite.email}.` });
-              })} />
-            )}
+            <Botao titulo={copiado ? 'Convite copiado' : 'Enviar convite'} onPress={() => void envio.enviar(async () => {
+              const link = linkDoBanco({ url: enderecoDoBanco(), chave: chaveDoBanco() });
+              const message = `Seu convite para o LifeOS.\nCódigo: ${codigo}\nCrie a conta com o e-mail ${convite.email}.${link ? `\n\n1. Abra no Safari e adicione à Tela de Início: ${link}\n2. Abra o LifeOS pela Tela de Início, cole esta mensagem inteira no primeiro campo e toque em Conectar.` : ''}`;
+              if (Platform.OS !== 'web') await Share.share({ message });
+              else if (navigator.share) await navigator.share({ text: message }).catch((e: Error) => { if (e.name !== 'AbortError') throw e; });
+              else { await navigator.clipboard.writeText(message); setCopiado(true); }
+            })} />
           </>
         ) : null}
         {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}

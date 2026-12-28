@@ -1,5 +1,10 @@
 export type Banco = { url: string; chave: string };
 export const arrumarBanco = (b: Banco): Banco => ({ url: b.url.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, ''), chave: b.chave.trim() });
+/** O convite leva o endereço do banco no próprio link. */
+export function bancoDoTexto(t: string): Banco | null {
+  const m = /#banco=([\w%+/=-]+)/.exec(t)?.[1];
+  try { const b = m ? JSON.parse(atob(decodeURIComponent(m))) as Banco : null; return b && typeof b.url === 'string' && typeof b.chave === 'string' && bancoValido(b) === null ? { url: b.url, chave: b.chave } : null; } catch { return null; }
+}
 /** Motivo da recusa, ou null. A chave secreta nunca pode ir parar em um aparelho. */
 export function bancoValido({ url, chave }: Banco): string | null {
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(url)) return 'O endereço é parecido com https://abcdefgh.supabase.co.';

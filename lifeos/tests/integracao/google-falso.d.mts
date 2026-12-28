@@ -4,4 +4,4 @@ export type GoogleFalso = {
   por(e: ItemFalso): ItemFalso; aceitar(url: string): { code: string; state: string }; limpar(): void; escritas(): { metodo: string; caminho: string; corpo: string }[]; fechar(): Promise<void>;
 };
 export function abrirGoogle(): Promise<GoogleFalso>;
-export function abrirPush(): Promise<{ recebidos: { to: string; title: string; body: string; data: { tabela: string; id: string } }[]; fechar(): Promise<void> }>;
+export function abrirPush(): Promise<{ web: { caminho: string; corpo: Buffer; cabecalhos: Record<string, string> }[]; vencidos: Set<string>; recebidos: { to: string; title: string; body: string; data: { tabela: string; id: string } }[]; fechar(): Promise<void> }>;

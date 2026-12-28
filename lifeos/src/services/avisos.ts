@@ -7,7 +7,7 @@ import { lerFontes } from '@/dados/avisos';
 import { montarAvisos, type Aviso } from '@/domain/avisos';
 import { noFuso } from '@/domain/calendario';
 import { primeiroNome } from '@/domain/pessoa';
-import { agendar, aoTocar, disponivel, enderecoDePush, permissao, type Permissao } from '@/lib/avisos-do-aparelho';
+import { agendar, aoTocar, disponivel, ligarPush, permissao, type Permissao } from '@/lib/avisos-do-aparelho';
 import { supabase } from '@/lib/supabase';
 import { telaDe } from '@/ui/prazos';
 import { useEspaco } from './espaco';
@@ -32,7 +32,7 @@ export function useProximosAvisos() {
   }), [eu.id, hoje, fuso, quem, notify_at, notification_settings]), TABELAS);
 }
 
-/** Mantém o iPhone com os lembretes em dia e o endereço de push registrado. Fica montado enquanto há alguém na conta. */
+/** Mantém os lembretes em dia e o endereço de push registrado. Fica montado enquanto há alguém na conta. */
 export function useAvisosDoAparelho() {
   const { dados } = useProximosAvisos();
   const router = useRouter();
@@ -45,7 +45,7 @@ export function useAvisosDoAparelho() {
   }, [dados, pode]);
   useEffect(() => {
     if (pode !== 'sim') return;
-    void enderecoDePush().then(async (token) => { if (token) await supabase.rpc('register_device', { p_token: token }); }).catch(() => undefined);
+    void ligarPush().catch((e: unknown) => console.warn('avisos', e));
   }, [pode]);
   useEffect(() => aoTocar(({ tabela, id }) => { const t = telaDe(tabela, id); if (t) router.push(t); }), [router]);
 }

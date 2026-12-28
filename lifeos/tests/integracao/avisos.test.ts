@@ -1,3 +1,5 @@
+import { createDecipheriv, createECDH, hkdfSync, randomBytes } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { lerFontes } from '@/dados/avisos';
@@ -68,6 +70,80 @@ describe('o que o par fez', () => {
     expect(await erro(karine.c.rpc('register_device', { p_token: 'http://x' }))).toBeTruthy();
     expect(await erro(karine.c.from('notifications').update({ title: 'x' }).eq('user_id', karine.id))).toMatch(/permission denied/);
     await ok(karine.c.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).select());
+  });
+});
+
+/** Um iPhone de mentira: guarda as próprias chaves e abre o que chega, como o navegador faz (RFC 8291). */
+function navegador(nome: string) {
+  const ec = createECDH('prime256v1'); ec.generateKeys();
+  const auth = randomBytes(16);
+  const caminho = `/web/${nome}`;
+  return {
+    caminho, endereco: `http://host.docker.internal:54431${caminho}`, p256dh: ec.getPublicKey('base64url'), auth: auth.toString('base64url'),
+    abrir(c: Buffer) {
+      const [sal, dele] = [c.subarray(0, 16), c.subarray(21, 86)];
+      const base = Buffer.from(hkdfSync('sha256', ec.computeSecret(dele), auth, Buffer.concat([Buffer.from('WebPush: info\0'), ec.getPublicKey(), dele]), 32));
+      const d = createDecipheriv('aes-128-gcm', Buffer.from(hkdfSync('sha256', base, sal, 'Content-Encoding: aes128gcm\0', 16)), Buffer.from(hkdfSync('sha256', base, sal, 'Content-Encoding: nonce\0', 12)));
+      d.setAuthTag(c.subarray(-16));
+      const t = Buffer.concat([d.update(c.subarray(86, -16)), d.final()]);
+      return JSON.parse(t.subarray(0, t.lastIndexOf(2)).toString()) as { titulo: string; corpo: string; tabela: string; id: string };
+    },
+  };
+}
+const sql = (q: string) => execFileSync('docker', ['exec', '-i', 'lifeos-db', 'sh', '-c', 'PGPASSWORD=$POSTGRES_PASSWORD psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -At'], { encoding: 'utf8', input: q });
+const ligarWeb = async (p: Pessoa, n: ReturnType<typeof navegador>) => ok(p.c.rpc('register_web_device', { p_endpoint: n.endereco, p_p256dh: n.p256dh, p_auth: n.auth }));
+
+describe('avisos na Tela de Início, sem conta da Apple', () => {
+  const chave = async (p: Pessoa) => (await p.c.functions.invoke('avisar', { body: { acao: 'chave' } })).data as { chave?: string } | null;
+  beforeEach(async () => { push.web.length = 0; push.vencidos.clear(); expect((await chave(karine))?.chave).toMatch(/^[\w-]{87}$/); });
+
+  it('o que o par fez chega cifrado, só para o aparelho dele', async () => {
+    const [b, k] = [navegador('bruno'), navegador('karine')];
+    await ligarWeb(bruno, b); await ligarWeb(karine, k);
+    expect((await chave(bruno))?.chave).toBe((await chave(karine))?.chave);
+    const t = await novo(karine, 'tasks', { title: 'Comprar ração', visibility: 'shared' });
+    await ate(() => push.web.length > 0);
+    expect(push.web).toHaveLength(1);
+    const [m] = push.web;
+    expect(m!.caminho).toBe(b.caminho);
+    expect(m!.cabecalhos).toMatchObject({ 'content-encoding': 'aes128gcm', authorization: expect.stringMatching(/^vapid t=.+, k=/) });
+    expect(m!.corpo.toString('latin1')).not.toContain('Comprar');
+    expect(b.abrir(m!.corpo)).toMatchObject({ titulo: 'Karine criou uma tarefa', tabela: 'tasks', id: t.id });
+    expect(() => k.abrir(m!.corpo)).toThrow();
+  });
+
+  it('lembrete sai na hora com o app fechado; o atrasado demais, não', async () => {
+    const k = navegador('karine2'); await ligarWeb(karine, k);
+    const em = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
+    const lembrete = (key: string, send_at: string) => ({ key, send_at, title: key, body: 'às 15:00', record_table: 'events', record_id: karine.id });
+    expect(await ok(karine.c.rpc('set_reminders', { p_items: [lembrete('Dentista', em(5)), lembrete('Futuro', em(60)), lembrete('Passado', em(-5))] }))).toBe(2);
+    expect(await ok(karine.c.rpc('set_reminders', { p_items: [lembrete('Dentista', em(5)), lembrete('Velho', em(6)), lembrete('Futuro', em(60))] }))).toBe(3);
+    expect(await ok(bruno.c.from('reminders').select('id'))).toEqual([]);
+    sql(`update public.reminders set send_at = case key when 'Dentista' then now() - interval '20 seconds' else now() - interval '3 hours' end where user_id = '${karine.id}' and key <> 'Futuro'; select app_private.send_reminders()`);
+    await ate(() => push.web.length > 0); await new Promise((r) => setTimeout(r, 500));
+    expect(push.web.map((x) => k.abrir(x.corpo).titulo)).toEqual(['Dentista']);
+    expect((await ok(karine.c.from('reminders').select('key'))).map((x: { key: string }) => x.key)).toEqual(['Futuro']);
+    expect(sql("select schedule from cron.job where jobname = 'lifeos-lembretes'").trim()).toBe('* * * * *');
+  });
+
+  it('aparelho que não existe mais é esquecido', async () => {
+    const b = navegador('velho'); push.vencidos.add(b.caminho); await ligarWeb(bruno, b);
+    await novo(karine, 'tasks', { title: 'X', visibility: 'shared' });
+    let l: unknown[] = [1];
+    for (let i = 0; i < 40 && l.length; i++) { l = await ok(bruno.c.from('devices').select('id')); await new Promise((r) => setTimeout(r, 100)); }
+    expect(l).toEqual([]);
+  });
+
+  it('ninguém usa o servidor para chamar outros endereços nem lê a chave que assina', async () => {
+    const n = navegador('x');
+    expect(await erro(karine.c.rpc('register_web_device', { p_endpoint: 'https://exemplo.com/a', p_p256dh: n.p256dh, p_auth: n.auth }))).toMatch(/não é aceito/);
+    expect(await erro(karine.c.rpc('push_take', { p_ticket: 'x' }))).toMatch(/permission denied/);
+    expect(await erro(karine.c.rpc('push_setup', { p_url: 'https://exemplo.com', p_key: {} }))).toMatch(/inválido/);
+    const { novoCliente } = await import('./apoio');
+    const fora = novoCliente();
+    expect(await erro(fora.rpc('push_take', { p_ticket: 'x' }))).toMatch(/inválido/);
+    expect(await erro(fora.rpc('push_setup', { p_url: 'https://abc.supabase.co', p_key: {} }))).toMatch(/permission denied/);
+    expect((await fora.functions.invoke('avisar', { body: { acao: 'chave' } })).error).toBeTruthy();
   });
 });
 

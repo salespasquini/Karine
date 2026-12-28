@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 
 import type { Aviso } from '@/domain/avisos';
+import { supabase } from './supabase';
 
 /** O iOS guarda no máximo 64 lembretes por app; a folga evita que ele descarte algum sem avisar. */
 export const LIMITE = 60;
@@ -10,7 +11,8 @@ export const disponivel = true;
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
 
 const permitido = (p: Notifications.NotificationPermissionsStatus) => p.granted || p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
-export type Permissao = 'sim' | 'nao' | 'perguntar';
+/** `instalar` e `indisponivel` só existem na versão web. */
+export type Permissao = 'sim' | 'nao' | 'perguntar' | 'instalar' | 'indisponivel';
 export async function permissao(): Promise<Permissao> {
   const p = await Notifications.getPermissionsAsync();
   return permitido(p) ? 'sim' : p.canAskAgain ? 'perguntar' : 'nao';
@@ -36,11 +38,20 @@ export async function agendar(avisos: readonly Aviso[]) {
 }
 export const cancelarTudo = () => Notifications.cancelAllScheduledNotificationsAsync();
 
-/** Endereço deste aparelho para push. Null no simulador ou enquanto o projeto da Expo não estiver ligado. */
-export async function enderecoDePush(): Promise<string | null> {
+/** Null no simulador ou enquanto o projeto da Expo não estiver ligado. */
+async function enderecoDePush(): Promise<string | null> {
   const projectId = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId ?? Constants.easConfig?.projectId;
   if (!Device.isDevice || !projectId) return null;
   return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+}
+
+export async function ligarPush(): Promise<void> {
+  const token = await enderecoDePush();
+  if (token) { const { error } = await supabase.rpc('register_device', { p_token: token }); if (error) throw error; }
+}
+export async function desligarPush(): Promise<void> {
+  const token = await enderecoDePush();
+  if (token) await supabase.from('devices').delete().eq('token', token);
 }
 
 type Alvo = { tabela: string; id: string };

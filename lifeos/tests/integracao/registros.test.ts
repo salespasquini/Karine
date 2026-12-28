@@ -50,7 +50,7 @@ describe('isolamento por RLS, em todas as tabelas', () => {
     const spec = await (await fetch(`${(admin as any).supabaseUrl}/rest/v1/`, {
       headers: { apikey: (admin as any).supabaseKey, authorization: `Bearer ${(admin as any).supabaseKey}` },
     })).json() as { definitions: Record<string, unknown> };
-    const semVisibilidade = ['profiles', 'user_preferences', 'households', 'household_members', 'invitations', 'audit_logs', 'ai_conversations', 'ai_messages', 'assistant_actions', 'plans', 'devices', 'google_connections', 'google_links', 'notifications', 'invoice_totals', 'home_computers', 'ai_jobs'];
+    const semVisibilidade = ['profiles', 'user_preferences', 'households', 'household_members', 'invitations', 'audit_logs', 'ai_conversations', 'ai_messages', 'assistant_actions', 'plans', 'devices', 'reminders', 'google_connections', 'google_links', 'notifications', 'invoice_totals', 'home_computers', 'ai_jobs'];
     expect(Object.keys(spec.definitions).sort()).toEqual([...Object.keys(EXEMPLOS), ...semVisibilidade].sort());
   });
 

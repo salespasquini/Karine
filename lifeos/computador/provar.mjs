@@ -38,6 +38,6 @@ await rodar('parar.mjs');
 const fim = await ia;
 assert.match(fim.s, /Desligada/); assert.ok(!fim.s.includes('leite'), 'mostrou o texto do pedido');
 valido = false;
-assert.match((await rodar('ligar.mjs')).s, /não reconhece mais/);
+assert.match((await rodar('ligar.mjs', ...process.argv.slice(3))).s, /não reconhece mais/);
 srv.close();
 console.log('Conectar, responder, não duplicar, parar e recusar código antigo: certo.');

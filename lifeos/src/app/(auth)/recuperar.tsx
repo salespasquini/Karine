@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 
 import { erroEmail } from '@/domain/validacao';
-import { pedirNovaSenha } from '@/services/conta';
+import { codigoDoLink, pedirNovaSenha } from '@/services/conta';
 import { Botao, Campo, Cartao, Tela, Texto } from '@/ui/componentes';
 import { useTema } from '@/ui/tema';
 import { useEnvio } from '@/ui/usar-envio';
@@ -14,6 +15,8 @@ export default function Recuperar() {
   const [email, setEmail] = useState('');
   const [tentou, setTentou] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  const [link, setLink] = useState('');
+  const codigo = codigoDoLink(link);
   const invalido = erroEmail(email);
   const confirmar = () => {
     setTentou(true);
@@ -23,7 +26,13 @@ export default function Recuperar() {
     <Tela centro>
       <Texto v="titulo">Recuperar senha</Texto>
       <Cartao>
-        {enviado ? (
+        {enviado && Platform.OS === 'web' ? (
+          <>
+            <Texto alerta>Se houver uma conta com esse e-mail, o link chega em alguns minutos. Não abra: segure o dedo sobre ele, toque em Copiar link e cole aqui.</Texto>
+            <Campo rotulo="Link do e-mail" value={link} onChangeText={setLink} erro={link && !codigo ? 'Este não é o link de recuperação.' : undefined} autoCapitalize="none" autoCorrect={false} />
+            <Botao titulo="Continuar" desligado={!codigo} onPress={() => { if (codigo) router.push({ pathname: '/nova-senha', params: { token: codigo } }); }} />
+          </>
+        ) : enviado ? (
           <Texto alerta>Se houver uma conta com esse e-mail, o link chega em alguns minutos. Abra-o neste mesmo iPhone.</Texto>
         ) : (
           <>

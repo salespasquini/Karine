@@ -86,6 +86,8 @@ async function subir() {
   }
 
   sql(`update app_private.settings set value = 'http://host.docker.internal:${PORTA + 10}/push' where key = 'push_url'`);
+  // Nos testes o “serviço de push da Apple” é local.
+  sql(`update app_private.settings set value = '^http://host\\.docker\\.internal:${PORTA + 10}/' where key = 'push_hosts'`);
 
   rodar('lifeos-rest', 'postgrest/postgrest:v13.0.7', {
     PGRST_DB_URI: `postgres://authenticator:${senha}@lifeos-db:5432/postgres`, PGRST_DB_SCHEMAS: 'public',
