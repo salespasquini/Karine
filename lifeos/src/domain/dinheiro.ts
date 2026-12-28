@@ -39,3 +39,12 @@ export const CATEGORIAS = {
   expense: ['Mercado', 'Moradia', 'Contas da casa', 'Transporte', 'Saúde', 'Restaurante', 'Lazer', 'Pets', 'Estudos', 'Roupas', 'Assinaturas', 'Viagem', 'Outros'],
   income: ['Salário', 'Renda extra', 'Reembolso', 'Outras entradas'],
 } as const;
+
+/** Lê um valor escrito por alguém: “180”, “1.234,56”, “R$ 89,9”. Devolve centavos, ou null se houver dúvida. */
+export function centavosDe(texto: string): number | null {
+  const t = texto.replace(/R\$|\s/g, '');
+  const m = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(t) ?? /^(\d+)\.(\d{1,2})$/.exec(t);
+  if (!m) return null;
+  const inteiro = m[1]!.replace(/\./g, '');
+  return inteiro.length > 11 ? null : Number(inteiro) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+}

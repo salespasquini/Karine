@@ -8,7 +8,7 @@
 | 4 | Financeiro | Concluída |
 | 5 | Hábitos, metas, diário, casa, compras | Concluída (horários dos hábitos avisam na Fase 9) |
 | 6 | Trabalho, estudos, treinos, sono, viagens, pets | Concluída (planejamento de estudos pela IA na Fase 8) |
-| 7 | Assistente | A fazer |
+| 7 | Assistente | Concluída, falta testar com a chave real da OpenAI |
 | 8 | Planejamento e relatórios | A fazer |
 | 9 | Google Agenda, notificações, testes finais | A fazer |
 
@@ -23,6 +23,16 @@
 - **Telas**, com dois navegadores ao mesmo tempo: convite e aceite ao vivo, nota privada invisível, nota compartilhada sincronizada, autoria, histórico, edição simultânea, voltar a privado, foto, exportação, saída e exclusão da conta.
 
 As anotações simples foram adiantadas para que o compartilhamento tivesse um registro real desde já.
+
+## Fase 7: o que foi testado
+
+- **Função de verdade**, rodando no servidor de funções do Supabase, com um **substituto no lugar da OpenAI**: ele devolve um roteiro combinado. Isso prova o caminho até o banco, as permissões e as confirmações. **Não prova** se o modelo entende bem cada frase; isso só se vê com a chave real.
+- **Permissões:** com o id de um registro privado do par na mão, 12 ferramentas diferentes responderam “não encontrado” e nada dele chegou à OpenAI.
+- **Confirmação:** excluir, alterar valor e compartilhar algo privado só acontecem pelo botão; escrever “sim” não confirma; dois toques executam uma vez; pedido não vale se o registro mudou.
+- **Falhas:** chave ausente ou recusada, conta sem saldo, queda no meio (a resposta conta o que já foi gravado), modelo em repetição, mensagem reenviada.
+- **Telas**, com duas contas: aviso antes do primeiro uso, conversa, cartões, memória e permissões.
+
+**Escolhas:** os dados consultados para responder vão à OpenAI (a tela avisa antes); diário e anotações só com autorização. O modelo padrão, `gpt-6.1-terra`, pode ser trocado sem publicar o app.
 
 ## Fase 6: o que foi testado
 

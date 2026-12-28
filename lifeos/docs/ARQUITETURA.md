@@ -17,7 +17,7 @@
 - **Duas contas, garantido no banco.** Um gatilho em `auth.users` aceita a primeira conta, exige convite na segunda e recusa a terceira, seja pelo app, pela API ou pelo painel.
 - **Convite.** Código de 50 bits, vale 7 dias, só para o e-mail convidado e uma vez. O banco guarda apenas o hash. Criar a conta não basta: é preciso aceitar.
 - **Estilo com tokens próprios, sem NativeWind.** Na data da escolha a versão 5 ainda era candidata a lançamento, e o conjunto de componentes é pequeno.
-- **OpenAI só no servidor.** A assistente (Fase 7) será uma Edge Function que usa o token de quem pediu, e não a chave de serviço. Assim a RLS vale para a IA.
+- **OpenAI só no servidor.** A assistente é uma Edge Function que usa o token de quem pediu, e não a chave de serviço. Assim a RLS vale para a IA.
 
 ## O padrão de um registro
 
@@ -60,6 +60,18 @@ Todas as tabelas dos módulos têm as mesmas colunas (`app_private.record_base`)
 - **Divisão** é escolhida em cada despesa e guardada em centavos exatos. Sem escolha, a despesa fica fora do acerto; nada é presumido.
 - **Privacidade:** conta ou cartão do casal não recebe lançamento privado, porque saldo e fatura revelariam o valor. Compra do casal em cartão particular mostra a compra, não o cartão.
 - **Quem sai do espaço** deixa os lançamentos compartilhados com quem fica. Se depois eles forem alterados, o saldo da conta particular de quem saiu também muda.
+
+## Assistente
+
+`servidor/` é o código das Edge Functions; `npm run funcoes` junta cada uma em um arquivo em `supabase/functions/` (gerado, fora do git). Ela reaproveita `src/domain` e `src/dados`: datas, repetição e dinheiro seguem a mesma regra do app.
+
+1. O app manda o texto com o acesso da pessoa. A função confere o acesso no Auth e usa **esse mesmo acesso** no banco. A chave de serviço não é usada, então a RLS limita a assistente como limita a pessoa.
+2. O modelo recebe ferramentas com parâmetros estritos. Nome de tabela, coluna e dono nunca vêm dele; não existe ferramenta de SQL.
+3. `servidor/base.ts` confere os parâmetros de novo, a ferramenta grava, e só então o resultado volta ao modelo. Os cartões da tela saem da resposta do banco, não do texto do modelo.
+4. Ação sensível (`sensivel`) não executa: vira uma linha em `assistant_actions`, que o app confirma por botão. A linha não pode ser trocada depois de mostrada e guarda a versão do registro que a pessoa viu.
+5. Dinheiro entra como texto e vira centavos em `centavosDe`; totais vêm das funções do banco.
+
+Ferramenta nova: um item em `servidor/ferramentas/`, com `campos`, `executar` e, se for sensível, `sensivel`.
 
 ## Tempo real
 

@@ -17,7 +17,29 @@ Crie a sua conta logo depois: a primeira que entrar é a que abre o app. Para tr
 
 **Backup:** o plano gratuito não faz backup automático e pausa projetos parados.
 
-## 2. iPhone
+## 2. Assistente (OpenAI)
+
+A chave fica só no Supabase. Ela nunca entra no app nem neste repositório.
+
+1. Crie uma chave em [platform.openai.com](https://platform.openai.com/api-keys) e, em *Limits*, defina um teto mensal de gasto. A API é cobrada à parte de uma assinatura do ChatGPT.
+2. No painel do Supabase, em *Edge Functions → Secrets*, adicione `OPENAI_API_KEY`.
+3. No terminal, dentro de `lifeos/`:
+
+```
+npx supabase login
+npx supabase link --project-ref SEU-PROJETO
+npm run funcoes:publicar
+```
+
+Repita o último comando sempre que `servidor/` mudar. Segredos opcionais:
+
+| Segredo | Padrão | Para quê |
+|---|---|---|
+| `OPENAI_MODEL` | `gpt-6.1-terra` | Trocar por um modelo mais barato ou mais capaz |
+| `OPENAI_EFFORT` | `low` | Esforço de raciocínio; deixe vazio se o modelo não aceitar |
+| `ASSISTANT_DAILY_LIMIT` | `200` | Mensagens por pessoa em 24 horas |
+
+## 3. iPhone
 
 Exige o [Apple Developer Program](https://developer.apple.com/programs/) (pago, anual) e uma conta [Expo](https://expo.dev). Não precisa de Mac: a compilação é na nuvem.
 

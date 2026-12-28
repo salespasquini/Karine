@@ -72,6 +72,7 @@ export default function Perfil() {
         {mudou ? <Botao titulo="Salvar nomes" onPress={() => void salvarNomes()} ocupado={envio.ocupado} desligado={Boolean(erroDoNome || erroAssistente)} /> : null}
         <Opcoes rotulo="Jeito da assistente" valor={preferencias.assistant_tone} opcoes={tons}
           onChange={(v) => void envio.enviar(() => mudarPreferencias({ assistant_tone: v }))} />
+        <Linha titulo="Memória e permissões" detalhe="O que ela lembra e o que pode ler" onPress={() => router.push('/memoria')} />
       </Cartao>
 
       <Cartao>

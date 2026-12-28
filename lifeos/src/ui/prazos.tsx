@@ -14,6 +14,7 @@ const telas: Record<string, string> = {
   exams: '/estudos/prova/', study_sessions: '/estudos/sessao/', study_topics: '/estudos/conteudo/', pet_care_records: '/pets/cuidado/',
   trips: '/viagens/', trip_items: '/viagens/item/', goals: '/metas/', projects: '/projetos/', project_tasks: '/projetos/tarefa/',
   events: '/compromissos/', tasks: '/tarefas/', transactions: '/financas/', invoices: '/financas/fatura/', habits: '/habitos/',
+  accounts: '/financas/conta/', credit_cards: '/financas/cartao/', notes: '/notas/', diario: '/diario/', shopping_lists: '/compras/', shopping_items: '/compras/item/', subjects: '/estudos/', pets: '/pets/', assistant_memories: '/memoria/',
 };
 /** Endereço da tela de um registro. Null quando a tabela não tem tela própria. */
 export const telaDe = (tabela: string, id: string): Href | null => (telas[tabela] ? (telas[tabela] + id) as Href : null);

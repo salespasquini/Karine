@@ -2,14 +2,16 @@
 // Uso: node scripts/stack.mjs up | down. Os segredos são sorteados a cada subida e ficam em .stack/.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { empacotar } from './funcoes.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pasta = join(raiz, '.stack');
 const rede = 'lifeos-stack';
-const nomes = ['db', 'auth', 'rest', 'realtime', 'storage'].map((n) => `lifeos-${n}`);
+const nomes = ['db', 'auth', 'rest', 'realtime', 'storage', 'funcoes'].map((n) => `lifeos-${n}`);
 export const PORTA = 54421;
 const docker = (args, extra = {}) => execFileSync('docker', args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...extra });
 const quieto = (args) => { try { return docker(args); } catch { return ''; } };
@@ -96,11 +98,23 @@ async function subir() {
     // A imagem exige IPv6; em máquinas sem IPv6 no kernel, escuta em IPv4.
     '[ -e /proc/net/if_inet6 ] || sed -i "s/socket_opts: \\[:inet6\\]/socket_opts: [:inet]/" releases/*/runtime.exs; exec /usr/bin/tini -s -g -- /app/run.sh /app/bin/server']);
 
+  // A OpenAI dos testes é um servidor falso que cada teste abre na porta PORTA + 7. Nenhuma chave real entra aqui.
+  await empacotar();
+  const funcoes = join(pasta, 'funcoes');
+  cpSync(join(raiz, 'supabase/functions'), funcoes, { recursive: true });
+  cpSync(join(raiz, 'scripts/funcoes-local.ts'), join(funcoes, 'main/index.ts'));
+  rodar('lifeos-funcoes', 'supabase/edge-runtime:v1.69.5', {
+    SUPABASE_URL: `http://host.docker.internal:${PORTA + 8}`, SUPABASE_ANON_KEY: chaves.anon,
+    OPENAI_API_KEY: 'chave-de-teste', OPENAI_BASE_URL: `http://host.docker.internal:${PORTA + 7}/v1`,
+  }, ['-p', `127.0.0.1:${PORTA + 6}:9000`, '--add-host', 'host.docker.internal:host-gateway', '-v', `${funcoes}:/home/deno/functions:ro`],
+  ['start', '--main-service', '/home/deno/functions/main']);
+
   const log = openSync(join(pasta, 'gateway.log'), 'w');
   const g = spawn(process.execPath, [join(raiz, 'scripts/gateway.mjs'), String(PORTA)], { detached: true, stdio: ['ignore', log, log] });
   g.unref();
   writeFileSync(join(pasta, 'gateway.pid'), String(g.pid));
   await ate('PostgREST', async () => (await fetch(`${chaves.url}/rest/v1/rpc/signup_mode`, { method: 'POST', headers: { apikey: chaves.anon } })).ok);
+  await ate('Funções', async () => (await fetch(`http://127.0.0.1:${PORTA + 6}/`)).status === 404);
   await ate('Realtime', async () => (await fetch(`http://127.0.0.1:${PORTA + 4}/`)).status < 500);
   writeFileSync(join(pasta, 'env.json'), JSON.stringify(chaves));
   console.log(`Pilha no ar em ${chaves.url}`);

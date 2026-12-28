@@ -8,6 +8,7 @@ const rotas = [
   ['/rest/v1', porta + 3, ''],
   ['/realtime/v1', porta + 4, '/socket'],
   ['/storage/v1', porta + 5, ''],
+  ['/functions/v1', porta + 6, ''],
 ];
 const emails = [];
 const destino = (url) => {
@@ -43,6 +44,8 @@ srv.on('upgrade', (req, sock, head) => {
   up.on('error', () => sock.destroy()); sock.on('error', () => up.destroy());
 });
 srv.listen(porta, '127.0.0.1');
+// As funções rodam em contêiner e chegam aqui pela rede do Docker.
+http.createServer((req, res) => srv.emit('request', req, res)).listen(porta + 8, '0.0.0.0');
 
 net.createServer((s) => {
   let dados = false, buf = '';

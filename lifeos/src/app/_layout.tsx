@@ -80,6 +80,9 @@ function Navegacao() {
         <Stack.Protected guard={Boolean(usuario && conta)}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="espaco" />
+          <Stack.Screen name="conversa/[id]" />
+          <Stack.Screen name="memoria/index" />
+          <Stack.Screen name="memoria/[id]" />
           <Stack.Screen name="notas/index" />
           <Stack.Screen name="notas/[id]" />
           <Stack.Screen name="compromissos/[id]" />

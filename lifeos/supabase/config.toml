@@ -1,0 +1,5 @@
+project_id = "lifeos"
+
+# A própria função confere o acesso com o Auth; assim funciona com as chaves novas e as antigas do Supabase.
+[functions.assistente]
+verify_jwt = false

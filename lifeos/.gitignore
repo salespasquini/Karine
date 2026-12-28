@@ -46,3 +46,7 @@ example
 /.stack/
 /test-output/
 .env
+
+# geradas por scripts/funcoes.mjs
+/supabase/functions/
+/supabase/.temp/
