@@ -17,7 +17,7 @@
 - **Duas contas, garantido no banco.** Um gatilho em `auth.users` aceita a primeira conta, exige convite na segunda e recusa a terceira, seja pelo app, pela API ou pelo painel.
 - **Convite.** Código de 50 bits, vale 7 dias, só para o e-mail convidado e uma vez. O banco guarda apenas o hash. Criar a conta não basta: é preciso aceitar.
 - **Estilo com tokens próprios, sem NativeWind.** Na data da escolha a versão 5 ainda era candidata a lançamento, e o conjunto de componentes é pequeno.
-- **OpenAI só no servidor.** A assistente é uma Edge Function que usa o token de quem pediu, e não a chave de serviço. Assim a RLS vale para a IA.
+- **Assistente no servidor, sem IA paga.** É uma Edge Function com regras próprias e, se autorizado, o computador de casa. Ela usa o token de quem pediu, e não a chave de serviço. Assim a RLS vale para a IA.
 
 ## O padrão de um registro
 
@@ -83,7 +83,8 @@ Ferramenta nova: um item em `servidor/ferramentas/`, com `campos`, `executar` e,
 
 - **Lembretes com hora** (compromissos, contas, faturas, tarefas, hábitos, estudos, provas, pets, viagens): `domain/avisos.ts` calcula, `lib/avisos-do-aparelho.ts` agenda no iPhone. Funcionam sem internet. O iOS aceita 64 por app; ficam agendados os 60 mais próximos, até 14 dias, e tudo é refeito quando o app abre ou algo muda.
 - **O que o par fez:** um gatilho no histórico cria a linha em `notifications` com quem fez, quem criou e quem é responsável; outro envia o push pelo serviço da Expo com `pg_net`, depois do commit. Como o histórico só registra o que é compartilhado, nada privado chega aqui. Se o envio falhar, a gravação não é afetada.
-- O texto do push passa pela Expo e pela Apple.
+- **Na Tela de Início** (`lib/avisos-do-aparelho.web.ts`): o app deixa os próximos 14 dias em `reminders`; um agendamento do banco (`pg_cron`, a cada minuto) os envia na hora. Banco e função `avisar` se falam por um bilhete de uso único; a chave que assina nasce no servidor e nunca sai dele. Só endereços de serviços de push conhecidos são aceitos.
+- Na versão web a Apple recebe o texto cifrado. Na nativa ele passa pela Expo e pela Apple.
 
 ## Google Agenda
 

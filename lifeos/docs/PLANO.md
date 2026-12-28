@@ -8,7 +8,7 @@
 | 4 | Financeiro | Concluída |
 | 5 | Hábitos, metas, diário, casa, compras | Concluída |
 | 6 | Trabalho, estudos, treinos, sono, viagens, pets | Concluída |
-| 7 | Assistente | Concluída, falta testar com a chave real da OpenAI |
+| 7 | Assistente | Concluída, sem IA paga |
 | 8 | Planejamento e relatórios | Concluída |
 | 9 | Google Agenda, notificações, testes finais | Concluída na pilha local; falta o iPhone e as contas reais |
 
@@ -29,8 +29,8 @@ Os 17 itens pedidos. “Local” é o Supabase real rodando em contêiner; “te
 | 9 | Financeiro compartilhado | Sim | Sim | |
 | 10 | Faturas e parcelas | Sim | Sim | |
 | 11 | Agenda e Google Agenda | Sim, Google simulado | Sim | Conta Google real |
-| 12 | Notificações | Regras e envio, push simulado | Lista e ajustes | **Ver tocar em um iPhone** |
-| 13 | Ferramentas da IA | Sim, OpenAI simulada | Sim | **Chave real: qualidade das respostas** |
+| 12 | Notificações | Regras e envio, serviço de push simulado | Lista e ajustes | **Ver tocar em um iPhone** |
+| 13 | Ferramentas da IA | Sim | Sim | **IA na RTX 3050 de verdade** |
 | 14 | Planejamento semanal | Sim | Sim | |
 | 15 | Relatórios | Sim | Sim | |
 | 16 | RLS | Todas as tabelas | | Projeto na nuvem |
@@ -65,19 +65,23 @@ As anotações simples foram adiantadas para que o compartilhamento tivesse um r
 - **Relatório do casal:** o filtro vai na consulta, então nem o dado privado de quem pede aparece.
 - **Telas**, com duas contas: semana, estudos, casa, revisão do casal, relatórios de dia, semana e mês.
 
-**Escolhas:** o encaixe de horários é feito por regra, não pela IA, e funciona sem a OpenAI; a assistente ajusta prioridades, tempos e conteúdos e comenta os números. “Reorganizar” só move blocos que o próprio planejamento criou e prazos vencidos; compromissos marcados à mão e séries ficam como estão. Os blocos nascem privados.
+**Escolhas:** o encaixe de horários é feito por regra, não pela IA, e funciona sem IA; a assistente ajusta prioridades, tempos e conteúdos e comenta os números. “Reorganizar” só move blocos que o próprio planejamento criou e prazos vencidos; compromissos marcados à mão e séries ficam como estão. Os blocos nascem privados.
 
 **Limite:** a data de conclusão é sempre a do servidor. Quem conclui hoje algo feito ontem conta em hoje.
 
 ## Fase 7: o que foi testado
 
-- **Função de verdade**, rodando no servidor de funções do Supabase, com um **substituto no lugar da OpenAI**: ele devolve um roteiro combinado. Isso prova o caminho até o banco, as permissões e as confirmações. **Não prova** se o modelo entende bem cada frase; isso só se vê com a chave real.
-- **Permissões:** com o id de um registro privado do par na mão, 12 ferramentas diferentes responderam “não encontrado” e nada dele chegou à OpenAI.
-- **Confirmação:** excluir, alterar valor e compartilhar algo privado só acontecem pelo botão; escrever “sim” não confirma; dois toques executam uma vez; pedido não vale se o registro mudou.
-- **Falhas:** chave ausente ou recusada, conta sem saldo, queda no meio (a resposta conta o que já foi gravado), modelo em repetição, mensagem reenviada.
-- **Telas**, com duas contas: aviso antes do primeiro uso, conversa, cartões, memória e permissões.
+- **Função de verdade**, no servidor de funções do Supabase: regras leem o pedido, conferem datas e valores e gravam com as permissões da pessoa.
+- **Computador de casa:** fila com código por aparelho, resposta conferida contra as palavras da pessoa, nada inventado é aceito. O Qwen3.5 4B acertou 41 de 42 pedidos em português, rodando em processador. **Falta** medir em uma placa NVIDIA.
+- **Permissões:** registro privado do par responde “não encontrado”, mesmo com o id na mão.
+- **Confirmação:** excluir, alterar valor e compartilhar algo privado só acontecem pelo botão; dois toques executam uma vez; pedido não vale se o registro mudou.
 
-**Escolhas:** os dados consultados para responder vão à OpenAI (a tela avisa antes); diário e anotações só com autorização. O modelo padrão, `gpt-6.1-terra`, pode ser trocado sem publicar o app.
+**Escolhas:** as mensagens só vão ao computador de casa de quem autorizou; diário e anotações, só com autorização à parte.
+
+## Tela de Início: o que foi testado
+
+- Instalação na subpasta do GitHub Pages, abertura sem internet, nenhuma chave no que é publicado.
+- **Avisos:** cifra igual ao exemplo oficial da RFC 8291; entrega de ponta a ponta com um serviço de push simulado; lembretes enviados pelo banco com o app fechado. **Falta** ver chegar em um iPhone.
 
 ## Fase 6: o que foi testado
 
@@ -112,15 +116,14 @@ As anotações simples foram adiantadas para que o compartilhamento tivesse um r
 
 **De propósito fora:** o quadro move por botões, não por arraste. A previsão do tempo depende de escolher um serviço.
 
-**Ainda não testado:** seletores de data e hora nativos; seletor de fotos e folha de compartilhamento nativos do iOS; app em um iPhone físico e em um projeto Supabase na nuvem. Dependem das contas da Apple e do Supabase.
+**Ainda não testado:** seletores de data e hora nativos; seletor de fotos e folha de compartilhamento nativos do iOS; app em um iPhone físico e em um projeto Supabase na nuvem. Dependem dos aparelhos e da conta do Supabase.
 
 ## Dependências externas
 
 | O quê | Para quê | Quando |
 |---|---|---|
 | Projeto Supabase | Usar o app | Agora |
-| Apple Developer Program e conta Expo | Instalar nos iPhones | Agora |
-| Chave da OpenAI | Assistente | Quando quiser conversar |
+| Notebook com Windows e NVIDIA | IA para frases livres | Opcional |
 | Credencial OAuth do Google | Google Agenda | Opcional |
 | Serviço de previsão do tempo | Clima na tela inicial | Não feito; precisa escolher um |
 

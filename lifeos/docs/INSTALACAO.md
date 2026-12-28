@@ -1,14 +1,26 @@
 # Colocar no ar
 
+Custo obrigatório: **R$ 0,00**. Nenhum passo pede cartão. A tabela completa está em [CUSTOS.md](CUSTOS.md).
+
 ## 1. Supabase (uns 10 minutos, pelo navegador)
 
 1. Crie um projeto **novo** em [supabase.com/dashboard](https://supabase.com/dashboard), região São Paulo. Não use o do Alinho: ele tem outra regra de contas.
-2. Em *SQL Editor*, rode **em ordem** o conteúdo de cada arquivo de [`supabase/migrations`](../supabase/migrations).
+2. Crie as tabelas e publique as funções. No terminal, dentro de `lifeos/`:
+
+   ```
+   npm ci
+   npx supabase login
+   npx supabase link --project-ref SEU-PROJETO
+   npx supabase db push
+   npm run funcoes:publicar
+   ```
+
+   Quando `supabase/migrations` ou `servidor/` mudar, repita os dois últimos.
 3. Em *Authentication → Sign In / Providers → Email*:
    - deixe *Allow new users to sign up* **ligado** (o banco barra quem não tem convite);
    - **desligue** *Confirm email* (o código do convite já faz esse papel);
    - senha mínima: 10.
-4. Em *Authentication → URL Configuration → Redirect URLs*, adicione `lifeos://**`.
+4. Em *Authentication → URL Configuration → Redirect URLs*, adicione `https://salespasquini.github.io/Karine/lifeos/**` (e `lifeos://**`, se um dia usar a versão da App Store).
 5. Copie a URL do projeto e a chave **publishable**. Nunca use a chave secreta no app.
 
 Crie a sua conta logo depois: a primeira que entrar é a que abre o app. Para trazer a segunda pessoa, vá em *Perfil → Nosso Espaço*, crie o espaço, gere o convite e envie o código.
@@ -17,29 +29,26 @@ Crie a sua conta logo depois: a primeira que entrar é a que abre o app. Para tr
 
 **Backup:** o plano gratuito não faz backup automático e pausa projetos parados.
 
-## 2. Assistente (OpenAI)
+## 2. iPhone: Tela de Início
 
-A chave fica só no Supabase. Ela nunca entra no app nem neste repositório.
+Não precisa de App Store, de conta da Apple nem de Mac. O app é publicado pelo GitHub Pages em `https://salespasquini.github.io/Karine/lifeos/` assim que esta versão entra no ramo principal.
 
-1. Crie uma chave em [platform.openai.com](https://platform.openai.com/api-keys) e, em *Limits*, defina um teto mensal de gasto. A API é cobrada à parte de uma assinatura do ChatGPT.
-2. No painel do Supabase, em *Edge Functions → Secrets*, adicione `OPENAI_API_KEY`.
-3. No terminal, dentro de `lifeos/`:
+1. No **Safari** do iPhone, abra o endereço, toque em *Compartilhar* e em *Adicionar à Tela de Início*.
+2. Abra o LifeOS **pela Tela de Início** e informe a URL e a chave publishable do Supabase. É só na primeira vez; elas ficam no aparelho e não são publicadas.
+3. Crie a conta. Em *Perfil → Avisos*, toque em *Ligar avisos*. Exige iOS 16.4 ou mais novo.
+4. Para o par: em *Nosso Espaço*, *Enviar convite*. A pessoa adiciona o app do mesmo jeito e cola a mensagem inteira no primeiro campo.
 
-```
-npx supabase login
-npx supabase link --project-ref SEU-PROJETO
-npm run funcoes:publicar
-```
+Depois de mudar o código, `npm run web:gerar` atualiza `docs/lifeos`.
 
-Repita o último comando sempre que `servidor/` mudar. Segredos opcionais:
+**O que muda em relação a um app da App Store:** a pessoa precisa instalar pelo Safari; se ela apagar o ícone, entra de novo. O link de recuperação de senha é colado no app em vez de aberto. O texto dos avisos passa pela Apple cifrado.
 
-| Segredo | Padrão | Para quê |
-|---|---|---|
-| `OPENAI_MODEL` | `gpt-6.1-terra` | Trocar por um modelo mais barato ou mais capaz |
-| `OPENAI_EFFORT` | `low` | Esforço de raciocínio; deixe vazio se o modelo não aceitar |
-| `ASSISTANT_DAILY_LIMIT` | `200` | Mensagens por pessoa em 24 horas |
+## 3. Assistente e computador de casa
 
-## 3. Google Agenda (opcional)
+A assistente funciona sem inteligência artificial externa: regras próprias entendem pedidos diretos ("dentista amanhã às 10h", "gastei 45 no mercado"). Não há chave a configurar.
+
+Opcional: um notebook com Windows e placa NVIDIA pode rodar um modelo aberto para as frases livres. `npm run computador` gera `dist-computador/lifeos-ia.zip`; as instruções estão no `LEIA-ME.txt` dele. No app: *Assistente → Memória → Computador de casa*. `ASSISTANT_DAILY_LIMIT` (padrão 200) limita as mensagens por pessoa em 24 horas.
+
+## 4. Google Agenda (opcional)
 
 1. Em [console.cloud.google.com](https://console.cloud.google.com), crie um projeto e ative a *Google Calendar API*.
 2. Na tela de consentimento OAuth, escolha *Externo* e inclua o escopo `https://www.googleapis.com/auth/calendar.events`.
@@ -49,7 +58,7 @@ Repita o último comando sempre que `servidor/` mudar. Segredos opcionais:
 
 Trocar o `GOOGLE_CLIENT_SECRET` depois obriga cada pessoa a ligar a conta de novo.
 
-## 4. iPhone
+## 5. Versão nativa (não é necessária; tem custo)
 
 Exige o [Apple Developer Program](https://developer.apple.com/programs/) (pago, anual) e uma conta [Expo](https://expo.dev). Não precisa de Mac: a compilação é na nuvem.
 
