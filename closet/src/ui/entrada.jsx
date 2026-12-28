@@ -1,0 +1,19 @@
+import { useState } from 'preact/hooks';
+import { Btn, Campo, Icon, aviso, tentar } from './kit.jsx';
+import { carregar, conectar, conexao, desconectar, entrar, sair } from '../dados.js';
+import sql from '../../supabase/migrations/0001_closet.sql?raw';
+const Capa = ({ children }) => <main class="entrada"><p class="marca">Alinho</p>{children}</main>;
+const Sql = () => <Btn k="linha" ic="copiar" onClick={() => navigator.clipboard.writeText(sql).then(() => aviso('SQL copiado'), () => aviso('Não consegui copiar neste navegador.'))}>Copiar o SQL</Btn>;
+export function Conectar({ pronto }) {
+  const [u, setU] = useState(''), [k, setK] = useState(''), [o, setO] = useState(false), [passo, setP] = useState(false);
+  return <Capa><h1>Seu closet, só seu</h1><p>As fotos e os looks ficam em um banco particular, no seu próprio Supabase. É gratuito e a configuração acontece uma vez.</p>
+    <button type="button" class="link" aria-expanded={passo} onClick={() => setP(!passo)}>{passo ? 'Esconder o passo a passo' : 'Ainda não tenho um projeto'}</button>
+    {passo && <ol class="passos"><li>Crie uma conta em <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">supabase.com</a> e um projeto na região São Paulo.</li><li>Abra <b>SQL Editor</b>, cole o conteúdo abaixo e toque em <b>Run</b>.<Sql /></li><li>Em <b>Authentication → Users → Add user</b>, crie seu acesso com e-mail e senha e deixe <b>Auto Confirm User</b> marcado.</li><li>Em <b>Project Settings → API Keys</b>, copie a chave pública (publishable). A URL do projeto está em <b>Data API</b>.</li></ol>}
+    <form onSubmit={(e) => { e.preventDefault(); setO(true); tentar(async () => { await conectar(u, k); pronto(); }).finally(() => setO(false)); }}><Campo rotulo="URL do projeto"><input type="url" inputmode="url" autocapitalize="off" required placeholder="https://abcd.supabase.co" value={u} onInput={(e) => setU(e.target.value)} /></Campo><Campo rotulo="Chave pública" dica="Começa com sb_publishable_ ou eyJ. Nunca use a chave secreta."><input autocapitalize="off" autocorrect="off" spellcheck={false} required value={k} onInput={(e) => setK(e.target.value)} /></Campo><button type="submit" class="btn larga" disabled={o}><span>{o ? 'Conectando…' : 'Conectar'}</span></button></form></Capa>;
+}
+export function Entrar({ trocar }) {
+  const [e, setE] = useState(''), [s, setS] = useState(''), [o, setO] = useState(false), [erro, setErro] = useState('');
+  return <Capa><h1>Que bom ver você</h1><form onSubmit={async (x) => { x.preventDefault(); setO(true); setErro(''); try { await entrar(e, s); } catch (y) { setErro(y.message); } setO(false); }}><Campo rotulo="E-mail"><input type="email" autocomplete="username" required value={e} onInput={(x) => setE(x.target.value)} /></Campo><Campo rotulo="Senha"><input type="password" autocomplete="current-password" required value={s} onInput={(x) => setS(x.target.value)} /></Campo>{erro && <p class="cuidado" role="alert"><Icon n="alerta" s={16} />{erro}</p>}<button type="submit" class="btn larga" disabled={o}><span>{o ? 'Entrando…' : 'Entrar'}</span></button></form>{!conexao()?.fixa && <button type="button" class="link" onClick={() => { desconectar(); trocar(); }}>Usar outro projeto Supabase</button>}</Capa>;
+}
+export const SemTabelas = () => <Capa><h1>Falta preparar o banco</h1><p>Entrei na sua conta, mas as tabelas do closet ainda não existem. No Supabase, abra o SQL Editor, cole o conteúdo e toque em Run.</p><div class="acoes"><Sql /><Btn onClick={() => carregar()}>Já rodei</Btn></div><button type="button" class="link" onClick={() => tentar(sair)}>Sair</button></Capa>;
+export const SemRede = () => <Capa><h1>Sem conexão</h1><p>Na primeira vez neste aparelho eu preciso da internet para buscar seu closet. Depois disso ele abre mesmo sem sinal.</p><Btn onClick={() => carregar()}>Tentar de novo</Btn></Capa>;
