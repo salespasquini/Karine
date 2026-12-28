@@ -100,14 +100,12 @@ async function subir() {
     // A imagem exige IPv6; em máquinas sem IPv6 no kernel, escuta em IPv4.
     '[ -e /proc/net/if_inet6 ] || sed -i "s/socket_opts: \\[:inet6\\]/socket_opts: [:inet]/" releases/*/runtime.exs; exec /usr/bin/tini -s -g -- /app/run.sh /app/bin/server']);
 
-  // A OpenAI dos testes é um servidor falso que cada teste abre na porta PORTA + 7. Nenhuma chave real entra aqui.
   await empacotar();
   const funcoes = join(pasta, 'funcoes');
   cpSync(join(raiz, 'supabase/functions'), funcoes, { recursive: true });
   cpSync(join(raiz, 'scripts/funcoes-local.ts'), join(funcoes, 'main/index.ts'));
   rodar('lifeos-funcoes', 'supabase/edge-runtime:v1.69.5', {
     SUPABASE_URL: `http://host.docker.internal:${PORTA + 8}`, SUPABASE_ANON_KEY: chaves.anon,
-    OPENAI_API_KEY: 'chave-de-teste', OPENAI_BASE_URL: `http://host.docker.internal:${PORTA + 7}/v1`,
     // O mesmo vale para o Google (PORTA + 9) e para o push da Expo (PORTA + 10, logo abaixo).
     GOOGLE_CLIENT_ID: 'cliente-de-teste', GOOGLE_CLIENT_SECRET: 'segredo-de-teste', ...Object.fromEntries(['AUTH', 'TOKEN', 'API'].map((x) => [`GOOGLE_${x}_BASE`, `http://host.docker.internal:${PORTA + 9}`])),
   }, ['-p', `127.0.0.1:${PORTA + 6}:9000`, '--add-host', 'host.docker.internal:host-gateway', '-v', `${funcoes}:/home/deno/functions:ro`],
