@@ -7,6 +7,8 @@ type Ouvinte = (tabela: string) => void;
 const ouvintes = new Set<Ouvinte>();
 const TUDO = '*';
 const avisar = (tabela: string) => ouvintes.forEach((f) => f(tabela));
+/** Depois de gravar neste aparelho: a tela se atualiza sem esperar o servidor avisar. */
+export const avisarMudanca = avisar;
 
 /**
  * Um canal só para o app inteiro. O servidor aplica a RLS a cada linha antes de enviar.

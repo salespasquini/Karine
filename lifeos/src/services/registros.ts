@@ -1,5 +1,6 @@
 import type { Evento } from '@/domain/historico';
 import { supabase } from '@/lib/supabase';
+import { avisarMudanca } from './tempo-real';
 
 export type Visibilidade = 'private' | 'shared' | 'shared_assigned';
 export type Registro = {
@@ -28,6 +29,7 @@ export async function buscar<T extends Registro>(tabela: string, id: string): Pr
 export async function inserir<T extends Registro>(tabela: string, valores: Partial<T>): Promise<T> {
   const { data, error } = await supabase.from(tabela).insert(valores as never).select().single();
   if (error) throw error;
+  avisarMudanca(tabela);
   return data as T;
 }
 
@@ -37,12 +39,14 @@ export async function alterar<T extends Registro>(tabela: string, lido: T, mudan
     .eq('id', lido.id).eq('updated_at', lido.updated_at).select().maybeSingle();
   if (error) throw error;
   if (!data) throw recusa('Este registro mudou em outro aparelho. Veja a versão atual antes de salvar.');
+  avisarMudanca(tabela);
   return data as T;
 }
 
 export async function excluir(tabela: string, id: string) {
   const { error } = await supabase.from(tabela).delete().eq('id', id);
   if (error) throw error;
+  avisarMudanca(tabela);
 }
 
 export async function listarHistorico(limite: number, registro?: string): Promise<Evento[]> {

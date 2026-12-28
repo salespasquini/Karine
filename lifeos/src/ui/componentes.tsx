@@ -81,8 +81,8 @@ export function Cartao({ children, style }: { children: ReactNode; style?: Style
   );
 }
 
-export function Botao({ titulo, onPress, tipo = 'principal', ocupado, desligado }: {
-  titulo: string; onPress(): void; tipo?: 'principal' | 'discreto' | 'perigo'; ocupado?: boolean; desligado?: boolean;
+export function Botao({ titulo, rotulo, onPress, tipo = 'principal', estreito, ocupado, desligado }: {
+  titulo: string; rotulo?: string; estreito?: boolean; onPress(): void; tipo?: 'principal' | 'discreto' | 'perigo'; ocupado?: boolean; desligado?: boolean;
 }) {
   const { cores } = useTema();
   const parado = ocupado || desligado;
@@ -90,13 +90,13 @@ export function Botao({ titulo, onPress, tipo = 'principal', ocupado, desligado 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={titulo}
+      accessibilityLabel={rotulo ?? titulo}
       accessibilityState={{ disabled: parado, busy: ocupado }}
       disabled={parado}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: tipo === 'principal' ? 52 : 44, borderRadius: raio.pilula, alignItems: 'center', justifyContent: 'center',
-        paddingHorizontal: espaco.xl, backgroundColor: tipo === 'principal' ? cores.acao : 'transparent',
+        paddingHorizontal: estreito ? espaco.m : espaco.xl, backgroundColor: tipo === 'principal' ? cores.acao : 'transparent',
         opacity: desligado ? 0.4 : pressed ? 0.7 : 1,
       })}>
       {ocupado ? <ActivityIndicator color={cor} /> : <Texto v="rotulo" cor={cor}>{titulo}</Texto>}

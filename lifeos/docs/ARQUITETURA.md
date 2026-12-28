@@ -40,6 +40,15 @@ Todas as tabelas dos módulos têm as mesmas colunas (`app_private.record_base`)
 - **Histórico (`audit_logs`):** só do que é compartilhado, com antes e depois. Ao compartilhar algo antes privado, o passado não aparece.
 - **Dinheiro:** `bigint` em centavos.
 
+## Agenda e tarefas
+
+- **Compromisso privado** não existe para o outro: nem título, nem horário, nem “ocupado”.
+- **Nasce privado** por padrão. Só nasce compartilhado quando a tela mostra que a pessoa está no Nosso Espaço.
+- **Repetição** é um texto no padrão iCalendar, com um subconjunto validado pelo banco. As datas são calculadas em `domain/recorrencia.ts`, nunca gravadas uma a uma.
+- **Fuso:** cada compromisso guarda o seu; “toda segunda às 9h” continua às 9h no horário de verão. Dia inteiro é data, com fim exclusivo.
+- **Mudar só um dia** (`detach_event`) tira a data da série e cria um avulso com o autor original.
+- **Concluir tarefa que se repete** (`complete_task`) cria a próxima; um índice único impede duplicar.
+
 ## Tempo real
 
 O Supabase Realtime aplica a mesma RLS. Quando algo deixa de ser compartilhado, o par para de receber a linha; o aviso chega pelo evento `unshared` em `audit_logs`, e a tela deve se atualizar por ele.

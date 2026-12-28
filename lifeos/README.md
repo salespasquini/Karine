@@ -2,7 +2,7 @@
 
 Organização pessoal e da vida a dois, para iPhone. Duas contas, dados privados de cada um e um espaço comum.
 
-**Situação:** Fases 1 e 2 concluídas (contas, banco, Nosso Espaço e anotações compartilháveis). Agenda, tarefas, finanças e assistente ainda não existem; veja [docs/PLANO.md](docs/PLANO.md).
+**Situação:** Fases 1 a 3 concluídas (contas, Nosso Espaço, anotações, agenda, tarefas e tela inicial). Finanças, assistente, lembretes e Google Agenda ainda não existem; veja [docs/PLANO.md](docs/PLANO.md).
 
 - [Colocar no ar e instalar no iPhone](docs/INSTALACAO.md)
 - [Arquitetura e regras de privacidade](docs/ARQUITETURA.md)

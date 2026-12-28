@@ -82,6 +82,10 @@ function Navegacao() {
           <Stack.Screen name="espaco" />
           <Stack.Screen name="notas/index" />
           <Stack.Screen name="notas/[id]" />
+          <Stack.Screen name="compromissos/[id]" />
+          <Stack.Screen name="tarefas/index" />
+          <Stack.Screen name="tarefas/[id]" />
+          <Stack.Screen name="personalizar" />
           <Stack.Screen name="excluir-conta" />
           <Stack.Screen name="trocar-senha" options={{ presentation: 'modal' }} />
         </Stack.Protected>

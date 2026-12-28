@@ -10,6 +10,7 @@ export type Preferencias = {
   assistant_name: string;
   assistant_tone: 'natural' | 'objetiva' | 'acolhedora';
   timezone: string;
+  home_cards: unknown;
 };
 export type ModoCadastro = 'first' | 'invite' | 'closed';
 
@@ -63,7 +64,7 @@ export async function sair() {
 export async function carregarConta(id: string): Promise<{ perfil: Perfil; preferencias: Preferencias }> {
   const [p, f] = await Promise.all([
     supabase.from('profiles').select(COLUNAS_PERFIL).eq('id', id).single(),
-    supabase.from('user_preferences').select('theme, assistant_name, assistant_tone, timezone').eq('user_id', id).single(),
+    supabase.from('user_preferences').select('theme, assistant_name, assistant_tone, timezone, home_cards').eq('user_id', id).single(),
   ]);
   if (p.error) throw p.error;
   if (f.error) throw f.error;
@@ -78,7 +79,7 @@ export async function salvarPerfil(id: string, m: Partial<Omit<Perfil, 'id'>>): 
 
 export async function salvarPreferencias(id: string, m: Partial<Preferencias>): Promise<Preferencias> {
   const { data, error } = await supabase.from('user_preferences').update(m).eq('user_id', id)
-    .select('theme, assistant_name, assistant_tone, timezone').single();
+    .select('theme, assistant_name, assistant_tone, timezone, home_cards').single();
   if (error) throw error;
   return data as Preferencias;
 }

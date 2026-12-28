@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { blocosDoDia, doDia, expandir, horario, type EventoBase } from '@/domain/agenda';
-import { diaDaSemana, gradeDoMes, instante, noFuso, somarMeses, tituloDoDia } from '@/domain/calendario';
+import { diaCurto, diaDaSemana, gradeDoMes, instante, noFuso, somarMeses, tituloDoDia } from '@/domain/calendario';
+import { cartoesDe, mover } from '@/domain/painel';
 import { descreverRegra, escreverRegra, lerRegra, ocorrencias, primeiroDia, type Regra } from '@/domain/recorrencia';
 import { agrupar, proximaData, type TarefaBase } from '@/domain/tarefas';
 
@@ -21,6 +22,8 @@ describe('calendário', () => {
     expect(gradeDoMes('2026-02-10')).toHaveLength(4);
     expect(tituloDoDia('2027-01-01', '2026-12-31')).toBe('Amanhã');
     expect(tituloDoDia('2027-01-08', '2026-12-31')).toBe('Sexta-feira, 8 de janeiro de 2027');
+    expect(diaCurto('2027-01-11', '2026-12-28')).toBe('seg, 11 jan');
+    expect(diaCurto('2028-01-11', '2026-12-28')).toBe('ter, 11 jan 2028');
   });
   it('fusos, inclusive na virada do horário de verão', () => {
     expect(instante('2027-01-10', '00:00', SP).toISOString()).toBe('2027-01-10T03:00:00.000Z');
@@ -76,6 +79,17 @@ describe('ocorrências na agenda', () => {
     const h = (id: string, a: string, b: string) => ev({ id, starts_at: `2027-01-10T${a}:00-03:00`, ends_at: `2027-01-10T${b}:00-03:00` });
     const l = expandir([h('a', '09:00', '11:00'), h('b', '10:00', '12:00'), h('c', '11:00', '12:00'), h('d', '14:00', '15:00')], '2027-01-10', '2027-01-10', SP);
     expect(blocosDoDia(l, '2027-01-10').map((b) => [b.ocorrencia.evento.id, b.coluna, b.colunas])).toEqual([['a', 0, 2], ['b', 1, 2], ['c', 0, 2], ['d', 0, 1]]);
+  });
+});
+
+describe('painel', () => {
+  it('padrão, ordem salva e cartões desconhecidos', () => {
+    expect(cartoesDe('nossa', [])).toHaveLength(5);
+    expect(cartoesDe('nossa', { nossa: ['tarefas', 'x', 'tarefas'] })).toEqual(['tarefas']);
+    expect(cartoesDe('nossa', { nossa: [] })).toEqual([]);
+    expect(cartoesDe('minha', { nossa: [] })[0]).toBe('atalhos');
+    expect(mover(['a', 'b', 'c'], 'c', -1)).toEqual(['a', 'c', 'b']);
+    expect(mover(['a', 'b'], 'a', -1)).toEqual(['a', 'b']);
   });
 });
 

@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | Projeto, design system, contas, banco multiusuário | Concluída |
 | 2 | Convite e aceite nas telas, Nosso Espaço, foto, sair, exportar e excluir conta | Concluída |
-| 3 | Dashboard, agenda, tarefas | A fazer |
+| 3 | Dashboard, agenda, tarefas | Concluída (lembretes ficam na Fase 9) |
 | 4 | Financeiro | A fazer |
 | 5 | Hábitos, metas, diário, casa, compras | A fazer (anotações simples adiantadas para a Fase 2) |
 | 6 | Trabalho, estudos, treinos, sono, viagens, pets | A fazer |
@@ -24,7 +24,15 @@
 
 As anotações simples foram adiantadas para que o compartilhamento tivesse um registro real desde já.
 
-**Ainda não testado:** seletor de fotos e folha de compartilhamento nativos do iOS; app em um iPhone físico e em um projeto Supabase na nuvem. Dependem das contas da Apple e do Supabase.
+## Fase 3: o que foi testado
+
+- **Regras:** fusos e horário de verão, repetição (dia 31, 29/02, quinzenal, com fim), eventos de vários dias, choque de horários, grupos de tarefas.
+- **Banco:** próxima tarefa criada uma única vez mesmo com toques simultâneos, desfazer, separar um dia da série preservando o autor.
+- **Telas:** série do casal, mudança de um dia só, compromisso privado ausente em todas as visões do outro, tarefa atribuída, quadro, calendário, tela inicial personalizada.
+
+**De propósito fora:** lembretes não aparecem na tela porque ainda não disparam (Fase 9). O quadro move por botões, não por arraste. A previsão do tempo depende de escolher um serviço.
+
+**Ainda não testado:** seletores de data e hora nativos; seletor de fotos e folha de compartilhamento nativos do iOS; app em um iPhone físico e em um projeto Supabase na nuvem. Dependem das contas da Apple e do Supabase.
 
 ## Dependências externas
 

@@ -69,3 +69,9 @@ export function tituloDoDia(d: Dia, hoje: Dia): string {
   const s = nomeDoDia(diaDaSemana(d));
   return `${s.charAt(0).toUpperCase()}${s.slice(1)}, ${+d.slice(8, 10)} de ${nomeDoMes(d)}${d.slice(0, 4) === hoje.slice(0, 4) ? '' : ` de ${d.slice(0, 4)}`}`;
 }
+/** Versão para linhas de lista: “Hoje”, “seg, 11 jan”; com o ano só quando está longe. */
+export function diaCurto(d: Dia, hoje: Dia): string {
+  const n = diasEntre(hoje, d);
+  if (Math.abs(n) <= 1) return tituloDoDia(d, hoje);
+  return `${nomeDoDia(diaDaSemana(d)).slice(0, 3)}, ${+d.slice(8, 10)} ${nomeDoMes(d).slice(0, 3)}${Math.abs(n) > 300 ? ` ${d.slice(0, 4)}` : ''}`;
+}

@@ -14,6 +14,8 @@ const verbos: Record<Evento['action'], string> = {
 };
 const campos: Record<string, string> = {
   title: 'o título', name: 'o nome', body: 'o texto', description: 'a descrição',
+  starts_at: 'o horário', ends_at: 'o horário', all_day: 'o horário', timezone: 'o horário', location: 'o local', category: 'a categoria',
+  recurrence_rule: 'a repetição', excluded_dates: 'os dias da série', due_date: 'o prazo', due_time: 'o prazo', priority: 'a prioridade', status: 'o andamento',
   // Definir ou tirar responsável mexe nas duas colunas; para a pessoa é uma mudança só.
   assigned_to: 'o responsável', visibility: 'o responsável',
 };

@@ -117,9 +117,10 @@ describe('autoria', () => {
 
 describe('mudança de visibilidade', () => {
   it('compartilhar não revela o passado privado', async () => {
-    const n = await criar(karine, 'notes', { title: 'rascunho secreto', body: 'aaa' });
+    // Palavras que não cabem num uuid (hexadecimal), senão a busca acerta um id por acaso.
+    const n = await criar(karine, 'notes', { title: 'rascunho secreto', body: 'texto oculto' });
     await ok(karine.c.from('notes').update({ title: 'Lista de presentes', body: 'bbb', visibility: 'shared' }).eq('id', n.id).select());
-    expect(JSON.stringify(await ok(bruno.c.from('audit_logs').select('*').eq('record_id', n.id)))).not.toMatch(/secreto|aaa/);
+    expect(JSON.stringify(await ok(bruno.c.from('audit_logs').select('*').eq('record_id', n.id)))).not.toMatch(/secreto|oculto/);
   });
 
   it('tornar privado e editar junto não vaza o texto novo', async () => {

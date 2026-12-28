@@ -77,7 +77,7 @@ try {
     await foto(k, '3-inicio');
   });
   await passo('as cinco abas abrem', async () => {
-    for (const [aba, texto] of [['Agenda', 'Em construção'], ['Assistente', 'Lia'], ['Organização', 'Financeiro'], ['Perfil', 'karine@exemplo.com']]) {
+    for (const [aba, texto] of [['Agenda', 'Nada marcado neste dia.'], ['Assistente', 'Lia'], ['Organização', 'Financeiro'], ['Perfil', 'karine@exemplo.com']]) {
       await k.getByRole('tab', { name: aba }).click();
       await k.getByText(texto, { exact: true }).filter({ visible: true }).first().waitFor();
       if (aba === 'Organização') await foto(k, '4-organizacao');
@@ -221,6 +221,140 @@ try {
     await botao(k, 'Exportar meus dados').click();
     const dados = JSON.parse(readFileSync(await (await baixa).path(), 'utf8'));
     assert.deepEqual(dados.registros.notes.map((n) => n.title).sort(), ['Lista da viagem', 'Presente do Bruno']);
+  });
+  const aba = (p, nome) => p.getByRole('tab', { name: nome }).click();
+  const item = (p, re) => p.getByRole('button', { name: re }).filter({ visible: true }).first();
+  const radio = (p, nome) => p.getByRole('radio', { name: nome, exact: true }).filter({ visible: true }).last();
+  const caixa = (p, nome) => p.getByRole('checkbox', { name: nome, exact: true }).filter({ visible: true }).first();
+  const hojeSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const maisDias = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
+  await passo('compromisso semanal do casal aparece para os dois', async () => {
+    await aba(k, 'Agenda');
+    await botao(k, 'Novo compromisso').click();
+    await campo(k, 'Título').fill('Jantar');
+    await k.getByLabel('Hora em que começa').fill('20:00');
+    assert.equal(await k.getByLabel('Hora em que termina').inputValue(), '21:00');
+    await botao(k, 'Mais opções').click();
+    await campo(k, 'Local').fill('Casa da Ana');
+    await radio(k, 'Semana').click();
+    await radio(k, 'Nós dois').click();
+    await foto(k, '12-compromisso');
+    await botao(k, 'Salvar').click();
+    await item(k, /^Jantar\. 20:00 às 21:00/).waitFor();
+    await aba(b, 'Início');
+    await b.getByRole('radio', { name: 'Nosso Espaço' }).filter({ visible: true }).click();
+    await item(b, /^Jantar\. (Hoje|\w{3}, \d+ \w{3}), 20:00 às 21:00 · Casa da Ana · Bruno e Karine/).waitFor();
+  });
+  await passo('mudar só um dia não mexe na série', async () => {
+    await aba(b, 'Agenda');
+    await radio(b, 'Lista').click();
+    const semana = b.getByRole('button', { name: /^Jantar\. 20:00/ }).filter({ visible: true });
+    await semana.nth(1).waitFor();
+    const antes = await semana.count();
+    await semana.nth(1).click();
+    await ver(b, /^Toda semana/);
+    await foto(b, '13-serie');
+    await botao(b, 'Editar só este dia').click();
+    await b.getByLabel('Hora em que começa').fill('18:30');
+    await botao(b, 'Salvar').click();
+    await item(b, /^Jantar\. 18:30 às 19:30/).waitFor();
+    assert.equal(await semana.count(), antes - 1);
+    const { data } = await admin.from('events').select('recurrence_rule, excluded_dates, created_by, starts_at').eq('title', 'Jantar').order('starts_at');
+    assert.equal(data.length, 2);
+    assert.deepEqual(data[0].excluded_dates, [maisDias(hojeSP, 7)]);
+    assert.equal(data[0].created_by, data[1].created_by);
+    await item(b, /^Jantar\. 18:30/).click();
+    responder(b, /Some para vocês dois/);
+    await botao(b, 'Excluir compromisso').click();
+    await b.getByRole('button', { name: /^Jantar\. 18:30/ }).waitFor({ state: 'detached' });
+  });
+  await passo('compromisso privado não deixa rastro para o outro', async () => {
+    await radio(k, 'Dia').click();
+    await botao(k, 'Novo compromisso').click();
+    // A área escolhida no Início é “Nosso Espaço”; mesmo assim, o que nasce na Agenda é privado.
+    assert.equal(await radio(k, 'Só eu').getAttribute('aria-checked'), 'true');
+    await campo(k, 'Título').fill('Consulta sigilosa');
+    await k.getByLabel('Hora em que começa').fill('20:30');
+    await botao(k, 'Salvar').click();
+    await item(k, /^Consulta sigilosa/).waitFor();
+    await item(k, /^Consulta sigilosa/).scrollIntoViewIfNeeded();
+    await foto(k, '14-dia');
+    await b.reload();
+    await item(b, /^Jantar/).waitFor();
+    for (const m of ['Dia', 'Semana', 'Mês', 'Lista']) {
+      await radio(b, m).click();
+      await item(b, /^Jantar/).waitFor();
+      assert.equal(await b.getByText('Consulta sigilosa').count(), 0);
+    }
+    await radio(k, 'Mês').click();
+    await foto(k, '15-mes');
+  });
+  await passo('tarefa recorrente atribuída ao Bruno: ele conclui, a próxima nasce, desfazer volta atrás', async () => {
+    await aba(k, 'Organização');
+    await k.getByRole('radio', { name: 'Nosso Espaço' }).filter({ visible: true }).click();
+    await item(k, /^Tarefas$/).click();
+    await botao(k, 'Nova tarefa com detalhes').click();
+    await campo(k, 'Título').fill('Comprar ração');
+    await botao(k, 'Definir prazo').click();
+    await radio(k, 'Alta').click();
+    await botao(k, 'Mais opções').click();
+    await radio(k, 'Mês').click();
+    await radio(k, 'Bruno').click();
+    await botao(k, 'Salvar').click();
+    await item(k, /^Comprar ração\. Hoje · prioridade alta · repete · com Bruno/).click();
+    await campo(k, 'Nova etapa').fill('Ver o preço');
+    await campo(k, 'Nova etapa').press('Enter');
+    await caixa(k, 'Concluir Ver o preço').waitFor();
+    await botao(k, 'Voltar').click();
+    await aba(b, 'Início');
+    await b.getByRole('radio', { name: 'Minha área' }).filter({ visible: true }).click();
+    await item(b, /^Comprar ração\. .*0 de 1 etapas/).waitFor();
+    await foto(b, '16-inicio');
+    await caixa(b, 'Concluir Comprar ração').click();
+    await k.getByRole('button', { name: /^Ver concluídas \(1\)/ }).click();
+    await item(k, /^Comprar ração\. .*feita por Bruno/).waitFor();
+    const { data } = await admin.from('tasks').select('due_date, created_by, completed_by').is('parent_id', null).order('due_date');
+    assert.equal(data.length, 2);
+    assert.equal(data[1].created_by, data[0].created_by);
+    await foto(k, '17-tarefas');
+    await k.getByRole('checkbox', { name: 'Concluir Comprar ração' }).last().click();
+    await k.waitForFunction(() => document.querySelectorAll('[role=checkbox][aria-label="Concluir Comprar ração"]').length > 0);
+    for (let i = 0; i < 20 && (await admin.from('tasks').select('id').is('parent_id', null)).data.length !== 1; i++) await k.waitForTimeout(100);
+    assert.equal((await admin.from('tasks').select('id').is('parent_id', null)).data.length, 1);
+  });
+  await passo('tarefa rápida, quadro e calendário', async () => {
+    await k.getByRole('textbox', { name: 'Nova tarefa' }).fill('Trocar lâmpada');
+    await k.getByRole('textbox', { name: 'Nova tarefa' }).press('Enter');
+    await item(k, /^Trocar lâmpada/).waitFor();
+    await radio(k, 'Quadro').click();
+    await botao(k, 'Mover Trocar lâmpada para Fazendo').click();
+    await ver(k, 'Fazendo (1)');
+    await foto(k, '18-quadro');
+    await botao(k, 'Mover Trocar lâmpada para Feito').click();
+    await ver(k, 'Feito (1)');
+    await radio(k, 'Calendário').click();
+    await item(k, /^Comprar ração/).waitFor();
+    await botao(k, 'Voltar').click();
+  });
+  await passo('tela inicial personalizada fica salva', async () => {
+    await aba(k, 'Início');
+    await ver(k, /1 pendente/);
+    await foto(k, '19-casal');
+    await botao(k, 'Personalizar tela inicial').click();
+    await botao(k, 'Ocultar Compromissos do casal').click();
+    await botao(k, 'Mostrar Compromissos do casal').waitFor();
+    await botao(k, 'Descer Tarefas compartilhadas').click();
+    await k.waitForFunction(() => document.querySelector('[aria-label="Subir Pendências de cada um"]')?.getAttribute('aria-disabled') === 'true');
+    await foto(k, '20-personalizar');
+    await k.reload();
+    await botao(k, 'Mostrar Compromissos do casal').waitFor().catch(async () => { await k.getByRole('radio', { name: 'Nosso Espaço' }).click(); });
+    const { data } = await admin.from('user_preferences').select('home_cards').eq('assistant_name', 'Aurora').single();
+    assert.deepEqual(data.home_cards.nossa, ['pessoas', 'tarefas', 'anotacoes', 'atividade']);
+    await k.goto(base);
+    await k.getByRole('radio', { name: 'Nosso Espaço' }).filter({ visible: true }).click();
+    await ver(k, 'Pendências de cada um');
+    assert.equal(await k.getByText('Compromissos do casal').count(), 0);
   });
   await passo('sair e recuperar a senha pelo link do e-mail', async () => {
     await k.getByRole('tab', { name: 'Perfil' }).click();

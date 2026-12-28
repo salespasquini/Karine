@@ -8,3 +8,7 @@ export function confirmar(titulo: string, texto: string, acao: string, perigo = 
     ]);
   });
 }
+
+export function avisarErro(texto: string) {
+  Alert.alert('Não deu certo', texto);
+}
