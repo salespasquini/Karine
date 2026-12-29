@@ -11,6 +11,7 @@ export async function servir(porta = 54399, { email = 'teste@exemplo.com', senha
     try {
       if (P === '/auth/v1/settings') return manda(200, {}); if (P === '/auth/v1/token') { const j = JSON.parse(corpo); return j.refresh_token || (j.email === email && j.password === senha) ? manda(200, sessao()) : manda(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); }
       if (P === '/auth/v1/user') return manda(200, usuario); if (P === '/auth/v1/logout') return manda(204);
+      if (P.startsWith('/functions/')) return manda(503, { erro: 'A IA avançada ainda não foi configurada.' });
       if (P.startsWith('/storage/v1/object')) {
         const c = decodeURIComponent(P.slice('/storage/v1/object'.length + 1)).replace(/^closet\/?/, '');
         if (q.method === 'GET') { const f = arq.get(c), v = await como(db, dono, (t) => t.query('select 1 from storage.objects where name=$1', [c])); if (!f || !v.rows.length) return manda(404, { message: 'not found' }); r.writeHead(200, { ...cors, 'content-type': f.t }); return r.end(f.b); }

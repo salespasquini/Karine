@@ -11,6 +11,6 @@ export function limparIlhas(m, w, h, min = 0.06) {
 }
 export function caixa(px, w, h, lim = 24) { let a = w, b = h, c = -1, d = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > lim) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return c < 0 ? null : { x: a, y: b, w: c - a + 1, h: d - b + 1 }; }
 // Exposição: só clareia fotos escuras, com o mesmo ganho nos três canais. A proporção entre as cores não muda.
-export function ganhoDeLuz(px) { const h = new Uint32Array(256); let n = 0; for (let i = 0; i < px.length; i += 16) { h[Math.max(px[i], px[i + 1], px[i + 2])]++; n++; } let s = 0, v = 255; for (; v > 0; v--) { s += h[v]; if (s > n * 0.03) break; } return Math.max(1, Math.min(1.22, 232 / v)); }
+export function ganhoDeLuz(px, max = 1.22) { const h = new Uint32Array(256); let n = 0; for (let i = 0; i < px.length; i += 16) { h[Math.max(px[i], px[i + 1], px[i + 2])]++; n++; } let s = 0, v = 255; for (; v > 0; v--) { s += h[v]; if (s > n * 0.03) break; } return Math.max(1, Math.min(max, 232 / v)); }
 // Parte da máscara que ficou no meio do caminho entre peça e fundo. Recorte firme fica abaixo de 0,05.
 export function incerteza(m) { let meio = 0, t = 0; for (const v of m) { const x = (v - 0.12) / 0.76; if (x > 0.1) { t++; if (x < 0.9) meio++; } } return t < m.length * 0.004 ? 1 : meio / t; }
