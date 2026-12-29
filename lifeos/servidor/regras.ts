@@ -141,7 +141,11 @@ function uma(texto: string, q: Quem): Pedido | null {
   if (new RegExp(`^(?:o |a )?${PAR(q.par)} (?:pagou|gastou|comprou)\\b`).test(p)) { const x = semResto({ passado: true, dinheiro: true }, new RegExp(`^(?:o |a )?${PAR(q.par)} (?:pagou|gastou|comprou)`)); return x.d.valor ? feito('despesa', x.titulo) : null; }
   if (d.valor && DIVIDA.test(p)) return feito('despesa', arrumar(d.resto.replace(/\b(?:preciso|precisamos|tenho que|temos que|pagar|vence|vencimento|vencendo|a conta d[aeo]|conta d[aeo])\b/gi, ' ')));
   if (FEITO.test(p)) return feito('concluir', arrumar(semResto({ passado: true }, FEITO).d.resto.replace(/\bcomo (?:feit[ao]|conclu[ií]d[ao]|pag[ao]|comprad[ao])\b/i, ' ')));
-  if (/^(?:quero |queria )?\w+r\b/.test(p) && d.repetir && !d.valor) return feito('habito', semResto({}, /^(?:quero |queria )/).titulo);
+  const porSemana = /\b(?:\d|uma|duas|tres|quatro|cinco|seis) (?:vez|vezes|dias?) (?:por|na) semana\b/.test(p);
+  if (/^(?:quero |queria )?(?:comecar a |voltar a )?\w+r\b/.test(p) && (d.repetir || porSemana) && !d.valor) {
+    const x = semResto({}, /^(?:quero |queria )?(?:comecar a |voltar a )?/);
+    return feito('habito', arrumar(x.titulo.replace(/\b(?:\d|uma|duas|tr[eê]s|quatro|cinco|seis) (?:vez|vezes|dias?) (?:por|na) semana\b/i, ' ')));
+  }
   if (DEVE(q.par).test(p)) {
     const x = semResto({}, new RegExp(`^(?:eu |nos |a gente )?(?:preciso|precisamos|precisa|tenho que|tenho de|temos que|tem que)|^${PAR(q.par)} (?:precisa|tem que|tem de|deve|vai)`));
     if (/^(?:preciso|precisamos) (?:de )?comprar\b/.test(p) && !d.dia && !d.hora) return feito('compras', arrumar(x.titulo.replace(/^comprar/i, '')));

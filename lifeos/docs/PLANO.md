@@ -30,7 +30,7 @@ Os 17 itens pedidos. “Local” é o Supabase real rodando em contêiner; “te
 | 10 | Faturas e parcelas | Sim | Sim | |
 | 11 | Agenda e Google Agenda | Sim, Google simulado | Sim | Conta Google real |
 | 12 | Notificações | Regras e envio, serviço de push simulado | Lista e ajustes | **Ver tocar em um iPhone** |
-| 13 | Ferramentas da IA | Sim | Sim | **IA na RTX 3050 de verdade** |
+| 13 | Ferramentas da IA | Sim | Sim | Testada na RTX 3050 |
 | 14 | Planejamento semanal | Sim | Sim | |
 | 15 | Relatórios | Sim | Sim | |
 | 16 | RLS | Todas as tabelas | | Projeto na nuvem |
@@ -72,7 +72,7 @@ As anotações simples foram adiantadas para que o compartilhamento tivesse um r
 ## Fase 7: o que foi testado
 
 - **Função de verdade**, no servidor de funções do Supabase: regras leem o pedido, conferem datas e valores e gravam com as permissões da pessoa.
-- **Computador de casa:** fila com código por aparelho, resposta conferida contra as palavras da pessoa, nada inventado é aceito. O Qwen3.5 4B acertou 41 de 42 pedidos em português, rodando em processador. **Falta** medir em uma placa NVIDIA.
+- **Computador de casa:** fila com código por aparelho, resposta conferida contra as palavras da pessoa, nada inventado é aceito. Em uma RTX 3050 de 4 GB, o Qwen3.5 4B acertou 39 de 42 pedidos em português, em 1,4 s cada (o primeiro, 17 s), com 3,4 GB da placa e 1,4 GB de memória.
 - **Permissões:** registro privado do par responde “não encontrado”, mesmo com o id na mão.
 - **Confirmação:** excluir, alterar valor e compartilhar algo privado só acontecem pelo botão; dois toques executam uma vez; pedido não vale se o registro mudou.
 

@@ -32,6 +32,8 @@ describe('entender o pedido', () => {
     ['desmarca o dentista', 'excluir: Dentista'],
     ['apaga a tarefa comprar ração', 'excluir: Comprar ração'],
     ['quero ler todo dia às 21h', 'habito: Ler'],
+    ['quero voltar a caminhar três vezes por semana', 'habito: Caminhar'],
+    ['quero começar a ler toda noite', 'habito: Ler'],
     ['cria um hábito de beber água', 'habito: Beber água'],
     ['meta: juntar 10 mil até dezembro', 'meta: Juntar 10 mil'],
     ['anota: a senha do portão muda todo mês', 'nota: A senha do portão muda todo mês'],

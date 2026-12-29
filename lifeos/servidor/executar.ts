@@ -11,8 +11,8 @@ export type Chamar = (nome: string, args: Args) => Promise<{ dados?: unknown; er
 export type Opcao = { tabela: string; id: string; titulo: string; detalhe?: string };
 /** Uma pergunta em aberto. A próxima mensagem completa o pedido; nada foi gravado até lá. */
 export type Espera = { pedido: Pedido; extras: Extras; falta: Falta; opcoes?: Opcao[]; depois: Pedido[] };
-type Falta = 'titulo' | 'dia' | 'valor' | 'forma' | 'pagou' | 'divisao' | 'qual' | 'novo' | 'serie' | 'cartao' | 'lista';
-type Extras = Partial<Detalhes> & { titulo?: string; alvo?: Opcao; serie?: 'um' | 'todas'; cartao?: string; lista?: string; vencimento?: boolean };
+type Falta = 'titulo' | 'dia' | 'valor' | 'forma' | 'pagou' | 'divisao' | 'qual' | 'novo' | 'serie' | 'cartao' | 'lista' | 'dias';
+type Extras = Partial<Detalhes> & { titulo?: string; dias?: number[]; alvo?: Opcao; serie?: 'um' | 'todas'; cartao?: string; lista?: string; vencimento?: boolean };
 type Fim = { texto: string; marcas: Marca[]; espera?: Omit<Espera, 'depois' | 'pedido' | 'extras'> & { extras?: Extras } };
 export type Apoio = { chamar: Chamar; ultimo: Opcao | null; resumir: ((textos: string) => Promise<string | null>) | null; comentar?: (numeros: string) => Promise<string | null> };
 
@@ -207,11 +207,15 @@ const FAZER: Record<Acao, Faz> = {
     }
     return usar(ap, 'create_shopping_item', { itens, tipo, lista_id: lista, para: d.para === 'so_eu' ? 'so_eu' : 'nos_dois' }, `${plural(itens.length, 'item', 'itens')} na lista.`);
   },
-  async habito(c, p, d, _x, ap) {
+  async habito(c, p, d, x, ap) {
+    const semSobra = (s: string) => arrumar(s.replace(/\b\d{1,4} (?:copos?|litros?|vezes|minutos|min|p[aá]ginas?|km|passos)\b(?: de)?/i, ' ').replace(/^(?:quero |queria |come[cç]ar a |voltar a )+/i, '').replace(VEZES_NA_SEMANA, ' '));
     const m = /\b(\d{1,4}) (copos?|litros?|vezes|minutos|min|paginas?|km|passos)\b/.exec(plano(p.trecho));
-    const t = arrumar(p.titulo.replace(/\b\d{1,4} (?:copos?|litros?|vezes|minutos|min|p[aá]ginas?|km|passos)\b(?: de)?/i, ' ').replace(/^(?:quero |come[cç]ar a )+/i, ''));
+    // A IA às vezes deixa o nome vazio; ele está na própria frase.
+    const t = semSobra(p.titulo) || semSobra(detalhar(p.trecho, quem(c)).resto);
     if (!t) return pergunta('titulo', 'Qual hábito você quer criar?');
-    const dias = d.repetir?.frequencia === 'semana' && d.repetir.dias.length ? d.repetir.dias : TODOS;
+    const vezes = quantasNaSemana(p.trecho);
+    if (vezes && vezes < 7 && !x.dias) return pergunta('dias', `Em quais ${vezes === 1 ? 'dia' : `${vezes} dias`} da semana? Por exemplo: segunda, quarta e sexta.`);
+    const dias = x.dias ?? (d.repetir?.frequencia === 'semana' && d.repetir.dias.length ? d.repetir.dias : TODOS);
     return usar(ap, 'create_habit', { nome: t, dias, quantidade: m ? Number(m[1]) : 1, unidade: m && m[2] !== 'vezes' ? m[2] : null, lembretes: d.hora ? [d.hora] : [], para: d.para }, 'Hábito criado.');
   },
   async meta(c, p, d, _x, ap) {
@@ -408,6 +412,15 @@ export async function cumprir(c: Contexto, ap: Apoio, pedidos: Pedido[], extras:
 }
 
 /** Tenta ler a mensagem como resposta à pergunta em aberto. null: não era resposta. */
+const NUMEROS = ['uma', 'duas', 'tres', 'quatro', 'cinco', 'seis', 'sete'];
+const VEZES_NA_SEMANA = /\b(?:\d|uma|duas|tr[eê]s|quatro|cinco|seis|sete) (?:vez|vezes|dias?) (?:por|na|a cada) semana\b/i;
+function quantasNaSemana(t: string): number | null {
+  const m = /\b(\d|uma|duas|tres|quatro|cinco|seis|sete) (?:vez|vezes|dias?) (?:por|na|a cada) semana\b/.exec(plano(t))?.[1];
+  return m ? Number(m) || NUMEROS.indexOf(m) + 1 : null;
+}
+/** Dias da semana ditos na resposta; domingo é 0. */
+const diasDitos = (t: string): number[] => ['domingos?', 'segundas?', 'tercas?', 'quartas?', 'quintas?', 'sextas?', 'sabados?'].flatMap((r, i) => (new RegExp(`\\b${r}\\b`).test(t) ? [i] : []));
+
 export function completar(c: Contexto, e: Espera, texto: string): Extras | 'desistiu' | null {
   const t = plano(texto).trim().replace(/[.!]+$/, '');
   if (/^(?:deixa(?: pra la| para la)?|esquece|cancela|nada|nao precisa|desisti|nao quero|para)$/.test(t)) return 'desistiu';
@@ -427,6 +440,7 @@ export function completar(c: Contexto, e: Espera, texto: string): Extras | 'desi
     case 'pagou': { const p = /conjunta|do casal/.test(t) ? 'conta_conjunta' : /^(?:fui )?(?:eu|voce)\b|\bpaguei\b|\brecebi\b/.test(t) ? 'eu' : c.par && (t.includes(plano(c.par.nome)) || /\b(?:marido|esposa|mulher|ele|ela|par)\b/.test(t)) ? 'meu_par' : null; return p ? { ...x, pagou: p, ...(d.divisao ? { divisao: d.divisao } : {}) } : null; }
     case 'divisao': return /\bsem\b|\bnao\b/.test(t) ? { ...x, divisao: 'sem_divisao' } : d.divisao || /\bmetade\b|\bmeio\b|\bigual\b|\bdois\b/.test(t) ? { ...x, divisao: d.divisao ?? 'metade' } : null;
     case 'serie': return /\btod[ao]s?\b|\bserie\b|\btudo\b/.test(t) ? { ...x, serie: 'todas' } : /\bso\b|\bess[ea]\b|\best[ea]\b|\buma?\b|\bdia\b/.test(t) || d.dia ? { ...x, serie: 'um' } : null;
+    case 'dias': { const l = diasDitos(t); return l.length === quantasNaSemana(e.pedido.trecho) ? { ...x, dias: l } : null; }
     case 'titulo': return lerPedido(texto, quem(c)) && t.split(/\s+/).length > 3 ? null : { ...x, titulo: arrumar(texto).slice(0, 200) };
     default: return null;
   }
