@@ -140,7 +140,7 @@ describe('conversar sem nenhum computador ligado', () => {
   it('hábito de algumas vezes na semana pergunta os dias; nome vazio da IA sai da frase', async () => {
     const r = await dizer(karine, 'quero voltar a caminhar três vezes por semana');
     expect(JSON.stringify(r)).toMatch(/Em quais 3 dias/);
-    await dizer(karine, 'segunda, quarta e sexta');
+    await dizer(karine, 'segunda, quarta e sexta', r.conversa);
     await dizer(karine, 'quero começar a ler 20 minutos toda noite');
     const l = await ok(karine.c.from('habits').select('name, weekdays').order('created_at')) as { name: string; weekdays: number[] }[];
     expect(l.map((h) => [h.name, h.weekdays.length])).toEqual([['Caminhar', 3], ['Ler', 7]]);
