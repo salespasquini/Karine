@@ -3,7 +3,7 @@
 //   node scripts/web.mjs --em PASTA → outra pasta, para testes
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 
@@ -31,6 +31,12 @@ if (!pagina.includes('viewport-fit=cover') || !pagina.includes('sw.js')) throw n
 for (const t of ['.', 'google', 'nova-senha']) { mkdirSync(join(obra, t), { recursive: true }); writeFileSync(join(obra, t, 'index.html'), pagina); }
 
 const andar = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? andar(p) : [p]; });
+// O .gitignore descarta pastas node_modules, e o Expo põe fontes e ícones em uma. Com outro nome elas chegam ao site.
+renameSync(join(obra, 'assets/node_modules'), join(obra, 'assets/pacotes'));
+for (const f of andar(obra).filter((x) => /\.(js|json|html)$/.test(x))) {
+  const t = readFileSync(f, 'utf8');
+  if (t.includes('assets/node_modules')) writeFileSync(f, t.replaceAll('assets/node_modules', 'assets/pacotes'));
+}
 const modelo = readFileSync(join(import.meta.dirname, 'web-sw.js'), 'utf8');
 const h = createHash('sha256').update(modelo);
 const arquivos = andar(obra).sort();
