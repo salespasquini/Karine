@@ -1,17 +1,17 @@
 // Fica perguntando ao banco do LifeOS se há um pedido, responde e volta a esperar. Só faz conexões de saída: não abre porta nenhuma.
-import { lerConfig, ocuparCanal, ARQUIVO } from './comum.mjs';
+import { lerConfig, ocuparCanal, ARQUIVO, sair } from './comum.mjs';
 
 const { banco, placa } = lerConfig();
-if (!banco) { console.error('Ainda não está conectado. Abra o 3-conectar.'); process.exit(1); }
+if (!banco) { console.error('Ainda não está conectado. Abra o 3-conectar.'); await sair(1); }
 if (placa) process.env.GGML_VK_VISIBLE_DEVICES = placa;
 let ligado = true; let acordar = () => undefined;
 const parar = () => { ligado = false; acordar(); };
 const canal = await ocuparCanal(parar);
-if (!canal) { console.log('Já está ligado em outra janela.'); process.exit(0); }
+if (!canal) { console.log('Já está ligado em outra janela.'); await sair(0); }
 process.on('SIGINT', parar); process.on('SIGTERM', parar);
 const { abrirMotor } = await import('./motor.mjs');
 const motor = await abrirMotor({ modelo: ARQUIVO, so: process.argv.includes('--processador') ? 'cpu' : 'gpu' }).catch(() => null);
-if (!motor) { console.error('Não consegui usar a placa de vídeo. Reinicie o computador e tente de novo. Se continuar, abra o 2-testar e me envie o resultado.'); process.exit(1); }
+if (!motor) { console.error('Não consegui usar a placa de vídeo. Reinicie o computador e tente de novo. Se continuar, abra o 2-testar e me envie o resultado.'); await sair(1); }
 const esperar = (ms) => new Promise((ok) => { const t = setTimeout(ok, ms); acordar = () => { clearTimeout(t); ok(); }; });
 const hora = () => new Date().toLocaleTimeString('pt-BR');
 
@@ -48,4 +48,4 @@ while (ligado) {
 await motor.fechar();
 canal.close();
 console.log('Desligada.');
-process.exit();
+await sair(process.exitCode ?? 0);

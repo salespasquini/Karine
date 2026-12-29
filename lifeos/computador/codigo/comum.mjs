@@ -32,3 +32,5 @@ export const pedirParada = () => new Promise((ok) => {
   c.once('error', () => ok(false));
   c.once('close', () => ok(true));
 });
+/** No Windows a escrita pode ser assíncrona: só encerra depois que as mensagens saíram. */
+export const sair = (n) => new Promise(() => { process.stdout.write('', () => process.stderr.write('', () => process.exit(n))); });

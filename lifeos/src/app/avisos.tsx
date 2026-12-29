@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { ligado, TIPOS_DE_AVISO, type TipoDeAviso } from '@/domain/avisos';
@@ -97,19 +97,21 @@ function Ajustes() {
   const { cores } = useTema();
   const envio = useEnvio();
   const atuais = (preferencias.notification_settings ?? {}) as Record<string, boolean>;
+  // Dois toques seguidos partem da escolha mais recente, não da última que já voltou do banco.
+  const escolhas = useRef(atuais);
   return (
     <>
       {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}
       <Cartao>
         {(Object.entries(TIPOS_DE_AVISO) as [TipoDeAviso, string][]).map(([t, nome]) => (
           <Opcoes key={t} rotulo={nome} valor={ligado(atuais, t) ? 'sim' : 'nao'} opcoes={[{ v: 'sim', nome: 'Avisar' }, { v: 'nao', nome: 'Não' }]}
-            onChange={(v) => void envio.enviar(() => mudarPreferencias({ notification_settings: { ...atuais, [t]: v === 'sim' } }))} />
+            onChange={(v) => { escolhas.current = { ...escolhas.current, [t]: v === 'sim' }; envio.salvar(() => mudarPreferencias({ notification_settings: escolhas.current })); }} />
         ))}
       </Cartao>
       <Cartao>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Texto style={{ flex: 1 }}>Hora de avisar o que não tem horário</Texto>
-          <EntradaHora rotulo="Hora de avisar o que não tem horário" valor={preferencias.notify_at.slice(0, 5)} onChange={(v) => void envio.enviar(() => mudarPreferencias({ notify_at: v }))} />
+          <EntradaHora rotulo="Hora de avisar o que não tem horário" valor={preferencias.notify_at.slice(0, 5)} onChange={(v) => envio.salvar(() => mudarPreferencias({ notify_at: v }))} />
         </View>
       </Cartao>
       <Texto v="nota">{`Os lembretes ficam ${Platform.OS === 'web' ? 'prontos no banco de vocês' : 'guardados no iPhone'}, para os próximos 14 dias, e se renovam quando você abre o app. O título do que vence aparece na tela bloqueada.`}</Texto>

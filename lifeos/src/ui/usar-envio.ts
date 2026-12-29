@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { mensagemDeErro } from '@/domain/erros';
 
@@ -12,5 +12,11 @@ export function useEnvio() {
     setErro(null);
     try { await f(); return true; } catch (e) { setErro(mensagemDeErro(e)); return false; } finally { setOcupado(false); }
   };
-  return { ocupado, erro, enviar };
+  const fila = useRef(Promise.resolve());
+  /** Para ajustes: tocar em duas opções seguidas salva as duas, na ordem. */
+  const salvar = (f: () => Promise<void>): void => {
+    setErro(null);
+    fila.current = fila.current.then(f).catch((e: unknown) => setErro(mensagemDeErro(e)));
+  };
+  return { ocupado, erro, enviar, salvar };
 }

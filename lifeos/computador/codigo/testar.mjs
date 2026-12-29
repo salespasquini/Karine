@@ -5,7 +5,7 @@ import { cpus, totalmem } from 'node:os';
 import { join } from 'node:path';
 
 import { CASOS, conferir } from './casos.mjs';
-import { ARQUIVO, BASE, lerConfig, MODELO, PROGRAMA } from './comum.mjs';
+import { ARQUIVO, BASE, lerConfig, MODELO, PROGRAMA, sair } from './comum.mjs';
 
 const { placa } = lerConfig();
 if (placa) process.env.GGML_VK_VISIBLE_DEVICES = placa;
@@ -54,4 +54,4 @@ dizer(bom ? 'Resultado: pode usar.' : 'Resultado: abaixo do esperado. Me envie o
 const saida = join(process.env.LIFEOS_IA_PASTA || BASE, 'resultado-do-teste.txt');
 writeFileSync(saida, `\ufeff${linhas.join('\r\n').replace(/\r?\n/g, '\r\n')}\r\n`);
 console.log(`\nGuardei este resultado em ${saida}`);
-process.exit(bom ? 0 : 2);
+await sair(bom ? 0 : 2);

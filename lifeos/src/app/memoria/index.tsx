@@ -39,8 +39,8 @@ export default function TelaMemoria() {
       <Cartao>
         <Texto v="secao">O que ela pode ler</Texto>
         <Texto v="nota">Agenda, tarefas, finanças e os outros módulos ela já consulta quando você pede. Estes dois dependem de você.</Texto>
-        <Opcoes rotulo="Anotações" valor={preferencias.assistant_reads_notes ? 'sim' : 'nao'} opcoes={simNao} onChange={(v) => void envio.enviar(() => mudarPreferencias({ assistant_reads_notes: v === 'sim' }))} />
-        <Opcoes rotulo="Diário" valor={preferencias.assistant_reads_diary ? 'sim' : 'nao'} opcoes={simNao} onChange={(v) => void envio.enviar(() => mudarPreferencias({ assistant_reads_diary: v === 'sim' }))} />
+        <Opcoes rotulo="Anotações" valor={preferencias.assistant_reads_notes ? 'sim' : 'nao'} opcoes={simNao} onChange={(v) => envio.salvar(() => mudarPreferencias({ assistant_reads_notes: v === 'sim' }))} />
+        <Opcoes rotulo="Diário" valor={preferencias.assistant_reads_diary ? 'sim' : 'nao'} opcoes={simNao} onChange={(v) => envio.salvar(() => mudarPreferencias({ assistant_reads_diary: v === 'sim' }))} />
         {envio.erro ? <Texto cor={cores.erro} alerta>{envio.erro}</Texto> : null}
       </Cartao>
       <Cartao><Linha titulo="Computador de casa" detalhe={preferencias.assistant_home_ai ? 'Usando para frases livres' : 'Opcional: entender frases livres, sem custo'} onPress={() => router.push('/computador')} /></Cartao>

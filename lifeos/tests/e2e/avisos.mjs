@@ -69,6 +69,9 @@ await roteiro('Avisos e Google Agenda', () => ({ k, b }), async () => {
     await item(k, /^Avisos$/).click();
     await radio(k, 'Ajustes').click();
     await k.getByRole('radiogroup', { name: 'Compromissos' }).getByRole('radio', { name: 'Não' }).click();
+    // Toque em sequência, sem esperar o banco: as duas escolhas valem.
+    await k.getByRole('radiogroup', { name: 'Hábitos' }).getByRole('radio', { name: 'Não' }).click();
+    for (const n of ['Compromissos', 'Hábitos']) await k.getByRole('radiogroup', { name: n }).locator('[role=radio][aria-checked=true]', { hasText: 'Não' }).waitFor();
     await foto(k, '83-ajustes');
     await radio(k, 'Próximos').click();
     await ver(k, 'Nenhum lembrete nos próximos 14 dias.');

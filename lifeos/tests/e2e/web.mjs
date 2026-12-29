@@ -117,6 +117,8 @@ try {
   await passo('recupera a senha colando o link, sem sair do app', async () => {
     await campo(b, 'E-mail').waitFor();
     await botao(b, 'Esqueci minha senha').click();
+    // A tela de entrar também tem um campo E-mail; espera a troca.
+    await b.getByText('Recuperar senha', { exact: true }).waitFor();
     await campo(b, 'E-mail').fill('karine@exemplo.com');
     await botao(b, 'Enviar link').click();
     await campo(b, 'Link do e-mail').waitFor();

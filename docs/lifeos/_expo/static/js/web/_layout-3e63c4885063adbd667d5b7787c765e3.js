@@ -26,23 +26,15 @@ __d(function(g,r,i,a,m,e,d){"use strict";var t,n=Object.create,o=Object.definePr
 __d(function(g,r,_i,a,m,e,d){"use strict";var n,t=Object.create,u=Object.defineProperty,o=Object.getOwnPropertyDescriptor,c=Object.getOwnPropertyNames,i=Object.getPrototypeOf,s=Object.prototype.hasOwnProperty,l=(n,t)=>u(n,"name",{value:t,configurable:!0}),f=(n,t,i,l)=>{if(t&&"object"==typeof t||"function"==typeof t)for(let f of c(t))s.call(n,f)||f===i||u(n,f,{get:()=>t[f],enumerable:!(l=o(t,f))||l.enumerable});return n},p=(n,o,c)=>(c=null!=n?t(i(n)):{},f(!o&&n&&n.__esModule?c:u(c,"default",{value:n,enumerable:!0}),n)),O={};((n,t)=>{for(var o in t)u(n,o,{get:t[o],enumerable:!0})})(O,{Presence:()=>R,Root:()=>R}),m.exports=(n=O,f(u({},"__esModule",{value:!0}),n));var N=p(r(d[0])),y=r(d[1]),v=r(d[2]),M=p(r(d[0]));function b(n,t){const[u,o]=M.useState(n),c=M.useRef(u);return[u,M.useCallback(n=>{const u=t[c.current][n];void 0!==u&&(c.current=u,o(u))},[t])]}l(b,"useStateMachine");var R=l(n=>{const{present:t,children:u}=n,o=E(t),c="function"==typeof u?u({present:o.isPresent}):N.Children.only(u),i=P(o.ref,_(c));return"function"==typeof u||o.isPresent?N.cloneElement(c,{ref:i}):null},"Presence"),T={mounted:{UNMOUNT:"unmounted",ANIMATION_OUT:"unmountSuspended"},unmountSuspended:{MOUNT:"mounted",ANIMATION_END:"unmounted"},unmounted:{MOUNT:"mounted"}};function E(n){const t=N.useRef(!1),u=N.useRef(void 0),o=N.useRef(null),c=N.useRef(n),i=N.useRef("none"),s=N.useRef(void 0),f=n?"mounted":"unmounted",[p,O]=b(f,T);(0,y.useLayoutEffect)(()=>(t.current=!0,u.current||O("ANIMATION_END"),()=>{t.current=!1}),[O]),N.useEffect(()=>{"mounted"===p?(i.current=s.current??I(o.current),s.current=void 0):i.current="none"},[p]),(0,y.useLayoutEffect)(()=>{const t=o.current,u=c.current;if(u!==n){const o=i.current,l=I(t);if(n)s.current=l,O("MOUNT");else if("none"===l||"none"===t?.display)O("UNMOUNT");else{O(u&&o!==l?"ANIMATION_OUT":"UNMOUNT")}c.current=n}},[n,O]);const M=N.useCallback(n=>{let t,u;const s=(0,v.getOwnerWindow)(n),f=l(i=>{const f=I(o.current).includes(CSS.escape(i.animationName));if(i.target===n&&f&&(O("ANIMATION_END"),!c.current)){if(!u){const t=n.style.animationFillMode;u=l(()=>{"forwards"===n.style.animationFillMode&&(n.style.animationFillMode=t)},"restoreFillMode")}n.style.animationFillMode="forwards",s.clearTimeout(t),t=s.setTimeout(()=>{u?.(),u=void 0})}},"handleAnimationEnd"),p=l(t=>{t.target===n&&(i.current=I(o.current))},"handleAnimationStart");return n.addEventListener("animationstart",p),n.addEventListener("animationcancel",f),n.addEventListener("animationend",f),()=>{s.clearTimeout(t),u?.(),n.removeEventListener("animationstart",p),n.removeEventListener("animationcancel",f),n.removeEventListener("animationend",f)}},[O]);return{isPresent:["mounted","unmountSuspended"].includes(p),ref:N.useCallback(n=>{if(u.current?.(),u.current=void 0,n){const t=(0,v.getOwnerWindow)(n).getComputedStyle(n);o.current=t,s.current=I(t),u.current=M(n)}else o.current=null,queueMicrotask(()=>{t.current&&!u.current&&O("ANIMATION_END")})},[O,M])}}function A(n,t){if("function"==typeof n)return n(t);null!=n&&(n.current=t)}function P(...n){const t=N.useRef(n);t.current=n;const u=N.useRef([]);return N.useCallback(n=>{if(null===n){const n=u.current;u.current=[];for(const t of n)A(t,null);return}const o=t.current;u.current=o;let c=!1;const i=o.map(t=>{const u=A(t,n);return c||"function"!=typeof u||(c=!0),u});if(c)return()=>{u.current=[];for(let n=0;n<i.length;n++){const t=i[n];"function"==typeof t?t():A(o[n],null)}}},[])}function I(n){return n?.animationName||"none"}function _(n){let t=Object.getOwnPropertyDescriptor(n.props,"ref")?.get,u=t&&"isReactWarning"in t&&t.isReactWarning;return u?n.ref:(t=Object.getOwnPropertyDescriptor(n,"ref")?.get,u=t&&"isReactWarning"in t&&t.isReactWarning,u?n.props.ref:n.props.ref||n.ref)}l(E,"usePresence"),l(A,"setRef"),l(P,"useStableComposedRefs"),l(I,"getAnimationName"),l(_,"getElementRef")},874,[12,864,856]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, dependencyMap) {
   module.exports = Object.assign({
-    "navigationMenuTrigger": "EFtDwW_navigationMenuTrigger",
-    "navigationMenuRoot": "EFtDwW_navigationMenuRoot",
     "tabText": "EFtDwW_tabText",
     "tabBadge": "EFtDwW_tabBadge",
-    "nativeTabsContainer": "EFtDwW_nativeTabsContainer",
+    "navigationMenuTrigger": "EFtDwW_navigationMenuTrigger",
     "emptyTabBadge": "EFtDwW_emptyTabBadge",
-    "tabContent": "EFtDwW_tabContent"
+    "tabContent": "EFtDwW_tabContent",
+    "nativeTabsContainer": "EFtDwW_nativeTabsContainer",
+    "navigationMenuRoot": "EFtDwW_navigationMenuRoot"
   }, {
     unstable_styles: {
-      "navigationMenuTrigger": {
-        "$$css": true,
-        "_": "EFtDwW_navigationMenuTrigger"
-      },
-      "navigationMenuRoot": {
-        "$$css": true,
-        "_": "EFtDwW_navigationMenuRoot"
-      },
       "tabText": {
         "$$css": true,
         "_": "EFtDwW_tabText"
@@ -51,9 +43,9 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         "$$css": true,
         "_": "EFtDwW_tabBadge"
       },
-      "nativeTabsContainer": {
+      "navigationMenuTrigger": {
         "$$css": true,
-        "_": "EFtDwW_nativeTabsContainer"
+        "_": "EFtDwW_navigationMenuTrigger"
       },
       "emptyTabBadge": {
         "$$css": true,
@@ -62,6 +54,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       "tabContent": {
         "$$css": true,
         "_": "EFtDwW_tabContent"
+      },
+      "nativeTabsContainer": {
+        "$$css": true,
+        "_": "EFtDwW_nativeTabsContainer"
+      },
+      "navigationMenuRoot": {
+        "$$css": true,
+        "_": "EFtDwW_navigationMenuRoot"
       }
     }
   }, {});

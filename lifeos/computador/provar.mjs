@@ -36,7 +36,7 @@ assert.equal(JSON.parse(feitos[0].p_result).pedidos[0].acao, 'compras', feitos[0
 assert.match((await rodar('ligar.mjs')).s, /Já está ligado/);
 await rodar('parar.mjs');
 const fim = await ia;
-assert.match(fim.s, /Desligada/); assert.ok(!fim.s.includes('leite'), 'mostrou o texto do pedido');
+assert.match(fim.s, /Desligada/, `saiu com ${fim.n}: ${fim.s}`); assert.ok(!fim.s.includes('leite'), 'mostrou o texto do pedido');
 valido = false;
 assert.match((await rodar('ligar.mjs', ...process.argv.slice(3))).s, /não reconhece mais/);
 srv.close();

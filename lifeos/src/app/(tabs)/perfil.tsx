@@ -73,13 +73,13 @@ export default function Perfil() {
         <Campo rotulo="Nome da assistente" value={assistente} onChangeText={setAssistente} erro={erroAssistente} maxLength={30} />
         {mudou ? <Botao titulo="Salvar nomes" onPress={() => void salvarNomes()} ocupado={envio.ocupado} desligado={Boolean(erroDoNome || erroAssistente)} /> : null}
         <Opcoes rotulo="Jeito da assistente" valor={preferencias.assistant_tone} opcoes={tons}
-          onChange={(v) => void envio.enviar(() => mudarPreferencias({ assistant_tone: v }))} />
+          onChange={(v) => envio.salvar(() => mudarPreferencias({ assistant_tone: v }))} />
         <Linha titulo="Memória e permissões" detalhe="O que ela lembra e o que pode ler" onPress={() => router.push('/memoria')} />
       </Cartao>
 
       <Cartao>
         <Texto v="secao">Aparência</Texto>
-        <Opcoes rotulo="Tema" valor={preferencias.theme} opcoes={temas} onChange={(v) => void envio.enviar(() => mudarPreferencias({ theme: v }))} />
+        <Opcoes rotulo="Tema" valor={preferencias.theme} opcoes={temas} onChange={(v) => envio.salvar(() => mudarPreferencias({ theme: v }))} />
         <View style={{ gap: 8 }}>
           <Texto v="rotulo">Sua cor no espaço do casal</Texto>
           <View accessibilityRole="radiogroup" accessibilityLabel="Sua cor no espaço do casal" style={{ flexDirection: 'row', gap: 12 }}>
@@ -87,7 +87,7 @@ export default function Perfil() {
               const ativo = d.v === perfil.accent;
               return (
                 <Pressable key={d.v} accessibilityRole="radio" accessibilityLabel={d.nome} accessibilityState={{ checked: ativo }} aria-checked={ativo}
-                  onPress={() => void envio.enviar(() => mudarPerfil({ accent: d.v }))}
+                  onPress={() => envio.salvar(() => mudarPerfil({ accent: d.v }))}
                   style={{ width: 48, height: 48, borderRadius: 24, padding: 4, borderWidth: 2, borderColor: ativo ? cores.tinta : 'transparent' }}>
                   <View style={{ flex: 1, borderRadius: 20, backgroundColor: destaque(d.v).fundo }} />
                 </Pressable>

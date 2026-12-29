@@ -33,7 +33,7 @@ export default function TelaComputador() {
       <Texto v="titulo">Computador de casa</Texto>
       <Texto cor={cores.suave}>Um programa gratuito roda no computador de vocês e ajuda {nome} a entender frases livres. Sem ele, ou com ele desligado, {nome} continua entendendo pedidos diretos.</Texto>
       <Cartao>
-        <Opcoes rotulo="Usar nas minhas conversas" valor={preferencias.assistant_home_ai ? 'sim' : 'nao'} opcoes={simNao} onChange={(v) => void envio.enviar(() => mudarPreferencias({ assistant_home_ai: v === 'sim' }))} />
+        <Opcoes rotulo="Usar nas minhas conversas" valor={preferencias.assistant_home_ai ? 'sim' : 'nao'} opcoes={simNao} onChange={(v) => envio.salvar(() => mudarPreferencias({ assistant_home_ai: v === 'sim' }))} />
         <Texto v="nota">Com Sim, as mensagens que {nome} não entende sozinha, e os textos que você pedir para resumir, passam por esse computador e são apagados da fila logo depois. Eles não vão para nenhuma empresa de inteligência artificial. Quem tem acesso ao computador poderia, com conhecimento técnico, ver o que passa por ele.</Texto>
       </Cartao>
       <Cartao>

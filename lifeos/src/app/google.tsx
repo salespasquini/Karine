@@ -62,7 +62,7 @@ export default function Google() {
             {resultado ? <Texto alerta>{resultado}</Texto> : null}
           </Cartao>
           <Cartao>
-            <Opcoes rotulo="Enviar meus compromissos do LifeOS" valor={g.send_mine ? 'sim' : 'nao'} opcoes={[{ v: 'sim', nome: 'Enviar' }, { v: 'nao', nome: 'Só receber' }]} onChange={(v) => void envio.enviar(() => enviarMeus(v === 'sim', id))} />
+            <Opcoes rotulo="Enviar meus compromissos do LifeOS" valor={g.send_mine ? 'sim' : 'nao'} opcoes={[{ v: 'sim', nome: 'Enviar' }, { v: 'nao', nome: 'Só receber' }]} onChange={(v) => envio.salvar(() => enviarMeus(v === 'sim', id))} />
             <Texto v="nota">Vão os que ainda não passaram: privados, do casal sem responsável e os que estão com você. Do Google vêm os últimos 30 dias e os próximos 6 meses.</Texto>
           </Cartao>
           <Botao titulo="Desligar" tipo="perigo" desligado={envio.ocupado} onPress={() => void desligar()} />

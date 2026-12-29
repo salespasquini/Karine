@@ -28,7 +28,7 @@ QUANTO PESA
 Placa de vídeo: perto de 3 GB dos 4 GB, só enquanto responde. Depois de 10
 minutos sem uso ele devolve essa memória.
 Memória do computador: com a placa de vídeo espero de 1 a 1,5 GB, mas isso ainda
-não foi medido em uma RTX. Rodando só no processador, foram 4,3 GB no teste. O
+não foi medido em uma RTX. Rodando só no processador, foram de 4,3 a 5,8 GB. O
 resultado do teste mostra o número real do seu notebook. Como hoje sobram 2,7 GB,
 feche o que não estiver usando na primeira vez.
 
