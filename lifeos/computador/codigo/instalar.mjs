@@ -65,7 +65,7 @@ else { console.log(`\n[3 de 4] Baixando o modelo ${MODELO.nome}, ${(MODELO.bytes
 
 // ---------- escolher a NVIDIA, e não a placa integrada ----------
 const ver = (i) => {
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', "import { getLlama } from 'node-llama-cpp'; const l = await getLlama({ gpu: 'vulkan', build: 'never', progressLogs: false }); process.stdout.write('PLACAS' + JSON.stringify(await l.getGpuDeviceNames()) + '\\n', () => process.exit(0));"],
+  const r = spawnSync(process.execPath, [join(PROGRAMA, 'placas.mjs')],
     { cwd: PROGRAMA, encoding: 'utf8', windowsHide: true, timeout: 90_000, env: { ...process.env, ...(i === null ? {} : { GGML_VK_VISIBLE_DEVICES: String(i) }) } });
   const m = /PLACAS(\[.*\])/.exec(r.stdout ?? '');
   return m ? JSON.parse(m[1]) : null;
