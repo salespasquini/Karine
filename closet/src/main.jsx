@@ -13,11 +13,13 @@ import { Explorar, Redescobrir, Stylist, Versatilidade } from './ui/stylist.jsx'
 import { Montar, abrirNoProvador } from './ui/montar.jsx';
 import { Look, Looks } from './ui/looks.jsx';
 import { EditarViagem, Viagem } from './ui/viagens.jsx';
+import { Melhorar } from './ui/melhorar.jsx';
+import { retomarMelhorias } from './melhorias.js';
 import { Ajustes } from './ui/ajustes.jsx';
 import { Comecar, Entrar, SemEspaco, SemRede, SemTabelas } from './ui/entrada.jsx';
 
 const ABAS = [['inicio', 'Início'], ['closet', 'Meu closet'], ['stylist', 'Stylist IA'], ['montar', 'Montar look'], ['looks', 'Meus looks']];
-const PAG = { peca: Peca, cadastro: Cadastro, explorar: Explorar, redescobrir: Redescobrir, versatilidade: Versatilidade, look: Look, viagem: Viagem, 'viagem-editar': EditarViagem, ajustes: Ajustes };
+const PAG = { peca: Peca, cadastro: Cadastro, melhorar: Melhorar, explorar: Explorar, redescobrir: Redescobrir, versatilidade: Versatilidade, look: Look, viagem: Viagem, 'viagem-editar': EditarViagem, ajustes: Ajustes };
 let seq = 0;
 function App({ d0 }) {
   const d = useMemo(() => ({ ...d0, by: Object.fromEntries(d0.pecas.map((p) => [p.id, p])) }), [d0]), amb = useAmb(d);
@@ -28,12 +30,12 @@ function App({ d0 }) {
   }, []);
   useEffect(() => { if (history.state?.n) history.replaceState({ n: 0 }, ''); const f = (e) => setPilha((p) => p.slice(0, e.state?.n || 0)); addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
   useEffect(() => { scrollTo(0, pos.current[aba] || 0); }, [aba]);
-  useEffect(() => { retomar(); let t = Date.now(); const f = () => { if (document.visibilityState === 'visible' && Date.now() - t > 60000) { t = Date.now(); carregar(); } }; document.addEventListener('visibilitychange', f); addEventListener('online', carregar); return () => { document.removeEventListener('visibilitychange', f); removeEventListener('online', carregar); }; }, []);
+  useEffect(() => { retomar().then(retomarMelhorias); let t = Date.now(); const f = () => { if (document.visibilityState === 'visible' && Date.now() - t > 60000) { t = Date.now(); carregar(); } }; document.addEventListener('visibilitychange', f); addEventListener('online', carregar); return () => { document.removeEventListener('visibilitychange', f); removeEventListener('online', carregar); }; }, []);
   const p = { d, amb, adicionar: () => setAdd(true) };
   return <Nav.Provider value={nav}><Escolher refs={refs} />
     <main class="telas" inert={pilha.length > 0}>{d.offline && <p class="fora-ar" role="status">Sem internet. Você pode consultar, mas não salvar.</p>}{aba === 'inicio' ? <Inicio {...p} /> : aba === 'closet' ? <Closet {...p} /> : aba === 'stylist' ? <Stylist {...p} /> : aba === 'montar' ? <Montar {...p} /> : <Looks {...p} parte={pa.parte || 'looks'} data={pa.data} irParte={(parte) => setPa({ parte })} />}</main>
     {pilha.map((x, i) => { const P = PAG[x.pag]; return i >= pilha.length - 4 && <div key={x.k} class="camada" inert={i < pilha.length - 1}><P {...p} {...x.props} /></div>; })}
-    {pilha.at(-1)?.pag !== 'cadastro' && <Pilula />}
+    {!['cadastro', 'melhorar'].includes(pilha.at(-1)?.pag) && <Pilula />}
     <nav class="abas" aria-label="Principal" inert={pilha.length > 0}>{ABAS.map(([k, t]) => <button type="button" key={k} aria-current={aba === k ? 'page' : undefined} onClick={() => nav.aba(k)}><Icon n={k} /><span>{t}</span></button>)}</nav>
     {add && <Folha titulo="Adicionar peças" fechar={() => setAdd(false)}><p>Uma peça por foto, bem esticada ou no cabide, com luz do dia. Se for possível, use um fundo de cor diferente da roupa.</p><div class="menu"><button type="button" onClick={() => { setAdd(false); refs.g.current.click(); }}><Icon n="grade" />Escolher fotos, várias de uma vez</button><button type="button" onClick={() => { setAdd(false); refs.c.current.click(); }}><Icon n="camera" />Fotografar agora</button></div></Folha>}
   </Nav.Provider>;

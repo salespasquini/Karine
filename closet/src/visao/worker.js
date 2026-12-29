@@ -2,7 +2,8 @@
 import * as ort from 'onnxruntime-web/wasm';
 import { MODELOS } from './modelos.js';
 import { normalizar, niveis, limparIlhas, caixa, ganhoDeLuz, incerteza } from './imagem.js';
-import { codificar } from './leitura.js';
+import { classificar, codificar } from './leitura.js';
+import { ajustesPara, desvioDeCor, giroConfiavel, inclinacao, limparBorda, luzPeloFundo, medir, relatorio, transformar, tratar } from './melhorar.js';
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1; ort.env.logLevel = 'error';
 let aberta = null, base = './';
 
@@ -74,5 +75,26 @@ async function tirarPessoa({ foto, tratada, corte = [0, 0, 1, 1], grupo, leve, c
 // Depois da edição manual: recebe a imagem já apagada/restaurada e refaz corte, centralização e miniatura
 async function refazer({ imagem }) { const [c, x, w, h] = await abrir(imagem, 1600), f = await finalizar(c, x, w, h); if (!f) return { vazio: true }; const { tela: t, ...img } = f; return { ...img, pixels: t.getContext('2d').getImageData(0, 0, t.width, t.height).data }; }
 
-const ACOES = { recortar, reconhecer, tirarPessoa, refazer }; let fila = Promise.resolve();
+// Melhoria sem gerar imagem: volta aos pixels da foto original, usa o recorte aprovado como molde e corrige posição e luz.
+async function melhorar({ original, recorte, corte = [0, 0, 1, 1], ficha, grupo, variante = 0, manual }) {
+  const [o, ox, w, h] = await abrir(original, 1600), ro = await createImageBitmap(recorte), X = corte[0] * w, Y = corte[1] * h, LW = corte[2] * w, LH = corte[3] * h, k = Math.min(1, 1100 / Math.max(LW, LH)), W = Math.max(8, Math.round(LW * k)), H = Math.max(8, Math.round(LH * k)), [c, x] = tela(W, H);
+  const s = 200 / Math.max(w, h), sw = Math.round(w * s), sh = Math.round(h * s), [, p1] = tela(sw, sh), [, p2] = tela(sw, sh); p1.drawImage(o, 0, 0, sw, sh); p2.drawImage(ro, X * s, Y * s, LW * s, LH * s);
+  const teto = ganhoDeLuz(ox.getImageData(0, 0, w, h).data, 1.5), luz = manual?.luz ?? Math.min(luzPeloFundo(p1.getImageData(0, 0, sw, sh).data, p2.getImageData(0, 0, sw, sh).data), teto);
+  x.drawImage(ro, 0, 0, W, H); ro.close(); const molde = x.getImageData(0, 0, W, H).data; let cheio = 0; for (let i = 3; i < molde.length; i += 4) if (molde[i] > 127) cheio++; if (cheio > W * H * 0.985 || cheio < W * H * 0.01) return { semRecorte: true };
+  x.globalCompositeOperation = 'source-in'; x.drawImage(o, X, Y, LW, LH, 0, 0, W, H); let px = limparBorda(x.getImageData(0, 0, W, H).data, W, H, !['pelo', 'renda', 'transparente', 'trico', 'paete'].includes(ficha.tecido));
+  const roupa = ['topo', 'base', 'inteiro', 'terceira'].includes(grupo), m = medir(px, W, H), aj = { ...ajustesPara(ficha, grupo, m, luz, variante), ...(manual || {}) }; let quarto = 0, deitada = false, e = { giro: 0, simetria: 1 };
+  if (manual) { quarto = manual.quarto || 0; e.giro = manual.giro || 0; e.simetria = roupa ? inclinacao(px, W, H, quarto, 0).simetria : 1; }
+  else if (roupa) {
+    const a = inclinacao(px, W, H), b = inclinacao(px, W, H, 90), lado = b.simetria > a.simetria + 0.05 && b.simetria >= 0.8, nota = async (g) => { const t = transformar(px, W, H, { giro: g }), [q, y] = tela(t.w, t.h); y.putImageData(new ImageData(t.px, t.w, t.h), 0, 0); const { vetor } = await reconhecer({ tratada: await q.convertToBlob({ type: 'image/png' }) }); return classificar(vetor, 'categoria', 0, true).find((z) => z.id === ficha.categoria)?.s || 0; };
+    try { if (lado) { const [p, n] = [await nota(90), await nota(270)]; if (Math.abs(p - n) > 0.005) quarto = p > n ? 90 : 270; else deitada = true; } else { const [p, n] = [await nota(0), await nota(180)]; if (n > p + 0.02) quarto = 180; } } catch { deitada = lado; }
+    e = quarto === 90 || quarto === 270 ? inclinacao(px, W, H, quarto) : quarto ? { ...a } : a; if (!giroConfiavel(e)) e = { ...e, giro: 0 };
+  }
+  const t = transformar(px, W, H, { giro: quarto + e.giro, pv: aj.pv || 0, ph: aj.ph || 0 }); let r = tratar(t.px, t.w, t.h, aj);
+  // Trava: se a cor média saiu do lugar, desfaz os ajustes de sombra e fica só com posição e exposição
+  if (!aj.calor && desvioDeCor(t.px, r) > 0.015) { aj.vincos = 0; aj.nivelar = 0; aj.nitidez = 0; r = tratar(t.px, t.w, t.h, aj); }
+  const [f, y] = tela(t.w, t.h); y.putImageData(new ImageData(r, t.w, t.h), 0, 0); const z = await finalizar(f, y, t.w, t.h); if (!z) return { semRecorte: true };
+  return { tratada: z.tratada, miniatura: z.miniatura, proporcao: z.proporcao, variante, ajustes: { luz: +aj.luz.toFixed(2), vincos: aj.vincos, nivelar: aj.nivelar, nitidez: aj.nitidez, calor: aj.calor || 0, pv: aj.pv || 0, ph: aj.ph || 0, quarto, giro: e.giro }, problemas: relatorio({ m, aj, escura: teto > 1.4, giro: e.giro, quarto, deitada, simetria: e.simetria, grupo, corte, manual: !!manual }) };
+}
+
+const ACOES = { recortar, reconhecer, tirarPessoa, refazer, melhorar }; let fila = Promise.resolve();
 self.onmessage = ({ data: { id, acao, dados, base: b } }) => { if (b) base = b; fila = fila.then(async () => { try { postMessage({ id, ok: await ACOES[acao](dados) }); } catch (e) { postMessage({ id, erro: String(e?.message || e) }); } }); };

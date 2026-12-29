@@ -4,13 +4,15 @@ import { local, E, salvarPeca } from './dados.js';
 import { extrairCores, resumirCores } from './nucleo/cores.js';
 import { completar } from './nucleo/fichas.js';
 import { CAT } from './nucleo/vocabulario.js';
+import { iso } from './nucleo/datas.js';
 import { ler, temPessoa } from './visao/leitura.js';
 
 let F = { itens: [], baixando: null, leve: localStorage.getItem('alinho-leve') === '1' }; const ouv = new Set(), avisa = (p) => { F = { ...F, ...p }; ouv.forEach((f) => f(F)); };
 export function useFila() { const [s, set] = useState(F); useEffect(() => { ouv.add(set); set(F); return () => ouv.delete(set); }, []); return s; }
 const muda = async (id, p) => { if (!F.itens.some((i) => i.id === id)) return; avisa({ itens: F.itens.map((i) => (i.id === id ? { ...i, ...p } : i)) }); await gravar(id); };
 // No iOS, guardar ArrayBuffer é mais confiável do que Blob
-const emBuf = async (b) => b && { t: b.type, b: await b.arrayBuffer() }, emBlob = (x) => x && new Blob([x.b], { type: x.t }), BL = ['foto', 'original', 'tratada', 'miniatura'];
+const emBuf = async (b) => b && { t: b.type, b: await b.arrayBuffer() }, emBlob = (x) => x && new Blob([x.b], { type: x.t }), BL = ['foto', 'original', 'tratada', 'miniatura', 'base', 'baseMini'];
+let aoTerminar = () => {}; export const quandoTerminar = (f) => { aoTerminar = f; };
 async function gravar(id) { const i = F.itens.find((x) => x.id === id); if (!i) return; const o = { ...i }; delete o.url; delete o.pixels; for (const k of BL) o[k] = await emBuf(i[k]); if (F.itens.some((x) => x.id === id)) await local.fila.put(o).catch((e) => console.warn('fila', e)); }
 const previa = (i) => ({ ...i, url: URL.createObjectURL(i.miniatura || i.foto) });
 
@@ -40,11 +42,13 @@ async function reconhecer(i) {
   await muda(i.id, { ...l, estado: 'pronta', vetor, tratada: img.tratada, miniatura: img.miniatura, proporcao: img.proporcao, corte: img.corte, pixels: null, url: img.url });
 }
 let rodando = false;
+// Devolve a memória dos modelos quando ninguém está usando
+export const descansar = () => setTimeout(() => { if (!rodando && !esp.size) reiniciar(); }, 20000);
 async function andar() {
   if (rodando) return; rodando = true;
   // Recorta tudo, depois reconhece tudo: evita trocar de modelo a cada foto
   for (;;) { const i = F.itens.find((x) => x.estado === 'espera') || F.itens.find((x) => x.estado === 'recortada'); if (!i) break; try { await (i.estado === 'espera' ? recortar : reconhecer)(i); } catch (e) { console.warn('fila', e); await muda(i.id, { estado: 'erro', erro: navigator.onLine === false ? 'Sem internet para baixar os modelos.' : 'Não consegui ler esta foto.' }); } }
-  rodando = false; if (!F.itens.some((i) => i.estado !== 'pronta')) setTimeout(() => { if (!rodando && !esp.size) reiniciar(); }, 20000);
+  rodando = false; aoTerminar(F.itens.filter((i) => i.estado === 'pronta' && !i.semRecorte && !i.melhoria).map((i) => i.id)); if (!F.itens.some((i) => i.estado !== 'pronta')) descansar();
 }
 export async function retomar() {
   if (localStorage.getItem('alinho-emcurso')) { localStorage.removeItem('alinho-emcurso'); usarLeve(true); }
@@ -55,7 +59,10 @@ export async function adicionar(arquivos) {
   avisa({ itens: [...F.itens, ...novos] }); navigator.storage?.persist?.(); andar(); for (const i of novos) await gravar(i.id); return novos.length;
 }
 export const editarItem = (id, ficha, manuais) => { const i = F.itens.find((x) => x.id === id), m = [...new Set([...(i.ficha.manuais || []), ...manuais])]; return muda(id, { ficha: { ...completar({ ...i.ficha, ...ficha }, m), manuais: m }, duvidas: (i.duvidas || []).filter((d) => !manuais.includes(d)) }); };
-export const novaImagem = (id, r) => muda(id, { tratada: r.tratada, miniatura: r.miniatura, proporcao: r.proporcao, corte: r.corte, url: URL.createObjectURL(r.miniatura), semRecorte: false, duvidas: (F.itens.find((x) => x.id === id).duvidas || []).filter((d) => d !== 'recorte') });
+export const novaImagem = (id, r) => muda(id, { tratada: r.tratada, miniatura: r.miniatura, proporcao: r.proporcao, corte: r.corte, url: URL.createObjectURL(r.miniatura), semRecorte: false, base: null, baseMini: null, melhoria: null, duvidas: (F.itens.find((x) => x.id === id).duvidas || []).filter((d) => d !== 'recorte') });
+// Melhoria aprovada antes de salvar: o recorte vai junto para o closet
+export const melhorarItem = (id, r) => { const i = itemDaFila(id); if (i.estado === 'salvando') throw new Error('Esta peça está sendo salva. Tente de novo em instantes.'); const b = i.base || i.tratada, m = i.baseMini || i.miniatura; return muda(id, { base: b, baseMini: m, tratada: r.tratada, miniatura: r.miniatura, proporcao: r.proporcao, melhoria: { proporcao: i.melhoria?.proporcao || i.proporcao, ajustes: r.ajustes, em: iso() }, url: URL.createObjectURL(r.miniatura) }); };
+export const ocupada = () => rodando;
 export const tentarDeNovo = (id) => muda(id, { estado: 'espera', erro: '' }).then(andar);
 export async function descartar(id) { avisa({ itens: F.itens.filter((i) => i.id !== id) }); await local.fila.delete(id); }
 export async function salvarTudo(ids) { let ok = 0, erro = ''; for (const id of ids) { const i = F.itens.find((x) => x.id === id); if (!i || i.estado !== 'pronta') continue; await muda(id, { estado: 'salvando' }); try { await salvarPeca(i); await descartar(id); ok++; } catch (e) { erro = e.message; await muda(id, { estado: 'pronta' }); } } return { ok, erro }; }

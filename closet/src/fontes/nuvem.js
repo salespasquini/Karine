@@ -4,7 +4,7 @@ let sb = null; let uid = () => '';
 export const cliente = () => sb;
 export function ligar(c, dono) { uid = dono; sb = createClient(c.url, c.chave, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'alinho-sessao' } }); return sb; }
 export const desligar = () => { sb = null; };
-const falha = (e) => new Error(/fetch|network|load failed/i.test(e.message) ? 'Sem internet. Tente de novo quando a conexão voltar.' : e.statusCode === '402' || e.status === 402 || /exceed|quota|restrict/i.test(e.message) ? 'O espaço gratuito do Supabase acabou. Não pague: em Ajustes, toque em “Trazer tudo para este aparelho”.' : 'Não consegui salvar: ' + e.message);
+const falha = (e) => new Error(/melhoria/.test(e.message) && /column|schema/i.test(e.message) ? 'Seu Supabase ainda não tem o campo das fotos melhoradas. Rode de novo o SQL do guia; nada é apagado.' : /fetch|network|load failed/i.test(e.message) ? 'Sem internet. Tente de novo quando a conexão voltar.' : e.statusCode === '402' || e.status === 402 || /exceed|quota|restrict/i.test(e.message) ? 'O espaço gratuito do Supabase acabou. Não pague: em Ajustes, toque em “Trazer tudo para este aparelho”.' : 'Não consegui salvar: ' + e.message);
 const ok = async (p) => { const { data, error } = await p; if (error) throw falha(error); return data; };
 const fotos = () => sb.storage.from('closet');
 export const nuvem = {

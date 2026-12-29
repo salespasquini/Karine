@@ -12,6 +12,7 @@ Custo obrigatório de uso: **R$ 0,00 por mês**. Conferido em 28/12/2026. Nenhum
 | ISNet e U²-Net (leve) | Recorte do fundo | Sim (ISNet: AGPL 3.0) | Sim | Não | Não | Transparência e franjas podem pedir ajuste | ISNet: só para baixar. Leve: vem no app | Não |
 | Marqo fashionSigLIP | Reconhece categoria, tecido, estampa e estilo | Sim (Apache 2.0) | Sim | Não | Não | Erra às vezes; pergunta quando tem dúvida | Só para baixar | Não |
 | SegFormer clothes | Separa a roupa da pessoa | Código e pesos abertos, licença da NVIDIA só para uso não comercial | Sim, sem uso comercial | Não | Não | Não serve para vender o app | Só para baixar | Não |
+| Melhoria de fotos | Endireita, ajusta luz, suaviza vincos e limpa o contorno, em `src/visao/melhorar.js` | Código deste repositório | Sim | Não | Não | Suaviza vincos, não elimina; não recria partes escondidas | Não, depois que os modelos de cima foram baixados | Não |
 | Stylist, cores, mala, versatilidade | Regras próprias, em `src/nucleo` | Código deste repositório | Sim | Não | Não | Segue regras; não é um modelo de linguagem | Não | Não |
 | Bodoni Moda e Hanken Grotesk | Fontes | Sim (OFL) | Sim, já estão no app | Não | Não | Não | Não | Não |
 
@@ -28,6 +29,12 @@ Custo obrigatório de uso: **R$ 0,00 por mês**. Conferido em 28/12/2026. Nenhum
 ## Removido
 
 - **IA paga da Anthropic**: a função de servidor, a tela e o código foram apagados. Um teste automático falha se um serviço de IA paga ou um endereço novo entrar no app.
+
+## Avaliado e não usado na melhoria de fotos
+
+- **IA generativa para passar a roupa ou refazer a peça**: redesenha a imagem, então pode mudar tecido, estampa e detalhes. Os modelos abertos também não cabem na memória do navegador do iPhone.
+- **IA de aumento de resolução**: inventa textura e pode deformar letras e logos.
+- **Serviços pagos de edição de fotos**: descartados pela regra de custo zero.
 
 ## Para o custo continuar zero
 

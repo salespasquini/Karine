@@ -5,9 +5,10 @@ import { completar } from '../nucleo/fichas.js';
 const D = dados.d, dec = (s) => new Int8Array(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer), V = dec(dados.v), NORMA = dados.itens.map((_, i) => { let s = 0; for (let j = 0; j < D; j++) s += V[i * D + j] ** 2; return Math.sqrt(s); });
 export const codificar = (v) => { const n = Math.hypot(...v), b = new Int8Array(v.length); v.forEach((x, i) => { b[i] = Math.max(-127, Math.min(127, Math.round((x / n) * 512))); }); return btoa(String.fromCharCode(...new Uint8Array(b.buffer))); };
 export function parecidas(a, b) { const x = dec(a), y = dec(b); let s = 0, p = 0, q = 0; for (let i = 0; i < x.length; i++) { s += x[i] * y[i]; p += x[i] ** 2; q += y[i] ** 2; } return s / Math.sqrt(p * q || 1); }
-export function classificar(vetor, grupo, escala = 50) {
+export function classificar(vetor, grupo, escala = 50, cru = false) {
   const v = typeof vetor === 'string' ? dec(vetor) : vetor, n = Math.hypot(...v), m = {};
   dados.itens.forEach(([g, id], i) => { if (g !== grupo) return; let s = 0; for (let j = 0; j < D; j++) s += v[j] * V[i * D + j]; s /= n * NORMA[i]; if (!(m[id] >= s)) m[id] = s; });
+  if (cru) return Object.entries(m).map(([id, s]) => ({ id, s }));
   const mx = Math.max(...Object.values(m)); let t = 0; for (const k in m) t += m[k] = Math.exp(escala * (m[k] - mx)); return Object.entries(m).map(([id, x]) => ({ id, p: x / t })).sort((a, b) => b.p - a.p);
 }
 // `conhecidas`: peças já no closet. Correções feitas à mão ensinam as próximas leituras parecidas.

@@ -31,8 +31,10 @@ create table if not exists public.pecas (
   foto_original text not null default '',
   foto_tratada text not null default '',
   miniatura text not null default '',
+  melhoria jsonb,                            -- foto melhorada em uso: guarda o recorte anterior para poder voltar
   criado_em timestamptz not null default now()
 );
+alter table public.pecas add column if not exists melhoria jsonb;
 create table if not exists public.looks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users on delete cascade,

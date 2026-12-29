@@ -6,7 +6,7 @@ export const banco = new Dexie('alinho-closet');
 banco.version(1).stores({ pecas: 'id', looks: 'id', usos: 'id', reacoes: 'id', planos: 'id', viagens: 'id', perfil: 'id', fotos: 'caminho' });
 // Os mesmos valores iniciais das tabelas em supabase/migrations
 const INICIAL = {
-  pecas: () => ({ nome: '', tipo_acessorio: '', cor: 'preto', hex: '#1b1b1d', cores: [], estampa: 'lisa', tecido: '', modelagem: '', comprimento: '', gola: '', manga: '', salto: '', estilos: [], ocasioes: [], estacoes: [], formalidade: 3, calor: 1, proporcao: 0.8, detalhes: '', favorita: false, disponivel: true, manuais: [], vetor: '', corte: [0, 0, 1, 1], foto_original: '', foto_tratada: '', miniatura: '' }),
+  pecas: () => ({ nome: '', tipo_acessorio: '', cor: 'preto', hex: '#1b1b1d', cores: [], estampa: 'lisa', tecido: '', modelagem: '', comprimento: '', gola: '', manga: '', salto: '', estilos: [], ocasioes: [], estacoes: [], formalidade: 3, calor: 1, proporcao: 0.8, detalhes: '', favorita: false, disponivel: true, manuais: [], vetor: '', corte: [0, 0, 1, 1], foto_original: '', foto_tratada: '', miniatura: '', melhoria: null }),
   looks: () => ({ nome: '', composicao: [], ocasiao: '', estilo: '', justificativa: '', observacoes: '', origem: 'manual', favorito: false }),
   usos: () => ({ look_id: null, ocasiao: '' }),
   reacoes: () => ({ data: iso(), peca_id: null, ocasiao: '' }),

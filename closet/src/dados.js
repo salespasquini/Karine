@@ -9,6 +9,7 @@ import { iso } from './nucleo/datas.js';
 
 export const local = new Dexie('alinho');
 local.version(1).stores({ copia: 'tabela', fotos: 'caminho', fila: 'id, criado' });
+local.version(2).stores({ melhorias: 'id' });
 export const TABELAS = ['pecas', 'looks', 'usos', 'reacoes', 'planos', 'viagens', 'perfil'];
 export const PERFIL = { nome: '', estilos: [], cartela: '', cidade: null, rotina: {}, indices: {} };
 const vazio = () => ({ pecas: [], looks: [], usos: [], reacoes: [], planos: [], viagens: [], perfil: PERFIL });
@@ -35,7 +36,7 @@ export async function conectar(url, chave) {
 }
 export const desconectar = () => { localStorage.removeItem('alinho-conexao'); localStorage.removeItem('alinho-modo'); desligar(); sb = null; muda({ sessao: null }); };
 export async function entrar(email, senha) { const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password: senha }); if (error) throw new Error(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : /confirm/i.test(error.message) ? 'Conta ainda não confirmada. No Supabase, crie o acesso com “Auto Confirm User” marcado.' : 'Não consegui entrar: ' + error.message); }
-export async function sair() { await sb.auth.signOut({ scope: 'local' }); await Promise.all([local.copia.clear(), local.fotos.clear(), local.fila.clear()]); localStorage.removeItem('alinho-dona'); urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); muda({ ...vazio(), pronto: false }); }
+export async function sair() { await sb.auth.signOut({ scope: 'local' }); await Promise.all([local.copia.clear(), local.fotos.clear(), local.fila.clear(), local.melhorias.clear()]); localStorage.removeItem('alinho-dona'); urls.forEach((u) => URL.revokeObjectURL(u)); urls.clear(); muda({ ...vazio(), pronto: false }); }
 export async function trocarSenha(nova) { const { error } = await sb.auth.updateUser({ password: nova }); if (error) throw new Error(error.message); }
 
 async function iniciar(uid) {
@@ -71,12 +72,19 @@ async function enviar(pasta, nome, blob) { const ext = { 'image/webp': 'webp', '
 const tirarFotos = async (cs) => { await B.apagarFotos(cs); if (!B.local) await local.fotos.bulkDelete(cs); };
 const COLUNAS = ['nome', 'categoria', 'tipo_acessorio', 'cor', 'hex', 'cores', 'estampa', 'tecido', 'modelagem', 'comprimento', 'gola', 'manga', 'salto', 'estilos', 'ocasioes', 'estacoes', 'formalidade', 'calor', 'detalhes', 'manuais', 'favorita', 'disponivel'];
 export const soColunas = (f) => Object.fromEntries(COLUNAS.filter((c) => f[c] !== undefined).map((c) => [c, f[c]]));
+// Todos os arquivos de uma peça: original, foto em uso e, se foi melhorada, o recorte anterior
+export const arquivosDe = (p) => [p.foto_original, p.foto_tratada, p.miniatura, p.melhoria?.recorte, p.melhoria?.mini].filter(Boolean);
 export async function salvarPeca(i) {
-  const id = i.id, [o, t, m] = await Promise.all([enviar(id, 'original', i.original), enviar(id, 'tratada', i.tratada), enviar(id, 'mini', i.miniatura)]);
-  try { return await inserir('pecas', { id, ...soColunas(i.ficha), proporcao: i.proporcao, corte: i.corte || [0, 0, 1, 1], vetor: i.vetor || '', foto_original: o, foto_tratada: t, miniatura: m }); } catch (e) { await tirarFotos([o, t, m]).catch(() => {}); throw e; }
+  const id = i.id, m = i.melhoria, [o, t, n, b, bm] = await Promise.all([enviar(id, 'original', i.original), enviar(id, 'tratada', i.tratada), enviar(id, 'mini', i.miniatura), m && enviar(id, 'recorte', i.base), m && enviar(id, 'recorte-mini', i.baseMini)]);
+  try { return await inserir('pecas', { id, ...soColunas(i.ficha), proporcao: i.proporcao, corte: i.corte || [0, 0, 1, 1], vetor: i.vetor || '', foto_original: o, foto_tratada: t, miniatura: n, ...(m ? { melhoria: { ...m, recorte: b, mini: bm } } : {}) }); } catch (e) { await tirarFotos([o, t, n, b, bm].filter(Boolean)).catch(() => {}); throw e; }
 }
-export async function trocarFoto(p, r) { const v = Date.now().toString(36), [t, m] = await Promise.all([enviar(p.id, 'tratada-' + v, r.tratada), enviar(p.id, 'mini-' + v, r.miniatura)]); const velhas = [p.foto_tratada, p.miniatura]; await atualizar('pecas', p.id, { foto_tratada: t, miniatura: m, proporcao: r.proporcao, corte: r.corte }); await tirarFotos(velhas).catch(() => {}); }
-export async function excluirPeca(p) { await remover('pecas', p.id); const f = [p.foto_original, p.foto_tratada, p.miniatura].filter(Boolean); await tirarFotos(f).catch(() => {}); }
+const trocarArquivos = async (p, r, campos) => { const v = Date.now().toString(36), [t, m] = await Promise.all([enviar(p.id, 'tratada-' + v, r.tratada), enviar(p.id, 'mini-' + v, r.miniatura)]); const n = { foto_tratada: t, miniatura: m, proporcao: r.proporcao, ...campos }; try { await atualizar('pecas', p.id, n); } catch (e) { await tirarFotos([t, m]).catch(() => {}); throw e; } const fica = arquivosDe({ ...p, ...n }); await tirarFotos(arquivosDe(p).filter((c) => !fica.includes(c))).catch(() => {}); };
+// Recorte refeito à mão: vale a partir da original, então uma melhoria antiga deixa de fazer sentido
+export const trocarFoto = (p, r) => trocarArquivos(p, r, { corte: r.corte, ...(p.melhoria ? { melhoria: null } : {}) });
+// Só roda depois da sua aprovação. A original e o recorte anterior continuam guardados.
+export const aprovarMelhoria = (p, r) => trocarArquivos(p, r, { melhoria: { recorte: p.melhoria?.recorte || p.foto_tratada, mini: p.melhoria?.mini || p.miniatura, proporcao: p.melhoria?.proporcao || p.proporcao, ajustes: r.ajustes, em: iso() } });
+export async function desfazerMelhoria(p) { const m = p.melhoria, n = { foto_tratada: m.recorte, miniatura: m.mini, proporcao: m.proporcao, melhoria: null }; await atualizar('pecas', p.id, n); await tirarFotos([p.foto_tratada, p.miniatura]).catch(() => {}); }
+export async function excluirPeca(p) { await remover('pecas', p.id); await tirarFotos(arquivosDe(p)).catch(() => {}); }
 
 // ---------- Uso e aprendizado ----------
 export const reagir = (tipo, pecas, extra = {}) => inserir('reacoes', { tipo, pecas, data: iso(), ...extra }).catch(() => {});
@@ -87,10 +95,10 @@ export function useAmb(d) { const hoje = iso(), mem = useMemo(() => memoria({ ..
 // ---------- Da nuvem para o aparelho ----------
 // Copia tudo e confere antes de trocar. Nada é apagado no Supabase.
 export async function trazerParaAparelho(andar) {
-  const linhas = Object.fromEntries(await Promise.all(TABELAS.map(async (t) => [t, await nuvem.ler(t)]))), limpa = ({ user_id: _, ...x }) => x, cs = linhas.pecas.flatMap((p) => [p.foto_original, p.foto_tratada, p.miniatura]).filter(Boolean); let n = 0;
+  const linhas = Object.fromEntries(await Promise.all(TABELAS.map(async (t) => [t, await nuvem.ler(t)]))), limpa = ({ user_id: _, ...x }) => x, cs = linhas.pecas.flatMap(arquivosDe); let n = 0;
   for (const c of cs) { await aparelho.gravarFoto(c, await baixarFoto(c)); andar(++n / cs.length); }
   for (const t of TABELAS) if (t === 'perfil') { if (linhas.perfil) await aparelho.perfil(limpa(linhas.perfil)); } else await aparelho.juntar(t, linhas[t].map(limpa));
   const ok = await Promise.all(TABELAS.filter((t) => t !== 'perfil').map(async (t) => { const tem = new Set((await aparelho.ler(t)).map((x) => x.id)); return linhas[t].every((x) => tem.has(x.id)); })); if (ok.includes(false)) throw new Error('A cópia não ficou completa. Nada mudou; tente de novo.');
   await usarAparelho(); await sb?.auth.signOut({ scope: 'local' }).catch(() => {}); localStorage.removeItem('alinho-conexao'); desligar(); sb = null; await Promise.all([local.copia.clear(), local.fotos.clear()]); return linhas.pecas.length;
 }
-export async function zerarAparelho() { await apagarTudo(); await local.fila.clear(); for (const k of ['alinho-modo', 'alinho-backup', 'alinho-mudancas']) localStorage.removeItem(k); }
+export async function zerarAparelho() { await apagarTudo(); await local.fila.clear(); await local.melhorias.clear(); for (const k of ['alinho-modo', 'alinho-backup', 'alinho-mudancas']) localStorage.removeItem(k); }
