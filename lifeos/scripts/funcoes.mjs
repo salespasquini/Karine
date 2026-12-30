@@ -14,7 +14,7 @@ export async function empacotar() {
   rmSync(saida, { recursive: true, force: true });
   await Promise.all(funcoes().map((nome) => build({
     input: join(origem, nome, 'index.ts'), platform: 'browser', logLevel: 'warn', resolve: { alias: { '@': join(raiz, 'src') } },
-    output: { file: join(saida, nome, 'index.ts'), format: 'esm', codeSplitting: false, banner: '// Gerado por scripts/funcoes.mjs a partir de servidor/. Não edite.' },
+    output: { file: join(saida, nome, 'index.ts'), format: 'esm', codeSplitting: false, minify: true, banner: '// Gerado por scripts/funcoes.mjs a partir de servidor/. Não edite.' },
   })));
   return funcoes();
 }
