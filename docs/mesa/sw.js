@@ -1,4 +1,4 @@
-const V='mesa-337e7bdc07d4',F=["./","./assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2","./assets/index-gkvoFMK6.js","./assets/index-r9sxQzam.css","./assets/lora-latin-wght-italic-DBI-iqMr.woff2","./assets/lora-latin-wght-normal-BiLcIKcI.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./livro.bin","./manifest.webmanifest"];
+const V='mesa-7e720cbf90a2',F=["./","./assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2","./assets/index-gkvoFMK6.js","./assets/index-r9sxQzam.css","./assets/lora-latin-wght-italic-DBI-iqMr.woff2","./assets/lora-latin-wght-normal-BiLcIKcI.woff2","./icon-180.png","./icon-192.png","./icon-512.png","./livro.bin","./manifest.webmanifest"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>/^mesa-[0-9a-f]{12}$/.test(x)&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

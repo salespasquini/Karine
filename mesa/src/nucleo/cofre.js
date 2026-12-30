@@ -7,8 +7,9 @@ export async function chaveDoCodigo(codigo, sal) {
 }
 const aes = (chave, uso) => crypto.subtle.importKey('raw', de64(chave), 'AES-GCM', false, [uso]);
 // Arquivo: 16 bytes de sal, 12 de vetor, resto cifrado.
-export async function fechar(bytes, codigo) {
-  const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), k = await aes(await chaveDoCodigo(codigo, sal), 'encrypt');
+// Reaproveitar o sal mantém válida a chave que a casa já guardou no banco.
+export async function fechar(bytes, codigo, sal = crypto.getRandomValues(new Uint8Array(16))) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), k = await aes(await chaveDoCodigo(codigo, sal), 'encrypt');
   const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, bytes)), o = new Uint8Array(28 + c.length); o.set(sal); o.set(iv, 16); o.set(c, 28); return o;
 }
 export const salDe = (arquivo) => arquivo.slice(0, 16);

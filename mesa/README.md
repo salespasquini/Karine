@@ -37,5 +37,5 @@ npm test          # regras: frases, receitas, orçamento, reposição, cifra
 npm run build     # gera ../docs/mesa
 npm run pilha     # duas contas contra o Supabase local do LifeOS (npm run stack:up em ../lifeos, depois aplicar supabase/mesa.sql)
 MESA_CODIGO=... node tests/pilha/fluxo.mjs          # fluxo no navegador, dois aparelhos
-MESA_CODIGO=... node scripts/livro.mjs <pasta>      # refaz livro.bin a partir de uma pasta fora do repositório
+MESA_CODIGO=... node scripts/livro.mjs <pasta>      # refaz livro.bin a partir de uma pasta fora do repositório (mantém a chave se o código for o mesmo)
 ```
