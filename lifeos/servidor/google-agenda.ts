@@ -4,7 +4,7 @@ import { diaExiste, instante, noFuso, somarDias } from '@/domain/calendario';
 import { lerRegra } from '@/domain/recorrencia';
 import { ler, lerTudo } from '@/dados/paginas';
 
-export type AmbienteGoogle = { SUPABASE_URL: string; SUPABASE_ANON_KEY: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_REDIRECT_URL?: string; LIFEOS_WEB_URL?: string; GOOGLE_AUTH_BASE?: string; GOOGLE_TOKEN_BASE?: string; GOOGLE_API_BASE?: string };
+export type AmbienteGoogle = { SUPABASE_URL: string; SUPABASE_ANON_KEY: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string; GOOGLE_REDIRECT_URL?: string; GOOGLE_AGENDA_CASAL?: string; LIFEOS_WEB_URL?: string; GOOGLE_AUTH_BASE?: string; GOOGLE_TOKEN_BASE?: string; GOOGLE_API_BASE?: string };
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, x-supabase-api-version', 'access-control-allow-methods': 'POST, GET, OPTIONS' };
 const responder = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...cors, 'content-type': 'application/json' } });
 class Recusa extends Error { constructor(m: string, public codigo = 'recusa', public status = 400) { super(m); } }
@@ -13,6 +13,9 @@ const ESCOPO = 'https://www.googleapis.com/auth/calendar.events';
 const VOLTA = 'lifeos://google';
 /** Quem começou pela versão web volta para ela. O endereço é fixo: vindo do pedido, serviria para desviar o código. */
 const VOLTA_WEB = 'https://salespasquini.github.io/Karine/lifeos/google';
+const FERIADOS = 'pt.brazilian#holiday@group.v.calendar.google.com';
+/** Marca de que agenda veio. "casal0" é a do casal enquanto não há Nosso Espaço: privada até lá, e trocada pela compartilhada depois. */
+const DO_CASAL = /^casal0?\|/;
 const PASSADO = 30;
 const FUTURO = 180;
 const TEMPO = 45_000;
@@ -44,6 +47,12 @@ const NOSSO = /^lifeos[0-9a-f]{32}(_.*)?$/;
 export const idNoGoogle = (evento: string) => `lifeos${evento.replace(/-/g, '')}`;
 const fusoValido = (f: string | undefined, padrao: string) => { if (!f) return padrao; try { new Intl.DateTimeFormat('en', { timeZone: f }); return f; } catch { return padrao; } };
 const limpar = (t: string | undefined, max: number) => t?.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim().slice(0, max) || null;
+
+/** O mesmo compromisso do casal tem o mesmo id aqui, venha pela conta de quem vier: os dois sincronizando juntos não duplicam. */
+async function idDoCasal(espaco: string, chave: string) {
+  const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`lifeos-casal:${espaco}:${chave}`)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 
 export function deGoogle(g: Item, fuso: string): Campos | null {
   const [i, f] = [g.start, g.end];
@@ -135,53 +144,67 @@ async function emLotes<T>(l: readonly T[], f: (x: T) => Promise<void>, fim: numb
  * Deixa os dois lados iguais. Cada par fica em google_links; o que nasceu lá é importado como privado,
  * o que nasceu aqui vai com um id fixo. Mudou dos dois lados: vale o lado em que nasceu.
  */
-async function sincronizar(db: SupabaseClient, eu: string, g: Google, enviar: boolean, fuso: string) {
+async function sincronizar(db: SupabaseClient, eu: string, g: Google, extras: { casal: Google | null; feriados: Google }, espaco: string | null, enviar: boolean, fuso: string) {
   const fim = Date.now() + TEMPO;
   const agora = Date.now();
   const [de, ate] = [agora - PASSADO * 864e5, agora + FUTURO * 864e5];
   const dentro = (e: Evento) => Date.parse(e.ends_at ?? e.starts_at) > de && Date.parse(e.starts_at) < ate;
-  const [itens, elosLista, eventos] = await Promise.all([
-    g.listar(new Date(de).toISOString(), new Date(ate).toISOString()),
+  const listar = (x: Google) => x.listar(new Date(de).toISOString(), new Date(ate).toISOString());
+  // Sem acesso a uma agenda extra, a principal segue; null impede que o que já veio dela seja tomado por excluído.
+  const extra = (x: Google | null) => (x ? listar(x).catch((e: unknown) => { if (e instanceof ErroGoogle && [400, 403, 404].includes(e.status)) return null; throw e; }) : null);
+  const [itens, itensCasal, itensFeriados, elosLista, eventos] = await Promise.all([
+    listar(g), extra(extras.casal), extra(extras.feriados),
     lerTudo<Elo>((x, y) => db.from('google_links').select('*').order('google_id').range(x, y)),
     lerTudo<Evento>((x, y) => db.from('events').select('*').order('id').range(x, y)),
   ]);
   const elos = new Map(elosLista.map((l) => [l.google_id, l]));
   const comElo = new Set(elosLista.flatMap((l) => (l.event_id ? [l.event_id] : [])));
   const porId = new Map(eventos.map((e) => [e.id, e]));
-  const porExterno = new Map(eventos.filter((e) => e.owner_id === eu && e.external_source === 'google').map((e) => [e.external_id!, e]));
+  const porExterno = new Map(eventos.filter((e) => e.external_source === 'google' && (e.owner_id === eu || DO_CASAL.test(e.external_id ?? ''))).map((e) => [e.external_id!, e]));
   const soltos = new Map(eventos.filter((e) => !e.external_source && !e.recurrence_rule && e.owner_id === eu && !comElo.has(e.id)).map((e) => [assinatura(e), e]));
   const conta = { importados: 0, atualizados: 0, enviados: 0, removidos: 0 };
   const elo = async (l: Omit<Elo, 'ignored'> & { ignored?: boolean }) => { await ler(db.from('google_links').upsert({ user_id: eu, ignored: false, ...l }).select('google_id')); };
   const mudar = async (e: Evento, m: object): Promise<Evento | null> => { const n = await ler<Evento | null>(db.from('events').update(m).eq('id', e.id).eq('updated_at', e.updated_at).select('*').maybeSingle()); if (n) porId.set(n.id, n); return n; };
 
-  const vivos = itens.filter((i) => i.status !== 'cancelled' && !i.attendees?.some((a) => a.self && a.responseStatus === 'declined'));
-  const deLa = new Map(vivos.filter((i) => !NOSSO.test(i.id)).map((i) => [i.id, i]));
+  const valendo = (l: Item[] | null) => (l ?? []).filter((i) => i.status !== 'cancelled' && !i.attendees?.some((a) => a.self && a.responseStatus === 'declined'));
+  const vivos = valendo(itens);
+  type Vindo = { chave: string; i: Item; g: Google; casal: boolean };
+  const vindos = (l: Item[], x: Google, marca = '') => l.map((i): [string, Vindo] => [marca + i.id, { chave: marca + i.id, i, g: x, casal: DO_CASAL.test(marca) }]);
+  const deLa = new Map([
+    ...vindos(vivos.filter((i) => !NOSSO.test(i.id)), g),
+    ...(extras.casal ? vindos(valendo(itensCasal), extras.casal, espaco ? 'casal|' : 'casal0|') : []),
+    ...vindos(valendo(itensFeriados), extras.feriados, 'feriado|'),
+  ]);
+  const lida = (chave: string) => (DO_CASAL.test(chave) ? itensCasal !== null : chave.startsWith('feriado|') ? itensFeriados !== null : true);
   const daqui = new Map(vivos.filter((i) => NOSSO.test(i.id)).map((i) => [i.id, i]));
-  const novos: { i: Item; c: Campos }[] = [];
+  const novos: { v: Vindo; c: Campos }[] = [];
 
-  let tudo = await emLotes([...deLa.values()], async (i) => {
+  let tudo = await emLotes([...deLa.values()], async (v) => {
+    const { chave, i } = v;
     const c = deGoogle(i, fuso);
     if (!c) return;
-    const l = elos.get(i.id);
+    const l = elos.get(chave);
     if (l?.ignored) return;
-    const local = l?.event_id ? porId.get(l.event_id) : porExterno.get(i.id);
+    const local = l?.event_id ? porId.get(l.event_id) : porExterno.get(chave);
     if (l && !local) { await elo({ ...l, event_id: null, ignored: true }); return; }
     if (!local) {
-      const igual = soltos.get(assinatura(c));
-      if (!igual) { novos.push({ i, c }); return; }
+      const achado = soltos.get(assinatura(c));
+      // Uma anotação privada não pode se ligar à agenda que o par também vê.
+      const igual = achado && (!v.casal || achado.visibility === 'shared') ? achado : undefined;
+      if (!igual) { novos.push({ v, c }); return; }
       // Já anotado à mão aqui: liga os dois em vez de repetir.
       soltos.delete(assinatura(c));
-      const n = await mudar(igual, { external_source: 'google', external_id: i.id, external_etag: i.etag });
-      if (n) { comElo.add(n.id); await elo({ google_id: i.id, event_id: n.id, origin: 'google', local_version: n.updated_at, etag: i.etag }); }
+      const n = await mudar(igual, { external_source: 'google', external_id: chave, external_etag: i.etag });
+      if (n) { comElo.add(n.id); await elo({ google_id: chave, event_id: n.id, origin: 'google', local_version: n.updated_at, etag: i.etag }); }
       return;
     }
     if (l && l.etag === i.etag && l.local_version === local.updated_at) return;
-    const base = { google_id: i.id, event_id: local.id, origin: 'google' as const };
+    const base = { google_id: chave, event_id: local.id, origin: 'google' as const };
     if (iguais(local, c)) { await elo({ ...base, local_version: local.updated_at, etag: i.etag }); return; }
     if (l && l.etag === i.etag) {
       try {
         const { summary, description, location, start, end } = paraGoogle(local);
-        const r = await g.corrigir(i.id, { summary, description, location, start, end });
+        const r = await v.g.corrigir(i.id, { summary, description, location, start, end });
         await elo({ ...base, local_version: local.updated_at, etag: r.etag });
         conta.enviados++;
         return;
@@ -196,15 +219,21 @@ async function sincronizar(db: SupabaseClient, eu: string, g: Google, enviar: bo
 
   for (let k = 0; k < novos.length && Date.now() < fim; k += 200) {
     const parte = novos.slice(k, k + 200);
-    const criados = await ler<Evento[]>(db.from('events').upsert(parte.map(({ i, c }) => ({ ...c, visibility: 'private', external_source: 'google', external_id: i.id, external_etag: i.etag })), { onConflict: 'owner_id,external_source,external_id', ignoreDuplicates: true }).select('*'));
+    const linha = ({ v, c }: (typeof novos)[number]) => ({ ...c, external_source: 'google', external_id: v.chave, external_etag: v.i.etag });
+    const juntos = espaco ? await Promise.all(parte.filter((x) => x.v.casal).map(async (x) => ({ ...linha(x), id: await idDoCasal(espaco, x.v.chave), visibility: 'shared' }))) : [];
+    const meus = parte.filter((x) => !espaco || !x.v.casal).map((x) => ({ ...linha(x), visibility: 'private' }));
+    const criados = [
+      ...(meus.length ? await ler<Evento[]>(db.from('events').upsert(meus, { onConflict: 'owner_id,external_source,external_id', ignoreDuplicates: true }).select('*')) : []),
+      ...(juntos.length ? await ler<Evento[]>(db.from('events').upsert(juntos, { onConflict: 'id', ignoreDuplicates: true }).select('*')) : []),
+    ];
     for (const e of criados) { porId.set(e.id, e); comElo.add(e.id); }
-    if (criados.length) await ler(db.from('google_links').upsert(criados.map((e) => ({ user_id: eu, google_id: e.external_id!, event_id: e.id, origin: 'google', local_version: e.updated_at, etag: deLa.get(e.external_id!)!.etag, ignored: false }))).select('google_id'));
+    if (criados.length) await ler(db.from('google_links').upsert(criados.map((e) => ({ user_id: eu, google_id: e.external_id!, event_id: e.id, origin: 'google', local_version: e.updated_at, etag: deLa.get(e.external_id!)!.i.etag, ignored: false }))).select('google_id'));
     conta.importados += criados.length;
     if (k + 200 < novos.length && Date.now() >= fim) tudo = false;
   }
 
   // Sumiu de lá (excluído ou recusado): sai daqui também. Só o que deveria ter vindo na lista.
-  tudo = await emLotes(elosLista.filter((l) => l.origin === 'google' && !l.ignored && !deLa.has(l.google_id)), async (l) => {
+  tudo = await emLotes(elosLista.filter((l) => l.origin === 'google' && !l.ignored && lida(l.google_id) && !deLa.has(l.google_id)), async (l) => {
     const e = l.event_id ? porId.get(l.event_id) : undefined;
     if (e && !dentro(e)) return;
     if (e) { await ler(db.from('events').delete().eq('id', e.id).select('id')); porId.delete(e.id); conta.removidos++; }
@@ -212,9 +241,9 @@ async function sincronizar(db: SupabaseClient, eu: string, g: Google, enviar: bo
   }, fim) && tudo;
 
   const meu = (e: Evento) => e.visibility === 'private' || !e.assigned_to || e.assigned_to === eu;
-  const vaiParaLa = (e: Evento) => meu(e) && !(e.owner_id === eu && e.external_source === 'google');
+  const vaiParaLa = (e: Evento) => meu(e) && !(e.external_source === 'google' && (e.owner_id === eu || DO_CASAL.test(e.external_id ?? '')));
   if (enviar) {
-    const existentes = new Set([...deLa.values()].flatMap((i) => { const c = deGoogle(i, fuso); return c ? [assinatura(c)] : []; }));
+    const existentes = new Set([...deLa.values()].flatMap(({ i }) => { const c = deGoogle(i, fuso); return c ? [assinatura(c)] : []; }));
     tudo = await emLotes([...porId.values()].filter(vaiParaLa), async (e) => {
       const id = idNoGoogle(e.id);
       const l = elos.get(id);
@@ -247,7 +276,7 @@ async function sincronizar(db: SupabaseClient, eu: string, g: Google, enviar: bo
     await ler(db.from('google_links').delete().eq('google_id', l.google_id).select('google_id'));
     conta.removidos++;
   }, fim) && tudo;
-  return { ...conta, completo: tudo };
+  return { ...conta, completo: tudo, semCasal: extras.casal !== null && itensCasal === null };
 }
 
 export async function atenderGoogle(req: Request, amb: AmbienteGoogle): Promise<Response> {
@@ -283,7 +312,8 @@ export async function atenderGoogle(req: Request, amb: AmbienteGoogle): Promise<
         // Se o Google não responder, a ligação some daqui do mesmo jeito.
         await v.abrir(c.token).then((t) => fetch(`${amb.GOOGLE_TOKEN_BASE ?? 'https://oauth2.googleapis.com'}/revoke`, { method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: t }) })).catch(() => undefined);
       }
-      if (corpo.apagar === true) await ler(db.from('events').delete().eq('owner_id', eu).eq('external_source', 'google').select('id'));
+      // A agenda do casal é dos dois: desligar a conta de um não tira nada do outro.
+      if (corpo.apagar === true) await ler(db.from('events').delete().eq('owner_id', eu).eq('external_source', 'google').not('external_id', 'like', 'casal|%').select('id'));
       await ler(db.from('google_links').delete().eq('user_id', eu).select('google_id'));
       await ler(db.from('google_connections').delete().eq('user_id', eu).select('user_id'));
       return responder({ ok: true });
@@ -311,9 +341,10 @@ export async function atenderGoogle(req: Request, amb: AmbienteGoogle): Promise<
     // Uma sincronização por pessoa: duas ao mesmo tempo disputariam os mesmos compromissos.
     if (!(await ler<boolean>(db.rpc('google_take_turn')))) return responder({ ok: true, em_andamento: true });
     try {
-      const [atual, prefs] = await Promise.all([conexao(), ler<{ timezone: string }>(db.from('user_preferences').select('timezone').eq('user_id', eu).single())]);
-      const r = await sincronizar(db, eu, new Google(amb, acesso, atual!.calendar_id), atual!.send_mine, prefs.timezone);
-      await salvar({ synced_at: new Date().toISOString(), syncing_until: null, last_error: null });
+      const [atual, prefs, membro] = await Promise.all([conexao(), ler<{ timezone: string }>(db.from('user_preferences').select('timezone').eq('user_id', eu).single()), ler<{ household_id: string } | null>(db.from('household_members').select('household_id').eq('user_id', eu).maybeSingle())]);
+      const idCasal = amb.GOOGLE_AGENDA_CASAL?.trim();
+      const { semCasal, ...r } = await sincronizar(db, eu, new Google(amb, acesso, atual!.calendar_id), { casal: idCasal ? new Google(amb, acesso, idCasal) : null, feriados: new Google(amb, acesso, FERIADOS) }, membro?.household_id ?? null, atual!.send_mine, prefs.timezone);
+      await salvar({ synced_at: new Date().toISOString(), syncing_until: null, last_error: semCasal ? 'Esta conta do Google não conseguiu abrir a agenda do casal. Confira se ela está compartilhada com esta conta.' : null });
       return responder({ ok: true, ...r });
     } catch (e) {
       await salvar({ syncing_until: null, last_error: 'Não deu para sincronizar. O app tenta de novo sozinho.' }).catch(() => undefined);

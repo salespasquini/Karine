@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { instante, noFuso, somarDias } from '@/domain/calendario';
 import { atenderGoogle, idNoGoogle } from '../../servidor/google-agenda';
-import { casal, ok, type Pessoa } from './apoio';
+import { cadastrar, casal, limpar, ok, type Pessoa } from './apoio';
 import { abrirGoogle, type GoogleFalso } from './google-falso.mjs';
 
 const env = JSON.parse(readFileSync(new URL('../../.stack/env.json', import.meta.url), 'utf8')) as { url: string; anon: string };
@@ -171,5 +171,96 @@ describe('sincronizar', () => {
     await chamar(karine, { acao: 'desligar', apagar: true });
     expect(await todos(karine)).toEqual([]);
     expect(g.eventos.has('a1')).toBe(true);
+  });
+
+});
+
+describe('agenda do casal e feriados', () => {
+  const C = 'casal@teste';
+  const nosso = (id: string, m: object = {}) => g.por({ id, summary: 'Jantar', start: { dateTime: em(1, '20:00'), timeZone: fuso }, end: { dateTime: em(1, '22:00'), timeZone: fuso }, ...m }, C);
+  const titulos = async (p: Pessoa) => (await todos(p)).map((e: { title: string }) => e.title).sort();
+
+  it('a do casal aparece para os dois, uma vez só, sem ir para a principal; a principal segue privada', async () => {
+    la('a1'); nosso('c1'); nosso('c2', { summary: 'Cinema' }); nosso('c3', { summary: 'Praia' });
+    expect(await ligar(karine)).toMatchObject({ importados: 4, completo: true });
+    expect(await titulos(bruno)).toEqual(['Cinema', 'Jantar', 'Praia']);
+    g.eventos.delete('a1');
+    await ligar(bruno);
+    for (const p of [karine, bruno, karine, bruno]) expect(await sinc(p)).toMatchObject({ importados: 0, enviados: 0 });
+    expect(await titulos(bruno)).toEqual(['Cinema', 'Jantar', 'Praia']);
+    expect(g.escritas()).toEqual([]);
+  });
+
+  it('os dois ligando ao mesmo tempo não duplicam', async () => {
+    for (let n = 0; n < 7; n++) nosso(`c${n}`, { summary: `Plano ${n}` });
+    await Promise.all([ligar(karine), ligar(bruno)]);
+    await Promise.all([sinc(karine), sinc(bruno)]);
+    expect(await titulos(karine)).toHaveLength(7);
+    expect(await titulos(bruno)).toHaveLength(7);
+  });
+
+  it('mudança de qualquer um vai para a agenda do casal, e a de lá chega; excluído lá sai dos dois', async () => {
+    nosso('c1'); nosso('c2', { summary: 'Cinema' });
+    await ligar(karine); await ligar(bruno);
+    const jantar = (await todos(bruno)).find((e: { title: string }) => e.title === 'Jantar');
+    await ok(bruno.c.from('events').update({ title: 'Jantar fora' }).eq('id', jantar.id).select());
+    expect(await sinc(bruno)).toMatchObject({ enviados: 1 });
+    expect(g.eventos.get(`${C}/c1`)!.summary).toBe('Jantar fora');
+    expect(await sinc(karine)).toMatchObject({ enviados: 0, atualizados: 0 });
+    nosso('c1', { summary: 'Jantar em casa' });
+    await sinc(karine); await sinc(bruno);
+    expect(await titulos(bruno)).toEqual(['Cinema', 'Jantar em casa']);
+    g.eventos.delete(`${C}/c2`);
+    await sinc(bruno); await sinc(karine);
+    expect(await titulos(karine)).toEqual(['Jantar em casa']);
+    const e = (await todos(karine))[0];
+    await ok(karine.c.from('events').delete().eq('id', e.id).select());
+    await sinc(karine); await sinc(bruno);
+    expect([await titulos(bruno), g.eventos.has(`${C}/c1`)]).toEqual([[], true]);
+  });
+
+  it('anotação privada igual não se liga à do casal', async () => {
+    const e = await criar(karine, { title: 'jantar', description: 'surpresa', starts_at: em(1, '20:00'), ends_at: em(1, '22:00') });
+    nosso('c1');
+    await ligar(karine); await sinc(karine);
+    expect(await ok(karine.c.from('events').select('visibility, external_id').eq('id', e.id).single())).toEqual({ visibility: 'private', external_id: null });
+    expect((await todos(bruno)).map((x: { description: string | null }) => x.description)).toEqual([null]);
+  });
+
+  it('sem acesso à do casal: avisa, mantém o que já veio e segue com a principal', async () => {
+    nosso('c1');
+    await ligar(karine);
+    g.negadas.add(C); la('a1');
+    expect(await sinc(karine)).toMatchObject({ importados: 1, removidos: 0 });
+    expect(await titulos(karine)).toEqual(['Aula', 'Jantar']);
+    expect((await ok(karine.c.from('google_connections').select('last_error').single())).last_error).toMatch(/agenda do casal/);
+    g.negadas.clear(); await sinc(karine);
+    expect((await ok(karine.c.from('google_connections').select('last_error').single())).last_error).toBeNull();
+    await chamar(karine, { acao: 'desligar', apagar: true });
+    expect(await titulos(bruno)).toEqual(['Jantar']);
+  });
+
+  it('antes do Nosso Espaço fica privada; depois passa a ser dos dois, sem repetir', async () => {
+    await limpar();
+    const so = await cadastrar('Ana');
+    nosso('c1');
+    await ligar(so);
+    expect(await todos(so)).toMatchObject([{ title: 'Jantar', visibility: 'private' }]);
+    await ok(so.c.rpc('create_household'));
+    await sinc(so); await sinc(so);
+    expect(await todos(so)).toMatchObject([{ title: 'Jantar', visibility: 'shared' }]);
+  });
+
+  it('feriados vêm privados e só para consulta', async () => {
+    const F = 'pt.brazilian#holiday@group.v.calendar.google.com';
+    g.por({ id: 'f1', summary: 'Carnaval', start: { date: somarDias(hoje, 3) }, end: { date: somarDias(hoje, 4) } }, F);
+    g.soLeitura.add(`${F}/f1`);
+    await ligar(karine);
+    const e = (await todos(karine))[0];
+    expect(e).toMatchObject({ title: 'Carnaval', all_day: true, visibility: 'private' });
+    await ok(karine.c.from('events').update({ title: 'Outro' }).eq('id', e.id).select());
+    await sinc(karine);
+    expect(await titulos(karine)).toEqual(['Carnaval']);
+    expect(await todos(bruno)).toEqual([]);
   });
 });

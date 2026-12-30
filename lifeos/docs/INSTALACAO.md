@@ -55,6 +55,7 @@ Opcional: um notebook com Windows e placa NVIDIA pode rodar um modelo aberto par
 3. Mude a situação de *Testing* para *In production*. Em *Testing*, o acesso [vence a cada 7 dias](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview). O Google pode mostrar um aviso de app não verificado na hora de ligar; confira ali o que ele exige para uso pessoal.
 4. Crie uma credencial *OAuth client ID* do tipo *Web application*, com este endereço de retorno: `https://SEU-PROJETO.supabase.co/functions/v1/google`.
 5. No Supabase, em *Edge Functions → Secrets*, adicione `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, e rode `npm run funcoes:publicar`.
+   - Opcional, para uma agenda do Google que os dois usam: `GOOGLE_AGENDA_CASAL` com o *ID da agenda* (Google Agenda → configurações da agenda → *Integrar agenda*). Os compromissos dela aparecem para os dois, e mudanças vão e voltam. Os feriados do Brasil vêm sozinhos, só para consulta.
 
 Trocar o `GOOGLE_CLIENT_SECRET` depois obriga cada pessoa a ligar a conta de novo.
 

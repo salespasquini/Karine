@@ -16,12 +16,12 @@ const abrir = (porta, f) => new Promise((ok, erro) => {
 
 export async function abrirGoogle() {
   const g = {
-    eventos: new Map(), pedidos: [], codigos: new Map(), valido: true, soLeitura: new Set(), falhar: 0, n: 0,
+    eventos: new Map(), pedidos: [], codigos: new Map(), valido: true, soLeitura: new Set(), negadas: new Set(), falhar: 0, n: 0,
     /** Alguém mexeu pelo site do Google. */
-    por(e) { const x = { status: 'confirmed', ...g.eventos.get(e.id), ...e, etag: `"${++g.n}"` }; g.eventos.set(x.id, x); return x; },
+    por(e, agenda = 'primary') { const k = agenda === 'primary' ? e.id : `${agenda}/${e.id}`; const x = { status: 'confirmed', ...g.eventos.get(k), ...e, agenda, etag: `"${++g.n}"` }; g.eventos.set(k, x); return x; },
     /** O aceite na tela do Google: devolve o que ele mandaria de volta. */
     aceitar(url) { const p = new URL(url).searchParams; const code = `c${++g.n}`; g.codigos.set(code, { desafio: p.get('code_challenge'), volta: p.get('redirect_uri') }); return { code, state: p.get('state') }; },
-    limpar() { g.eventos.clear(); g.pedidos.length = 0; g.codigos.clear(); g.valido = true; g.soLeitura.clear(); g.falhar = 0; },
+    limpar() { g.eventos.clear(); g.pedidos.length = 0; g.codigos.clear(); g.valido = true; g.soLeitura.clear(); g.negadas.clear(); g.falhar = 0; },
     escritas: () => g.pedidos.filter((p) => p.caminho.startsWith('/calendar') && p.metodo !== 'GET'),
   };
   g.fechar = await abrir(54430, (req, url, corpo) => {
@@ -38,19 +38,22 @@ export async function abrirGoogle() {
     }
     if (req.headers.authorization !== 'Bearer acesso') return [401, { error: { errors: [{ reason: 'authError' }] } }];
     if (g.falhar > 0) { g.falhar--; return [503, {}]; }
-    const id = decodeURIComponent(url.pathname.split('/events')[1]?.slice(1) ?? '');
+    const agenda = decodeURIComponent(/calendars\/([^/]+)\/events/.exec(url.pathname)?.[1] ?? '');
+    if (g.negadas.has(agenda)) return [404, { error: { errors: [{ reason: 'notFound' }] } }];
+    const nu = decodeURIComponent(url.pathname.split('/events')[1]?.slice(1) ?? '');
+    const id = agenda === 'primary' ? nu : `${agenda}/${nu}`;
     const d = corpo ? JSON.parse(corpo) : null;
     if (req.method === 'GET') {
       // Páginas de dois, para a função precisar juntar.
-      const l = [...g.eventos.values()].filter((e) => e.status !== 'cancelled' && !e.recurrence?.length);
+      const l = [...g.eventos.values()].filter((e) => e.agenda === agenda && e.status !== 'cancelled' && !e.recurrence?.length);
       const i = Number(url.searchParams.get('pageToken') ?? 0);
       return [200, { items: l.slice(i, i + 2), ...(i + 2 < l.length ? { nextPageToken: String(i + 2) } : {}) }];
     }
-    if (req.method === 'POST') return g.eventos.has(d.id) ? [409, { error: { errors: [{ reason: 'duplicate' }] } }] : [200, g.por(d)];
+    if (req.method === 'POST') return g.eventos.has(d.id) ? [409, { error: { errors: [{ reason: 'duplicate' }] } }] : [200, g.por(d, agenda)];
     if (!g.eventos.has(id)) return [404, { error: { errors: [{ reason: 'notFound' }] } }];
     if (g.soLeitura.has(id)) return [403, { error: { errors: [{ reason: 'forbidden' }] } }];
     if (req.method === 'DELETE') { g.eventos.delete(id); return [204]; }
-    return [200, g.por({ id, ...d })];
+    return [200, g.por({ id: nu, ...d }, agenda)];
   });
   return g;
 }

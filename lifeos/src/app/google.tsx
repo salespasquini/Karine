@@ -37,7 +37,7 @@ export default function Google() {
   });
   const desligar = async () => {
     if (!(await confirmar('Desligar a Google Agenda?', 'O LifeOS perde o acesso. O que já foi enviado continua no Google.', 'Desligar', true))) return;
-    const apagar = await confirmar('Tirar do LifeOS o que veio do Google?', 'Seus compromissos continuam na Google Agenda.', 'Tirar', true);
+    const apagar = await confirmar('Tirar do LifeOS o que veio do Google?', 'Seus compromissos continuam na Google Agenda. O que veio da agenda do casal fica, porque é de vocês dois.', 'Tirar', true);
     void envio.enviar(async () => { await desligarGoogle(apagar); setResultado(null); });
   };
   const g = dados?.g;
@@ -48,7 +48,7 @@ export default function Google() {
       {erro && !dados ? <Falha texto={erro} tentar={recarregar} /> : !dados ? <ActivityIndicator color={cores.suave} accessibilityLabel="Carregando" /> : !g?.ligada ? (
         <Cartao>
           {g?.last_error ? <Texto cor={cores.erro}>{g.last_error}</Texto> : null}
-          <Texto>Os compromissos da sua agenda principal passam a aparecer aqui, privados. Os seus daqui vão para lá.</Texto>
+          <Texto>Os compromissos da sua agenda principal passam a aparecer aqui, privados. Os seus daqui vão para lá. A agenda do casal, quando configurada, aparece para vocês dois.</Texto>
           <Texto>Cada pessoa liga a própria conta. Seu par não vê a sua agenda do Google, a menos que você compartilhe um compromisso.</Texto>
           <Botao titulo="Ligar minha Google Agenda" ocupado={envio.ocupado} onPress={() => fazer(ligarGoogle)} />
         </Cartao>

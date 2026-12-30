@@ -120,7 +120,7 @@ async function subir() {
   rodar('lifeos-funcoes', 'supabase/edge-runtime:v1.69.5', {
     SUPABASE_URL: `http://host.docker.internal:${PORTA + 8}`, SUPABASE_ANON_KEY: chaves.anon,
     // O mesmo vale para o Google (PORTA + 9) e para o push da Expo (PORTA + 10, logo abaixo).
-    GOOGLE_CLIENT_ID: 'cliente-de-teste', GOOGLE_CLIENT_SECRET: 'segredo-de-teste', ...Object.fromEntries(['AUTH', 'TOKEN', 'API'].map((x) => [`GOOGLE_${x}_BASE`, `http://host.docker.internal:${PORTA + 9}`])),
+    GOOGLE_CLIENT_ID: 'cliente-de-teste', GOOGLE_CLIENT_SECRET: 'segredo-de-teste', GOOGLE_AGENDA_CASAL: 'casal@teste', ...Object.fromEntries(['AUTH', 'TOKEN', 'API'].map((x) => [`GOOGLE_${x}_BASE`, `http://host.docker.internal:${PORTA + 9}`])),
   }, ['-p', `127.0.0.1:${PORTA + 6}:9000`, '--add-host', 'host.docker.internal:host-gateway', '-v', `${funcoes}:/home/deno/functions:ro`],
   ['start', '--main-service', '/home/deno/functions/main']);
 
