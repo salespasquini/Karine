@@ -149,3 +149,15 @@ describe('pausa da limpeza de pele', () => {
     const so = { ...c, products: c.products.filter((p) => !['spf', 'spf2'].includes(p.id)) }; expect(ids(D, 'manha', so)).toContain('spfalc');
   });
 });
+
+describe('reaplicação opcional do protetor', () => {
+  const all = [0, 1, 2, 3, 4, 5, 6];
+  const ps = [P('a-bastao', 'Bastão Sol', 'MarcaA', 'protecao', ['protetor']), P('fluido', 'Fluido Sol', 'MarcaB', 'protecao', ['protetor', 'alcool']), P('calmo', 'Calmo Sol', 'MarcaC', 'protecao', ['protetor', 'pantenol']), P('reserva', 'Reserva Sol', 'MarcaD', 'protecao', ['protetor'])];
+  const st = [{ id: 'principal', title: 'Protetor', period: 'manha', order: 50, days: all, options: ['fluido', 'reserva', 'calmo'], selected: 'fluido', active: true }, { id: 'reaplicar', title: 'Reaplicar', period: 'manha', order: 55, days: all, options: ['a-bastao'], selected: 'a-bastao', active: true, optional: true }];
+  const run = (type, list = ps, date = '2027-01-07') => stepsFor(date, 'manha', { products: list, steps: st, settings: {}, overrides: type ? [{ type, start: '2027-01-04', end: '2027-01-10' }] : [] }).map((s) => s.product.id);
+  it('não troca o principal nem repete o calmante', () => {
+    expect(run()).toEqual(['fluido', 'a-bastao']);
+    for (const t of ['recuperacao', 'limpeza_pro']) expect(run(t)).toEqual(['calmo', 'a-bastao']);
+  });
+  it('sem o calmante, o principal usa a própria reserva antes do bastão', () => expect(run('limpeza_pro', ps.filter((p) => p.id !== 'calmo'))).toEqual(['reserva', 'a-bastao']));
+});

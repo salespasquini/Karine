@@ -49,7 +49,9 @@ export function stepsFor(date, period, ctx) {
     if (ov.type !== 'evento') out = out.filter((s) => ['limpeza', 'hidratacao', 'protecao', 'espinha'].includes(s.product.category));
     const swap = (cat, tags) => {
       const alt = products.find((p) => p.status === 'em_uso' && p.category === cat && tags.every((t) => p.actives.includes(t)));
-      if (alt) out = out.map((s) => s.product.category === cat && !s.product.local && s.id !== 'n-labios' ? { ...s, product: alt, amount: cat === 'protecao' ? s.amount : 'Camada fina' } : s);
+      // Reaplicação opcional e sem irritantes fica como está: trocar repetiria o protetor principal
+      const keep = (s) => cat === 'protecao' && s.optional && !s.product.actives.some((a) => ['alcool', 'fragrancia'].includes(a));
+      if (alt) out = out.map((s) => s.product.category === cat && !keep(s) && !s.product.local && s.id !== 'n-labios' ? { ...s, product: alt, amount: cat === 'protecao' ? s.amount : 'Camada fina' } : s);
     };
     if (period === 'manha' && ov.type !== 'evento') swap('protecao', ['protetor', 'pantenol']);
     if (period === 'noite') {

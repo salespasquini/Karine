@@ -37,7 +37,7 @@ export function applyCleaning(list, date, period, ov, products, byId) {
     if (allowed(s.product, date, period, ov)) return s;
     if (s.product.category === 'protecao' && !isLip(s.product)) {
       // Nunca fica sem protetor: calmante primeiro, depois qualquer outro liberado
-      const alts = products.filter((p) => p.category === 'protecao' && !isLip(p) && ok(p)), alt = alts.find((p) => has(p, 'pantenol')) || alts[0];
+      const alts = products.filter((p) => p.category === 'protecao' && !isLip(p) && ok(p)), alt = alts.find((p) => has(p, 'pantenol')) || alts.find((p) => s.options.includes(p.id)) || alts[0];
       return alt ? { ...s, product: alt } : s;
     }
     const alt = ['limpeza', 'hidratacao'].includes(s.product.category) && s.options.map((id) => byId[id]).find(ok);
