@@ -37,6 +37,10 @@ A pasta `closet/` é outro app, independente, publicado em `/closet/`. Veja [clo
 
 A pasta `lifeos/` é outro app, independente, de organização pessoal e do casal. Veja [lifeos/README.md](lifeos/README.md).
 
+## Mesa para Dois
+
+A pasta `mesa/` é outro app, independente, com estoque, receitas e compras da casa, publicado em `/mesa/`. Veja [mesa/README.md](mesa/README.md).
+
 ## Desenvolvimento
 
 ```

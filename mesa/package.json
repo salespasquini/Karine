@@ -1,0 +1,22 @@
+{
+  "name": "mesa-para-dois",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-sw.mjs",
+    "test": "vitest run",
+    "pilha": "PILHA=1 vitest run tests/pilha"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@preact/preset-vite": "^2.10.6",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

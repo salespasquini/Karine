@@ -1,0 +1,40 @@
+# Mesa para Dois
+
+App da cozinha para duas pessoas: estoque, "O que vamos comer hoje?", receitas, semana e lista de compras, com sincronização em tempo real. Independente dos outros apps desta pasta, publicado em `/mesa/`. Preact, Vite e Supabase.
+
+## Privacidade
+
+- O endereço do banco não está no código. Cada aparelho recebe o seu, por convite ou digitado.
+- Estoque, lista, preferências e histórico ficam só no Supabase da casa, atrás de login e RLS.
+- `public/livro.bin` traz receitas e gostos cifrados (AES-256-GCM, chave derivada do código com PBKDF2). O código não está no repositório. Digitado uma vez, a chave fica no banco e vale para os dois.
+- Nada é enviado a serviços de terceiros. Não há IA nem API paga: sugestões e reposição são regras em `src/nucleo/`.
+
+## Instalar
+
+1. O projeto Supabase precisa ter o [LifeOS](../lifeos/README.md): a Mesa usa as mesmas contas e o mesmo Nosso Espaço.
+2. No SQL Editor, cole `supabase/mesa.sql` inteiro e toque em Run. Só cria tabelas `mesa_*`; rodar de novo não muda nada.
+3. No iPhone, abra `/mesa/` no Safari → Compartilhar → Adicionar à Tela de Início. Abra pelo ícone, conecte e entre.
+
+## Como funciona
+
+- **Quantidade** só muda por funções do banco, que somam no valor atual e registram quem mexeu. Quantidade vazia quer dizer "tem", sem número.
+- **Orçamento** compara com o que falta comprar. O que é vendido fechado conta a embalagem inteira. Preços são estimativas em `src/nucleo/catalogo.js`, corrigíveis no app.
+- **Reposição** só fala depois de 3 dias de compra do mesmo item em pelo menos 14 dias. "Já tínhamos em casa", ajustes e movimentos desfeitos não contam.
+- Sem internet o app abre a última cópia, só para consulta.
+
+## Limites
+
+- Plano gratuito do Supabase: o projeto pausa após cerca de 7 dias sem uso e não tem cópia automática. Em Preferências há "Guardar uma cópia dos dados".
+- Se as duas pessoas saírem do Nosso Espaço no LifeOS, a casa é apagada, e os dados da Mesa vão junto.
+- A lista de compras do LifeOS é outra e não se mistura com esta.
+
+## Desenvolvimento
+
+```
+npm run dev
+npm test          # regras: frases, receitas, orçamento, reposição, cifra
+npm run build     # gera ../docs/mesa
+npm run pilha     # duas contas contra o Supabase local do LifeOS (npm run stack:up em ../lifeos, depois aplicar supabase/mesa.sql)
+MESA_CODIGO=... node tests/pilha/fluxo.mjs          # fluxo no navegador, dois aparelhos
+MESA_CODIGO=... node scripts/livro.mjs <pasta>      # refaz livro.bin a partir de uma pasta fora do repositório
+```

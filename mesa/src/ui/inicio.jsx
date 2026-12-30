@@ -1,0 +1,26 @@
+import { useMemo, useState } from 'preact/hooks';
+import { nomeDe, useCasa } from '../casa.js';
+import { avaliar, daGeladeira, REFEICOES, somarEstoque } from '../nucleo/cozinha.js';
+import { isoLocal, quandoVence } from '../nucleo/datas.js';
+import { Decidir, refeicaoDaHora, SemLivro, useContas } from './receitas.jsx';
+import { Reposicao } from './lista.jsx';
+import { DespensaBase } from './itens.jsx';
+import { Chip, Icone, Pagina, Receita, Sec, Serra, Vazio } from './pecas.jsx';
+export function Inicio({ abrir, abrirConta, ir }) {
+  const s = useCasa(), ctx = useContas(); const [decidir, setDecidir] = useState(null), [mais, setMais] = useState(null), [base, setBase] = useState(false); const h = new Date().getHours(), pend = s.compras.filter((c) => !c.comprado_em).length;
+  const g = useMemo(() => (s.livro ? daGeladeira(s.livro.receitas, ctx) : null), [s.livro, ctx]), plano = s.plano.filter((p) => p.dia === isoLocal()).map((p) => ({ ...p, r: s.livro?.receitas.find((r) => r.id === p.receita) })).filter((p) => p.r);
+  const vencidos = s.itens.filter((i) => i.validade && !i.acabou_em && i.validade < isoLocal());
+  return <main class="tela"><div class="linha entre" style="margin-bottom:16px"><div><h1>{h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, {s.nomes[s.eu] ?? 'casa'}</h1><div class="fio" /></div><button class="redondo" aria-label="Preferências" onClick={abrirConta}><Icone n="gente" /></button></div>
+    {s.livro ? <section class="capa"><h2>O que vamos comer hoje?</h2><p>Escolham a refeição. Eu olho o estoque primeiro.</p><div class="refs">{REFEICOES.map(([k, n]) => <button onClick={() => setDecidir(k)} style={k === refeicaoDaHora() ? 'background:#f0d28b' : ''}>{n}</button>)}</div><Serra /></section> : <SemLivro abrirConta={abrirConta} />}
+    {plano.length > 0 && <Sec titulo="Planejado para hoje"><div class="pilha">{plano.map((p) => <Receita min a={{ ...avaliar(p.r, somarEstoque(s.itens), ctx.precos), motivos: [REFEICOES.find(([k]) => k === p.refeicao)[1]] }} abrir={abrir} />)}</div></Sec>}
+    {s.itens.length === 0 ? <div class="carta" style="margin-top:24px"><Vazio icone="estoque" titulo="Vamos montar o estoque?"><p>As sugestões usam só o que vocês registrarem. Comecem marcando o que já tem em casa.</p><button class="btn forte" onClick={() => setBase(true)}>Marcar o que já temos</button></Vazio></div> : <>
+      {vencidos.length > 0 && <p class="aviso" style="margin:20px 0 0">Passou da validade: {vencidos.map((i) => i.nome).join(', ')}. Confiram antes de usar.</p>}
+      {g?.vencendo.length > 0 && <Sec titulo="Usar logo"><div class="itens">{g.vencendo.slice(0, 4).map((v) => <button class="item" style="width:100%;padding-right:14px" onClick={() => setMais({ titulo: nomeDe(v.k), l: v.receitas })}><span class="corpo"><b>{v.item.nome}</b><span class="peq" style="color:var(--tijolo)">{quandoVence(v.validade, isoLocal()).replace(/^./, (c) => c.toUpperCase())}</span></span><span class="peq suave">{v.receitas.length ? `${v.receitas.length} ${v.receitas.length === 1 ? 'ideia' : 'ideias'}` : 'Sem receita'}</span></button>)}</div></Sec>}
+      {g && <Sec titulo="O que tem na geladeira?" acao={(g.agora.length > 3 || g.quase.length > 0) && <button class="link" onClick={() => setMais({ geladeira: true })}>Ver tudo</button>}><div class="pilha">{(g.agora.length ? g.agora : g.quase).slice(0, 3).map((a) => <Receita min a={a} abrir={abrir} />)}</div>{!g.agora.length && !g.quase.length && <p class="suave">Com o que está registrado, ainda não fecha nenhuma receita. Registrar temperos e básicos ajuda bastante. <button class="link" style="margin:0" onClick={() => setBase(true)}>Marcar o que já temos</button></p>}</Sec>}</>}
+    <Reposicao limite={3} />
+    <button class="carta linha entre" style="margin-top:24px;display:flex" onClick={() => ir('lista')}><span class="linha"><span class="redondo"><Icone n="lista" /></span><span><b>Lista de compras</b><br /><span class="peq suave">{pend ? `${pend} ${pend === 1 ? 'pendente' : 'pendentes'}` : 'Nada pendente'}</span></span></span><span class="suave">›</span></button>
+    {decidir && <Decidir inicial={decidir} fechar={() => setDecidir(null)} abrir={abrir} />}{base && <DespensaBase fechar={() => setBase(false)} />}
+    {mais && <Pagina nome="Sugestões" fechar={() => setMais(null)}>{mais.geladeira ? <Geladeira g={g} abrir={abrir} /> : <><h1 style="margin:14px 0 16px">Ideias com {mais.titulo.toLowerCase()}</h1><div class="pilha">{mais.l.map((a) => <Receita min a={a} abrir={abrir} />)}</div>{!mais.l.length && <p class="suave">Nenhuma receita do livro usa este item.</p>}</>}</Pagina>}
+  </main>;
+}
+function Geladeira({ g, abrir }) { const [aba, setAba] = useState(g.agora.length ? 'agora' : 'quase'), l = g[aba]; return <><h1 style="margin:14px 0 16px">O que tem na geladeira?</h1><div class="chips quebra"><Chip on={aba === 'agora'} f={() => setAba('agora')}>Dá para fazer agora ({g.agora.length})</Chip><Chip on={aba === 'quase'} f={() => setAba('quase')}>Falta 1 ou 2 ({g.quase.length})</Chip></div><div class="pilha" style="margin-top:16px">{l.slice(0, 40).map((a) => <Receita min a={a} abrir={abrir} />)}{!l.length && <p class="suave">Nada por enquanto.</p>}</div></>; }
