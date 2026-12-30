@@ -1,11 +1,13 @@
 -- Mesa para Dois · estoque, lista, receitas e preferências da casa.
 -- Cole tudo no SQL Editor do projeto Supabase que já tem o LifeOS e toque em Run. Usa as mesmas contas e o mesmo Nosso Espaço.
--- Só cria tabelas novas (mesa_*). Não muda nada do que já existe. Ou entra tudo, ou não entra nada.
+-- Só cria coisas novas (mesa_*) e pode ser rodado de novo sem medo: não apaga nem muda dados. Ou entra tudo, ou não entra nada.
 begin;
 do $mesa$ begin
   if to_regclass('public.household_members') is null then raise exception 'Este projeto ainda não tem o LifeOS. Confira se você abriu o projeto certo.'; end if;
-  if to_regclass('public.mesa_itens') is not null then raise exception 'A Mesa para Dois já está instalada. Nada foi mudado.'; end if;
 end $mesa$;
+
+-- ===== 1. Base: só na primeira vez =====
+do $primeira$ begin if to_regclass('public.mesa_itens') is null then execute $base$
 
 create table public.mesa_itens (
   id uuid primary key default gen_random_uuid(),
@@ -324,6 +326,97 @@ revoke execute on function public.mesa_adicionar(jsonb, text), public.mesa_mudar
   public.mesa_desfazer(bigint), public.mesa_preparar(text, date, int, text, jsonb), public.mesa_listar(jsonb), public.mesa_comprei(uuid, boolean) from public, anon;
 grant execute on function public.mesa_adicionar(jsonb, text), public.mesa_mudar(uuid, numeric, text), public.mesa_acabou(uuid), public.mesa_definir(uuid, numeric, text),
   public.mesa_desfazer(bigint), public.mesa_preparar(text, date, int, text, jsonb), public.mesa_listar(jsonb), public.mesa_comprei(uuid, boolean) to authenticated;
+$base$; end if; end $primeira$;
+
+-- ===== 2. Proteções: cópia de segurança e sinal diário =====
+alter table public.mesa_config add column if not exists copia_em timestamptz;
+
+-- Ao restaurar, a autoria e as datas da cópia são mantidas. Só mesa_restaurar liga este modo.
+create or replace function app_private.mesa_carimbo() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if current_setting('mesa.restaurando', true) = 'sim' then return new; end if;
+  if tg_op = 'INSERT' then
+    return jsonb_populate_record(new, jsonb_build_object('household_id', app_private.my_household(), 'created_by', auth.uid(), 'updated_by', auth.uid(), 'updated_at', now()));
+  end if;
+  -- Conta apagada: as chaves estrangeiras limpam a autoria sem ninguém logado.
+  if auth.uid() is null then return new; end if;
+  return jsonb_populate_record(new, jsonb_strip_nulls(jsonb_build_object('household_id', old.household_id, 'updated_by', auth.uid(), 'updated_at', now())));
+end $$;
+
+-- Traz da cópia o que não existe mais aqui. Nunca apaga nem sobrescreve o que já existe.
+create or replace function public.mesa_restaurar(p_copia jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare h uuid := app_private.mesa_casa(); t text; r jsonb := '{}'; n int; c jsonb;
+begin
+  if p_copia ->> 'app' is distinct from 'mesa-para-dois' then raise exception 'Este arquivo não é uma cópia da Mesa.'; end if;
+  foreach t in array array['itens', 'compras', 'marcas', 'preparos', 'plano', 'movimentos'] loop
+    if jsonb_typeof(p_copia -> t) is distinct from 'array' or jsonb_array_length(p_copia -> t) > 20000 then raise exception 'A cópia está incompleta. Nada foi mudado.'; end if;
+  end loop;
+  perform 1 from public.households where id = h for update;
+  perform set_config('mesa.restaurando', 'sim', true);
+  create temp table mesa_gente on commit drop as select id from public.profiles;
+  -- A casa é sempre a de quem restaura; autoria de conta que não existe mais fica em branco.
+  p_copia := (select jsonb_object_agg(k, case when jsonb_typeof(v) = 'array' then (select coalesce(jsonb_agg(x || jsonb_build_object('household_id', h)
+      || (select coalesce(jsonb_object_agg(q, null), '{}') from unnest(array['created_by', 'updated_by', 'comprado_por', 'por']) q where x ->> q is not null and not exists (select 1 from pg_temp.mesa_gente g where g.id::text = x ->> q))), '[]') from jsonb_array_elements(v) x) else v end) from jsonb_each(p_copia) e(k, v));
+  insert into public.mesa_itens select x.* from jsonb_populate_recordset(null::public.mesa_itens, p_copia -> 'itens') x
+    where not exists (select 1 from public.mesa_itens i where i.household_id = h and i.chave = x.chave and i.local = x.local) on conflict do nothing;
+  get diagnostics n = row_count; r := r || jsonb_build_object('itens', n);
+  insert into public.mesa_compras select x.* from jsonb_populate_recordset(null::public.mesa_compras, p_copia -> 'compras') x
+    where x.guardado_em is null and not exists (select 1 from public.mesa_compras i where i.household_id = h and i.chave = x.chave and i.guardado_em is null) on conflict do nothing;
+  get diagnostics n = row_count; r := r || jsonb_build_object('compras', n);
+  insert into public.mesa_marcas select x.* from jsonb_populate_recordset(null::public.mesa_marcas, p_copia -> 'marcas') x on conflict do nothing;
+  get diagnostics n = row_count; r := r || jsonb_build_object('marcas', n);
+  insert into public.mesa_preparos select x.* from jsonb_populate_recordset(null::public.mesa_preparos, p_copia -> 'preparos') x on conflict do nothing;
+  get diagnostics n = row_count; r := r || jsonb_build_object('preparos', n);
+  insert into public.mesa_plano select x.* from jsonb_populate_recordset(null::public.mesa_plano, p_copia -> 'plano') x on conflict do nothing;
+  insert into public.mesa_movimentos (household_id, item_id, nome, chave, motivo, delta, unidade, antes, antes_unidade, antes_acabou, novo, desfeito_em, por, quando)
+    select h, (select i.id from public.mesa_itens i where i.id = x.item_id and i.household_id = h), x.nome, x.chave, x.motivo, x.delta, x.unidade, x.antes, x.antes_unidade, x.antes_acabou, x.novo, x.desfeito_em, x.por, x.quando
+    from jsonb_populate_recordset(null::public.mesa_movimentos, p_copia -> 'movimentos') x
+    where not exists (select 1 from public.mesa_movimentos m where m.household_id = h and m.chave = x.chave and m.quando = x.quando and m.motivo = x.motivo) order by x.id;
+  get diagnostics n = row_count; r := r || jsonb_build_object('movimentos', n);
+  c := p_copia -> 'config';
+  if jsonb_typeof(c) = 'object' then
+    insert into public.mesa_config (household_id, evitar, precos) values (h, coalesce((select array_agg(v) from jsonb_array_elements_text(c -> 'evitar') v), '{}'), coalesce(c -> 'precos', '{}'))
+      on conflict (household_id) do update set precos = excluded.precos || public.mesa_config.precos,
+        evitar = (select array_agg(distinct v) from unnest(public.mesa_config.evitar || excluded.evitar) v);
+  end if;
+  drop table pg_temp.mesa_gente; perform set_config('mesa.restaurando', '', true);
+  return r;
+end $$;
+
+-- Sinal: duas vezes por dia o banco faz um pedido a si mesmo pela porta da frente, como o app faria.
+-- Serve para o plano gratuito não pausar em semanas de pouco uso. Não leva dado nenhum.
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+create table if not exists app_private.mesa_sinal (um boolean primary key default true check (um), url text not null, chave text not null, visto_em timestamptz);
+revoke all on app_private.mesa_sinal from public, anon, authenticated;
+
+create or replace function public.mesa_sinal() returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin update app_private.mesa_sinal set visto_em = now() where visto_em is null or visto_em < now() - interval '1 hour'; return true; end $$;
+
+create or replace function app_private.mesa_mandar_sinal() returns void
+language sql security definer set search_path = '' as $$
+  select net.http_post(url := s.url || '/rest/v1/rpc/mesa_sinal', body := '{}'::jsonb, headers := jsonb_build_object('Content-Type', 'application/json', 'apikey', s.chave)) from app_private.mesa_sinal s
+$$;
+
+-- O app conta ao banco o próprio endereço, uma vez. Devolve quando o último sinal chegou.
+create or replace function public.mesa_ligar_sinal(p_url text, p_chave text) returns timestamptz
+language plpgsql security definer set search_path = '' as $$
+declare v timestamptz;
+begin
+  perform app_private.mesa_casa();
+  if p_url !~ '^https://[a-z0-9-]+\.supabase\.co$' or p_chave !~ '^(sb_publishable_[A-Za-z0-9_-]{10,200}|eyJ[A-Za-z0-9._-]{20,1000})$' then return null; end if;
+  insert into app_private.mesa_sinal as s (url, chave) values (p_url, p_chave) on conflict (um) do update set url = excluded.url, chave = excluded.chave, visto_em = null where (s.url, s.chave) <> (excluded.url, excluded.chave);
+  if found then perform app_private.mesa_mandar_sinal(); end if;
+  select visto_em into v from app_private.mesa_sinal; return v;
+end $$;
+select cron.schedule('mesa-sinal', '23 9,21 * * *', 'select app_private.mesa_mandar_sinal()');
+
+revoke execute on function public.mesa_restaurar(jsonb), public.mesa_sinal(), public.mesa_ligar_sinal(text, text), app_private.mesa_mandar_sinal() from public, anon, authenticated;
+grant execute on function public.mesa_restaurar(jsonb), public.mesa_ligar_sinal(text, text) to authenticated;
+grant execute on function public.mesa_sinal() to anon;
 commit;
 notify pgrst, 'reload schema';
 select 'Mesa para Dois instalada: ' || count(*) || ' tabelas' as resultado from pg_tables where schemaname = 'public' and tablename like 'mesa\_%';

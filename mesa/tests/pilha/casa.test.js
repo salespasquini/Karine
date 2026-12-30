@@ -1,5 +1,7 @@
 import { beforeAll, expect, it } from 'vitest';
-import { admin, casal, erro, novo, ok } from './apoio.js';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { admin, casal, env, erro, novo, ok } from './apoio.js';
 let ana, bruno; const I = (nome, chave, quantidade, unidade = 'un', o = {}) => ({ nome, chave, quantidade, unidade, categoria: 'outros', local: 'despensa', ...o });
 const itens = (p) => ok(p.c.from('mesa_itens').select('*').order('created_at')), item = async (chave, p = bruno) => (await itens(p)).find((i) => i.chave === chave);
 beforeAll(async () => { ({ ana, bruno } = await casal()); });
@@ -53,10 +55,29 @@ it('quantidade e histórico não se falsificam; quem está de fora não vê nada
   const o = await ok(admin.from('households').insert({ name: 'Outra' }).select('id').single()); await erro(ana.c.from('mesa_marcas').upsert({ household_id: o.id, receita: 'x', favorita: true }).then((r) => (r.error ? r : ok(admin.from('mesa_marcas').select('*').eq('household_id', o.id)).then((d) => ({ error: d.length ? null : { message: 'carimbado na casa certa' } })))));
 });
 it('tempo real: o Bruno recebe sem recarregar', async () => {
-  const chegou = new Promise((r) => { bruno.c.channel('t').on('postgres_changes', { event: '*', schema: 'public', table: 'mesa_itens' }, (e) => e.new.nome === 'Banana' && r(e.new.nome)).subscribe(async (s) => { if (s === 'SUBSCRIBED') { await new Promise((x) => setTimeout(x, 1500)); await ok(ana.c.rpc('mesa_adicionar', { p_itens: [I('Banana', 'banana', 6)] })); } }); });
-  await bruno.c.realtime.setAuth(); expect(await Promise.race([chegou, new Promise((r) => setTimeout(() => r('nada'), 15000))])).toBe('Banana'); await bruno.c.removeAllChannels();
+  const chegou = new Promise((r) => { bruno.c.channel('t').on('postgres_changes', { event: '*', schema: 'public', table: 'mesa_itens' }, (e) => e.new.nome === 'Banana' && r(e.new.nome)).on('system', {}, async (m) => { if (m.extension === 'postgres_changes' && m.status === 'ok') await ok(ana.c.rpc('mesa_adicionar', { p_itens: [I('Banana', 'banana', 6)] })); }).subscribe(); });
+  await bruno.c.realtime.setAuth(); expect(await Promise.race([chegou, new Promise((r) => setTimeout(() => r('nada'), 25000))])).toBe('Banana'); await bruno.c.removeAllChannels();
 });
 it('não gera avisos do LifeOS para o outro', async () => { expect(await ok(bruno.c.from('notifications').select('id'))).toHaveLength(0); });
+it('cópia: perdeu tudo, volta tudo; repetir não duplica nem sobrescreve', async () => {
+  const T = ['itens', 'compras', 'marcas', 'preparos', 'plano', 'movimentos'], tudo = async (p = ana) => { const x = { app: 'mesa-para-dois', quando: new Date().toISOString() }; for (const t of T) x[t] = await ok(p.c.from(`mesa_${t}`).select('*')); x.config = (await ok(p.c.from('mesa_config').select('*')))[0]; return x; }, c = await tudo(); const sem = (l) => l.map(({ id, ...x }) => JSON.stringify(x)).sort();
+  for (const t of [...T, 'config']) await ok(admin.from(`mesa_${t}`).delete().not('household_id', 'is', null)); const outra = { ...c, itens: c.itens.map((i) => ({ ...i, household_id: crypto.randomUUID() })) };
+  const r = await ok(bruno.c.rpc('mesa_restaurar', { p_copia: outra })); expect(r.itens).toBe(c.itens.length); const d = await tudo(bruno); for (const t of T.filter((x) => x !== 'compras')) expect(sem(d[t]), t).toEqual(sem(c[t])); expect(d.config.evitar).toEqual(c.config.evitar);
+  const l = await item('leite'); await ok(ana.c.rpc('mesa_mudar', { p_item: l.id, p_delta: -1 })); const de = await ok(ana.c.rpc('mesa_restaurar', { p_copia: c })); expect(de).toEqual({ itens: 0, compras: 0, marcas: 0, preparos: 0, movimentos: 0 }); expect(Number((await item('leite')).quantidade)).toBe(Number(l.quantidade) - 1); expect((await item('leite')).updated_by).toBe(ana.id);
+  expect(await erro(ana.c.rpc('mesa_restaurar', { p_copia: { app: 'x' } }))).toMatch(/não é uma cópia/); await erro(novo().rpc('mesa_restaurar', { p_copia: c }));
+});
+it('sinal: sai do banco, entra pela porta da frente e fica anotado', async () => {
+  const sql = (q) => execFileSync('docker', ['exec', 'lifeos-db', 'psql', '-U', 'postgres', '-Atc', q]).toString().trim();
+  expect(await ok(ana.c.rpc('mesa_ligar_sinal', { p_url: 'https://intruso.example.com', p_chave: env.anon }))).toBeNull(); expect(sql('select count(*) from app_private.mesa_sinal')).toBe('0'); await erro(novo().rpc('mesa_ligar_sinal', { p_url: 'https://a.supabase.co', p_chave: env.anon }));
+  // Na nuvem o endereço é https://….supabase.co. Aqui, uma ponte na rede do docker leva o pedido do banco até a porta da pilha.
+  const ip = execFileSync('docker', ['network', 'inspect', '-f', '{{(index .IPAM.Config 0).Gateway}}', 'lifeos-stack']).toString().trim(), pedidos = [];
+  const ponte = createServer(async (q, r) => { let c = ''; for await (const x of q) c += x; pedidos.push(q.url); const f = await fetch(env.url + q.url, { method: q.method, headers: { apikey: q.headers.apikey, 'Content-Type': 'application/json' }, body: c }); r.writeHead(f.status).end(await f.text()); });
+  await new Promise((ok) => ponte.listen(0, ip, ok));
+  try {
+    sql(`insert into app_private.mesa_sinal (url, chave) values ('http://${ip}:${ponte.address().port}', '${env.anon}')`); sql(sql("select command from cron.job where jobname = 'mesa-sinal' and active"));
+    let visto = ''; for (let i = 0; i < 40 && !visto; i++) { await new Promise((ok) => setTimeout(ok, 200)); visto = sql('select visto_em from app_private.mesa_sinal'); } expect(visto).not.toBe(''); expect(pedidos).toEqual(['/rest/v1/rpc/mesa_sinal']);
+  } finally { ponte.close(); sql('delete from app_private.mesa_sinal'); }
+});
 it('apagar deixa rastro; apagar a conta não trava', async () => {
   await ok(ana.c.from('mesa_itens').delete().eq('id', (await item('banana')).id)); expect((await ok(bruno.c.from('mesa_movimentos').select('motivo,por').eq('chave', 'banana').order('id', { ascending: false }).limit(1)))[0]).toEqual({ motivo: 'removido', por: ana.id });
   await ok(admin.auth.admin.deleteUser(ana.id)); expect((await item('leite')).created_by).toBeNull();

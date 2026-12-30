@@ -1,13 +1,13 @@
 // Estado da casa: uma cópia local do que está no banco, atualizada em tempo real. O banco é sempre quem manda.
 import { useSyncExternalStore } from 'preact/compat';
-import { emPortugues, ligar } from './banco.js';
+import { emPortugues, lerBanco, ligar } from './banco.js';
 import { abrir } from './nucleo/cofre.js';
 import { isoLocal, somaDias } from './nucleo/datas.js';
 import { PRODUTOS } from './nucleo/catalogo.js';
 
 const COPIA = 'mesa-copia', LIVRO_VISTO = 'mesa-livro';
 export let db = null; const ouvintes = new Set();
-const VAZIO = { fase: 'abrindo', eu: null, casa: null, itens: [], compras: [], marcas: [], preparos: [], plano: [], movimentos: [], config: null, nomes: {}, livro: null, livroFalta: false, online: true, recado: null };
+const VAZIO = { fase: 'abrindo', eu: null, casa: null, itens: [], compras: [], marcas: [], preparos: [], plano: [], movimentos: [], config: null, nomes: {}, livro: null, livroFalta: false, online: true, recado: null, sinal: null };
 let e = { ...VAZIO };
 const por = (x) => { e = { ...e, ...x }; ouvintes.forEach((f) => f()); };
 export const estado = () => e;
@@ -58,7 +58,7 @@ async function entrou(user) {
   try {
     const m = await ok(db.from('household_members').select('household_id, user_id')); if (!m.length) return por({ fase: 'semcasa', eu: user.id });
     const p = await ok(db.from('profiles').select('id, display_name')); por({ eu: user.id, casa: m[0].household_id, nomes: Object.fromEntries(p.map((x) => [x.id, x.display_name.split(' ')[0]])) });
-    await puxar(...TUDO); por({ fase: 'pronta' }); await abrirLivro(); ouvir();
+    await puxar(...TUDO); por({ fase: 'pronta' }); await abrirLivro(); ouvir(); ligarSinal();
   } catch (x) { if (e.fase === 'pronta') por({ online: false }); else por({ fase: 'erro', erro: emPortugues(x) }); }
   return undefined;
 }
@@ -69,12 +69,19 @@ export async function sair() { await db.auth.signOut({ scope: 'local' }); sairDa
 function ouvir() {
   canal?.unsubscribe(); canal = db.channel('mesa'); let jaLigou = false;
   for (const q of TUDO) canal.on('postgres_changes', { event: '*', schema: 'public', table: `mesa_${q}` }, () => { pendentes.add(q); clearTimeout(espera); espera = setTimeout(async () => { const p = [...pendentes]; pendentes = new Set(); try { await puxar(...p); if (p.includes('config')) abrirLivro(); } catch { por({ online: false }); } }, 120); });
+  // "Conectado" chega antes de o banco começar a mandar mudanças: quando avisa que está pronto, relê o que passou no meio.
+  canal.on('system', {}, (m) => { if (m.extension === 'postgres_changes' && m.status === 'ok') atualizar(); });
   canal.subscribe((s) => { if (s === 'SUBSCRIBED') { if (jaLigou) atualizar(); jaLigou = true; } });
 }
 // iPhone suspende o app em segundo plano: ao voltar, relê tudo.
 let ultima = 0; const voltar = () => { if (document.visibilityState === 'visible' && db && e.fase === 'pronta' && Date.now() - ultima > 2000) { ultima = Date.now(); if (!canal && e.eu) comecarDeNovo(); else { atualizar(); if (canal && canal.state !== 'joined') ouvir(); } } };
+// Rede de segurança: com o app aberto, confere uma vez por minuto.
+if (typeof document !== 'undefined') setInterval(() => { if (document.visibilityState === 'visible' && canal && e.fase === 'pronta') atualizar(); }, 60000);
 const comecarDeNovo = async () => { const { data } = await db.auth.getSession(); if (data?.session) entrou(data.session.user); };
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', voltar); addEventListener('online', voltar); addEventListener('offline', () => por({ online: false })); }
+
+// Mantém o plano gratuito acordado. Se falhar, o app segue igual.
+async function ligarSinal() { try { const b = lerBanco(); por({ sinal: await rpc('mesa_ligar_sinal', { p_url: b.url, p_chave: b.chave }) }); } catch { /* banco ainda sem a atualização */ } }
 
 /* ---------- livro ---------- */
 let arquivo; export const baixarLivro = async () => (arquivo ??= new Uint8Array(await (await fetch('./livro.bin')).arrayBuffer()));
@@ -122,6 +129,11 @@ export const tirarPreparo = (p) => muda(['preparos'], () => ok(db.from('mesa_pre
 export const planejar = (dia, refeicao, receita) => muda(['plano'], () => ok(receita ? db.from('mesa_plano').upsert({ household_id: e.casa, dia, refeicao, receita }) : db.from('mesa_plano').delete().eq('dia', dia).eq('refeicao', refeicao)));
 export const salvarConfig = (campos) => muda(['config'], () => ok(db.from('mesa_config').upsert({ household_id: e.casa, ...campos })));
 export const exportar = async () => { const x = {}; for (const t of ['itens', 'compras', 'marcas', 'preparos', 'plano', 'movimentos', 'config']) x[t] = t === 'config' ? { ...e.config, livro: undefined } : await paginas(() => db.from(`mesa_${t}`).select('*'), 20); return JSON.stringify({ app: 'mesa-para-dois', quando: new Date().toISOString(), ...x }, null, 1); };
+
+export const copiaGuardada = () => salvarConfig({ copia_em: new Date().toISOString() });
+/** Falta cópia? Um mês desde a última, ou uma semana de uso sem nenhuma. */
+export function pedirCopia(s) { if (!s.itens.length) return false; const u = s.config?.copia_em, dias = (q) => (Date.now() - new Date(q)) / 864e5; return u ? dias(u) >= 30 : s.movimentos.length > 0 && dias(s.movimentos.reduce((a, m) => (m.quando < a ? m.quando : a), s.movimentos[0].quando)) >= 7; }
+export const restaurar = (copia) => muda([...TUDO], () => rpc('mesa_restaurar', { p_copia: copia }));
 
 /* ---------- atalhos ---------- */
 export const contexto = (s) => ({ itens: s.itens, marcas: s.marcas, preparos: s.preparos, evitar: s.config?.evitar ?? [], precos: s.config?.precos ?? {}, hoje: isoLocal() });

@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'preact/hooks';
-import { nomeDe, useCasa } from '../casa.js';
+import { nomeDe, pedirCopia, useCasa } from '../casa.js';
 import { avaliar, daGeladeira, REFEICOES, somarEstoque } from '../nucleo/cozinha.js';
 import { isoLocal, quandoVence } from '../nucleo/datas.js';
 import { Decidir, refeicaoDaHora, SemLivro, useContas } from './receitas.jsx';
 import { Reposicao } from './lista.jsx';
+import { Copiar } from './conta.jsx';
 import { DespensaBase } from './itens.jsx';
 import { Chip, Icone, Pagina, Receita, Sec, Serra, Vazio } from './pecas.jsx';
 export function Inicio({ abrir, abrirConta, ir }) {
-  const s = useCasa(), ctx = useContas(); const [decidir, setDecidir] = useState(null), [mais, setMais] = useState(null), [base, setBase] = useState(false); const h = new Date().getHours(), pend = s.compras.filter((c) => !c.comprado_em).length;
+  const s = useCasa(), ctx = useContas(); const [decidir, setDecidir] = useState(null), [mais, setMais] = useState(null), [base, setBase] = useState(false), [copiar, setCopiar] = useState(false); const h = new Date().getHours(), pend = s.compras.filter((c) => !c.comprado_em).length;
   const g = useMemo(() => (s.livro ? daGeladeira(s.livro.receitas, ctx) : null), [s.livro, ctx]), plano = s.plano.filter((p) => p.dia === isoLocal()).map((p) => ({ ...p, r: s.livro?.receitas.find((r) => r.id === p.receita) })).filter((p) => p.r);
   const vencidos = s.itens.filter((i) => i.validade && !i.acabou_em && i.validade < isoLocal());
   return <main class="tela"><div class="linha entre" style="margin-bottom:16px"><div><h1>{h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, {s.nomes[s.eu] ?? 'casa'}</h1><div class="fio" /></div><button class="redondo" aria-label="Preferências" onClick={abrirConta}><Icone n="gente" /></button></div>
@@ -19,6 +20,7 @@ export function Inicio({ abrir, abrirConta, ir }) {
       {g && <Sec titulo="O que tem na geladeira?" acao={(g.agora.length > 3 || g.quase.length > 0) && <button class="link" onClick={() => setMais({ geladeira: true })}>Ver tudo</button>}><div class="pilha">{(g.agora.length ? g.agora : g.quase).slice(0, 3).map((a) => <Receita min a={a} abrir={abrir} />)}</div>{!g.agora.length && !g.quase.length && <p class="suave">Com o que está registrado, ainda não fecha nenhuma receita. Registrar temperos e básicos ajuda bastante. <button class="link" style="margin:0" onClick={() => setBase(true)}>Marcar o que já temos</button></p>}</Sec>}</>}
     <Reposicao limite={3} />
     <button class="carta linha entre" style="margin-top:24px;display:flex" onClick={() => ir('lista')}><span class="linha"><span class="redondo"><Icone n="lista" /></span><span><b>Lista de compras</b><br /><span class="peq suave">{pend ? `${pend} ${pend === 1 ? 'pendente' : 'pendentes'}` : 'Nada pendente'}</span></span></span><span class="suave">›</span></button>
+    {s.online && pedirCopia(s) && <div class="dica linha" style="margin-top:14px"><p class="cresce peq"><b>Hora da cópia do mês.</b> Leva dez segundos e protege o histórico de vocês.</p><button class="btn forte" onClick={() => setCopiar(true)}>Guardar</button></div>}{copiar && <Copiar fechar={() => setCopiar(false)} />}
     {decidir && <Decidir inicial={decidir} fechar={() => setDecidir(null)} abrir={abrir} />}{base && <DespensaBase fechar={() => setBase(false)} />}
     {mais && <Pagina nome="Sugestões" fechar={() => setMais(null)}>{mais.geladeira ? <Geladeira g={g} abrir={abrir} /> : <><h1 style="margin:14px 0 16px">Ideias com {mais.titulo.toLowerCase()}</h1><div class="pilha">{mais.l.map((a) => <Receita min a={a} abrir={abrir} />)}</div>{!mais.l.length && <p class="suave">Nenhuma receita do livro usa este item.</p>}</>}</Pagina>}
   </main>;

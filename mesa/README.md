@@ -12,7 +12,7 @@ App da cozinha para duas pessoas: estoque, "O que vamos comer hoje?", receitas, 
 ## Instalar
 
 1. O projeto Supabase precisa ter o [LifeOS](../lifeos/README.md): a Mesa usa as mesmas contas e o mesmo Nosso Espaço.
-2. No SQL Editor, cole `supabase/mesa.sql` inteiro e toque em Run. Só cria tabelas `mesa_*`; rodar de novo não muda nada.
+2. No SQL Editor, cole `supabase/mesa.sql` inteiro e toque em Run. Só cria o que é da Mesa. O mesmo arquivo serve para atualizar: rodar de novo não apaga nem muda dados.
 3. No iPhone, abra `/mesa/` no Safari → Compartilhar → Adicionar à Tela de Início. Abra pelo ícone, conecte e entre.
 
 ## Como funciona
@@ -24,7 +24,8 @@ App da cozinha para duas pessoas: estoque, "O que vamos comer hoje?", receitas, 
 
 ## Limites
 
-- Plano gratuito do Supabase: o projeto pausa após cerca de 7 dias sem uso e não tem cópia automática. Em Preferências há "Guardar uma cópia dos dados".
+- Plano gratuito do Supabase: com cerca de 7 dias de pouco uso o projeto pausa, sem apagar os dados, e volta pelo painel. Para evitar, o banco faz um pedido a si mesmo duas vezes por dia (`mesa-sinal`, com pg_cron e pg_net). O Supabase não garante que isso baste.
+- O plano gratuito também não tem cópia de segurança. O app lembra todo mês de guardar uma e sabe restaurar: traz só o que falta, sem sobrescrever.
 - Se as duas pessoas saírem do Nosso Espaço no LifeOS, a casa é apagada, e os dados da Mesa vão junto.
 - A lista de compras do LifeOS é outra e não se mistura com esta.
 
