@@ -90,7 +90,9 @@ async function subir() {
       end loop; end $$;`);
   sql("create event trigger ensure_rls on ddl_command_end when tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') execute function public.rls_auto_enable()");
   const dir = join(raiz, 'supabase/migrations');
-  for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
+  // LIFEOS_JUNTO=1 instala pelo arquivo único, como quem cola no SQL Editor.
+  if (process.env.LIFEOS_JUNTO) { sql(readFileSync(join(raiz, 'dist-banco/lifeos-banco.sql'), 'utf8')); }
+  else for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
     try { sql(`begin;\n${readFileSync(join(dir, f), 'utf8')}\ncommit;`); } catch (e) { throw new Error(`${f}\n${e.stderr}`); }
   }
 

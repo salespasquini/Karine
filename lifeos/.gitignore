@@ -53,3 +53,6 @@ example
 
 # pacote do computador, gerado por npm run computador
 dist-computador/
+
+# arquivo único do banco, gerado por npm run banco:juntar
+dist-banco/
