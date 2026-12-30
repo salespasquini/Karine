@@ -80,6 +80,15 @@ async function subir() {
   await ate('Auth', async () => (await fetch(`http://127.0.0.1:${PORTA + 2}/health`)).ok);
   await ate('Storage', async () => (await fetch(`http://127.0.0.1:${PORTA + 5}/status`)).ok);
 
+  // Como no projeto de verdade: tabela nova nasce sem acesso pela API e com RLS ligada. Cada migration precisa liberar o que é dela.
+  sql(`alter default privileges in schema public revoke all on tables from anon, authenticated;
+    alter default privileges in schema public revoke all on sequences from anon, authenticated;
+    create function public.rls_auto_enable() returns event_trigger language plpgsql security definer set search_path = pg_catalog as $$
+    declare c record; begin
+      for c in select * from pg_event_trigger_ddl_commands() where command_tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') and object_type in ('table', 'partitioned table') and schema_name = 'public' loop
+        execute format('alter table if exists %s enable row level security', c.object_identity);
+      end loop; end $$;`);
+  sql("create event trigger ensure_rls on ddl_command_end when tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') execute function public.rls_auto_enable()");
   const dir = join(raiz, 'supabase/migrations');
   for (const f of readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()) {
     try { sql(`begin;\n${readFileSync(join(dir, f), 'utf8')}\ncommit;`); } catch (e) { throw new Error(`${f}\n${e.stderr}`); }
