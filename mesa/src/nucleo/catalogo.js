@@ -32,7 +32,8 @@ linguica_qual|Linguiça|gomo de linguica|carnes|geladeira|kg|100||~1000|22|
 calabresa|Linguiça calabresa|calabresa,calabresa defumada,linguica calabresa defumada|carnes|geladeira|pacote|200||400|15|5
 salsicha|Salsicha||carnes|geladeira|pacote|50||500|8|
 bacon|Bacon|bacon defumado|carnes|geladeira|pacote||10|250|16|15
-pancetta|Pancetta||carnes|geladeira|pacote||10|100|18|10
+pancetta_qual|Pancetta|panceta,panceta suina|carnes|geladeira|pacote||10|100|18|10
+pancetta|Pancetta curada|panceta curada|carnes|geladeira|pacote||10|100|18|10
 carne_seca|Carne-seca|carne seca,charque,jaba|carnes|geladeira|pacote||12|400|32|
 carne_sol|Carne de sol||carnes|geladeira|pacote||12|500|35|
 rosbife|Rosbife|rosbife fatiado|carnes|geladeira|g|||~1000|90|20
@@ -303,7 +304,10 @@ almeirao|Almeirão||hortifruti|geladeira|maço|250||250|4|
 couve_bruxelas|Couve-de-bruxelas||hortifruti|geladeira|bandeja|||250|15|
 aspargo|Aspargo|aspargos frescos|hortifruti|geladeira|maço|200||200|18|
 salsao|Salsão|aipo,salsao em talo|hortifruti|geladeira|maço|400||400|8|
-erva_doce|Erva-doce fresca|funcho|hortifruti|geladeira|un|300||300|9|
+erva_doce_qual|Erva-doce||despensa|despensa|pote||6|30|6|
+erva_doce_semente|Semente de erva-doce|erva doce em semente,erva doce em grao,erva doce seca,semente de funcho|despensa|despensa|pote||6|30|6|
+cha_erva_doce|Chá de erva-doce|cha de funcho|outros|despensa|caixa|||20|7|
+erva_doce|Erva-doce fresca (funcho)|erva doce fresca,funcho,bulbo de erva doce|hortifruti|geladeira|un|300||300|9|
 palmito|Palmito|palmito em conserva|hortifruti|despensa|pote|||300|22|
 broto_feijao|Broto de feijão|moyashi|hortifruti|geladeira|bandeja|||200|5|
 cogumelo_paris|Cogumelo Paris|champignon fresco|hortifruti|geladeira|bandeja|||200|10|
@@ -432,7 +436,7 @@ lagarto|Lagarto||carnes|freezer|kg|||~1000|45|
 coxao_duro|Coxão duro||carnes|freezer|kg|||~1000|42|
 rabada|Rabada|rabo de boi|carnes|freezer|kg|||~1000|38|
 pernil|Pernil suíno|pernil,pernil de porco|carnes|freezer|kg|||~1000|24|
-panceta|Panceta|barriga de porco|carnes|freezer|kg|||~1000|32|
+panceta|Panceta fresca (barriga de porco)|panceta fresca,pancetta fresca,barriga de porco,barriga suina|carnes|freezer|kg|||~1000|32|
 cordeiro|Carne de cordeiro|cordeiro,carneiro|carnes|freezer|kg|||~1000|75|
 almondega_pronta|Almôndega pronta|almondega congelada|carnes|freezer|pacote|||500|18|
 kafta|Kafta||carnes|freezer|pacote|||500|22|
@@ -493,7 +497,7 @@ massa_panqueca|Massa pronta de panqueca||despensa|geladeira|pacote|||300|12|
 suco_laranja|Suco de laranja|suco de laranja pronto|outros|geladeira|L||15|1000|12|
 suco_uva|Suco de uva integral|suco de uva|outros|despensa|garrafa||15|1000|17|
 polpa_fruta|Polpa de fruta congelada|polpa de fruta|outros|freezer|pacote|||400|14|
-cha|Chá em sachê|cha preto,cha verde,camomila,cha,cha de camomila,cha de erva doce,cha de hortela|outros|despensa|caixa|||20|7|
+cha|Chá em sachê|cha preto,cha verde,camomila,cha,cha de camomila,cha de hortela|outros|despensa|caixa|||20|7|
 cha_mate|Chá-mate|mate|outros|despensa|caixa||4|200|9|
 cappuccino|Cappuccino em pó|cappuccino|outros|despensa|pote||8|200|15|
 cafe_soluvel|Café solúvel||outros|despensa|pote||3|100|19|
@@ -533,6 +537,7 @@ export const QUAL = {
   pimenta_qual: ['Qual pimenta?', ['pimenta', 'pimenta_calabresa', 'pimenta_dedo', 'pimenta_caiena', 'chipotle']], vinho: ['Qual vinho?', ['vinho_branco', 'vinho_tinto']], frango: ['Qual parte do frango?', ['frango_peito', 'sobrecoxa', 'asa', 'frango_desfiado', 'frango_inteiro']],
   linguica_qual: ['Qual linguiça?', ['linguica', 'calabresa', 'linguica_frango']], macarrao: ['Qual macarrão?', ['espaguete', 'penne']], pimentao: ['Qual pimentão?', ['pimentao_vermelho', 'pimentao_verde']], caldo: ['Caldo de quê?', ['caldo_legumes', 'caldo_galinha', 'caldo_carne']],
   abobora: ['Qual abóbora?', ['abobora_cabotia', 'abobora_pescoco', 'abobora_moranga']], cogumelo: ['Qual cogumelo?', ['cogumelo_paris', 'champignon_conserva', 'shitake', 'shimeji']],
+  pancetta_qual: ['Qual pancetta: curada ou fresca?', ['pancetta', 'panceta']], erva_doce_qual: ['Qual erva-doce?', ['erva_doce', 'erva_doce_semente', 'cha_erva_doce']],
 };
 // A receita pede só "queijo" ou "vinho": qualquer um destes É o que ela pede. Alimentos diferentes entre si nunca entram aqui.
 export const ACEITA = {
@@ -558,7 +563,7 @@ export const TROCA = {
   vinagre_vinho_branco: ['vinagre_vinho', 'vinagre'], vinagre_arroz: ['vinagre_maca'], leite_coco_light: ['leite_coco'], pao_integral: ['pao_forma'], pao_italiano: ['pao_frances'], baguete: ['pao_frances'], pao_ciabatta: ['pao_frances'], tortilha_milho: ['rap10'], mandioca_congelada: ['mandioca'],
 };
 // Temperos secos: usados aos poucos, então o app não adivinha quanto baixar do estoque.
-export const SECOS = 'manjerona ervas_finas lemon_pepper curry acafrao_terra pimenta_siria pimenta_branca cravo canela_pau anis_estrelado cardamomo coentro_grao salsa_desidratada tempero_pronto sal_rosa fumaca_liquida mostarda_grao zaatar'.split(' ');
+export const SECOS = 'erva_doce_semente manjerona ervas_finas lemon_pepper curry acafrao_terra pimenta_siria pimenta_branca cravo canela_pau anis_estrelado cardamomo coentro_grao salsa_desidratada tempero_pronto sal_rosa fumaca_liquida mostarda_grao zaatar'.split(' ');
 // Chaves que se dividiram: o preço que a casa já corrigiu na antiga vale até corrigirem na nova.
-const HERDA = { pimentao_vermelho: 'pimentao', pimentao_verde: 'pimentao', espaguete: 'talharim', maca_verde: 'maca', abobora_cabotia: 'abobora', abobora_moranga: 'abobora', vinagre_vinho_branco: 'vinagre_vinho', suco_laranja: 'suco', suco_uva: 'suco' };
+const HERDA = { pimentao_vermelho: 'pimentao', pimentao_verde: 'pimentao', espaguete: 'talharim', maca_verde: 'maca', abobora_cabotia: 'abobora', abobora_moranga: 'abobora', vinagre_vinho_branco: 'vinagre_vinho', suco_laranja: 'suco', suco_uva: 'suco', cha_erva_doce: 'cha' };
 export const precosDaCasa = (p = {}) => ({ ...Object.fromEntries(Object.entries(HERDA).filter(([, de]) => p?.[de]).map(([k, de]) => [k, p[de]])), ...p });

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { acabou, definir, editarItem, listar, mudar, quem, recado, tirarItem, useCasa } from '../casa.js';
-import { CATEGORIAS, LOCAIS, QUAL, UNIDADES } from '../nucleo/catalogo.js';
+import { CATEGORIAS, LOCAIS, PRODUTOS, QUAL, UNIDADES } from '../nucleo/catalogo.js';
 import { limpo } from '../nucleo/texto.js';
 import { medida, passo } from '../nucleo/unidades.js';
 import { entre, haQuanto, isoLocal, quandoVence } from '../nucleo/datas.js';
@@ -34,7 +34,7 @@ function Editar({ i, fechar }) {
   const s = useCasa(); const [x, setX] = useState({ nome: i.nome, q: i.quantidade === null ? '' : String(Number(i.quantidade)).replace('.', ','), unidade: i.unidade, categoria: i.categoria, local: i.local, validade: i.validade ?? '', obs: i.obs }), [apagar, setApagar] = useState(false), [salvando, setSalvando] = useState(false);
   const c = (k) => ({ value: x[k], onInput: (ev) => setX({ ...x, [k]: ev.target.value }) }), q = lerNumero(x.q), era = i.quantidade === null ? null : Number(i.quantidade), hist = s.movimentos.filter((m) => m.item_id === i.id).slice(0, 5);
   const salvar = async () => { setSalvando(true); let r = await editarItem(i, { nome: x.nome.trim(), chave: chaveDe(x.nome), categoria: x.categoria, local: x.local, validade: x.validade || null, obs: x.obs }); if (r !== false && (q !== era || x.unidade !== i.unidade)) r = await definir(i, q, x.unidade); setSalvando(false); if (r !== false) { fechar(); recado('Salvo.'); } };
-  return <Folha titulo={i.nome} fechar={fechar}><div class="pilha"><label class="campo">Nome<input {...c('nome')} maxLength={80} /></label><Qual nome={x.nome} escolher={(nome) => setX({ ...x, nome })} />
+  return <Folha titulo={i.nome} fechar={fechar}><div class="pilha"><label class="campo">Nome<input {...c('nome')} maxLength={80} /></label><Qual nome={x.nome} escolher={(nome) => setX({ ...x, nome, categoria: PRODUTOS[chaveDe(nome)].categoria })} />
     <div class="linha"><label class="campo cresce">Quantidade<input inputMode="decimal" placeholder="Sem quantidade" {...c('q')} /></label><label class="campo cresce">Unidade<select {...c('unidade')}><Opcoes l={UNIDADES} /></select></label></div>
     <div class="linha"><label class="campo cresce">Categoria<select {...c('categoria')}><Opcoes l={CATEGORIAS} /></select></label><label class="campo cresce">Onde fica<select {...c('local')}><Opcoes l={LOCAIS} /></select></label></div>
     <label class="campo">Validade (opcional)<input type="date" {...c('validade')} /></label><label class="campo">Observações (opcional)<input {...c('obs')} maxLength={300} placeholder="Ex.: pote de cima, já temperado" /></label>

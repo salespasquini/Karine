@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { interpretar, raiz, reconhecer } from '../src/nucleo/texto.js';
 import { ACEITA, PRODUTOS, QUAL, TROCA, precosDaCasa } from '../src/nucleo/catalogo.js';
 import { avaliar, somarEstoque, temEvitado } from '../src/nucleo/cozinha.js';
-import { lerIngrediente } from '../src/nucleo/receita.js';
+import { lerIngrediente, usos } from '../src/nucleo/receita.js';
 const LISTA = `
 Maracujá|polpa de maracujá|maracujá-azedo|geladeira
 Goiaba|goiabada|goiaba vermelha|fruteira
@@ -46,7 +46,7 @@ Almeirão|escarola||geladeira
 Couve-de-bruxelas|repolho, couve||geladeira
 Aspargo|aspargo em conserva|aspargos frescos|geladeira
 Salsão|salsinha|aipo|geladeira
-Erva-doce fresca|chá de erva-doce|funcho|geladeira
+Erva-doce fresca (funcho)|chá de erva-doce|funcho|geladeira
 Palmito|palmito fresco|palmito em conserva|despensa
 Espiga de milho|milho em lata|milho na espiga|geladeira
 Broto de feijão|feijão|moyashi|geladeira
@@ -191,7 +191,7 @@ Coxão duro|coxão mole||freezer
 Patinho|carne moída, coxão mole||freezer
 Rabada||rabo de boi|freezer
 Pernil suíno|lombo suíno||freezer
-Panceta|bacon|barriga de porco|freezer
+Panceta fresca (barriga de porco)|bacon, pancetta curada|barriga de porco|freezer
 Carne de sol|carne-seca||geladeira
 Carne de cordeiro||cordeiro, carneiro|freezer
 Almôndega pronta|carne moída||freezer
@@ -300,6 +300,11 @@ describe('catálogo inteiro', () => {
 describe('nomes que enganam', () => {
   it.each([['vinagre de maçã', 'vinagre_maca'], ['queijo suíço', 'emmental'], ['água de coco', 'agua_coco'], ['peito de peru', 'peito_peru'], ['peito de peru fatiado', 'peito_peru'], ['peru', 'peru'], ['salgadinho', 'salgadinho'], ['batata chips', 'salgadinho'], ['bife de chorizo', 'contrafile'], ['coxinha', 'salgados_congelados'], ['coxinha da asa', 'asa'], ['limão-cravo', 'limao_cravo'], ['cravo', 'cravo'], ['caranguejo', null], ['paleta suína', null], ['açafrão em pistilo', null], ['flan', null], ['nozes torradas', 'nozes'], ['ricota fresca', 'ricota'], ['leite integral sem lactose', 'leite_sem_lactose']])('%s', (x, k) => expect(reconhecer(x)).toBe(k));
   it('abóbora e cogumelo, sem dizer qual, o app pergunta', () => { for (const x of ['abóbora', 'cogumelo', 'champignon']) expect(QUAL[interpretar(x)[0].k], x).toBeTruthy(); expect(estado('abobora', 'abóbora cabotiá')).toBe('tem'); expect(estado('shitake', 'cogumelo')).toBe('troca'); });
+  it('pancetta e erva-doce, sozinhas, o app pergunta; respondido, cada uma é uma', () => {
+    for (const [x, ops] of [['pancetta', ['pancetta', 'panceta']], ['panceta', ['pancetta', 'panceta']], ['200 g de pancetta em cubos', ['pancetta', 'panceta']], ['erva-doce', ['erva_doce', 'erva_doce_semente', 'cha_erva_doce']]]) { const [i] = interpretar(x); expect(QUAL[i.k]?.[1], x).toEqual(ops); for (const o of ops) { expect(reconhecer(PRODUTOS[o].nome)).toBe(o); expect(estado(o, x), o).toBe('troca'); for (const y of ops) if (y !== o) expect(['tem', 'confira', 'troca']).not.toContain(estado(o, PRODUTOS[y].nome)); } }
+    expect([PRODUTOS.pancetta.nome, PRODUTOS.panceta.nome]).toEqual(['Pancetta curada', 'Panceta fresca (barriga de porco)']);
+  });
+  it('na receita, o contexto decide qual pancetta e qual erva-doce', () => { const l = (...x) => usos(x).map((u) => u.k); for (const [x, k] of [['100 g de pancetta', 'pancetta'], ['500 g de panceta', 'panceta'], ['1 kg de barriga de porco', 'panceta'], ['1 colher (chá) de erva-doce', 'erva_doce_semente'], ['Erva-doce a gosto', 'erva_doce_semente'], ['1 pitada de erva-doce', 'erva_doce_semente'], ['5 g de erva-doce', 'erva_doce_semente'], ['1 erva-doce fatiada', 'erva_doce'], ['200 g de erva-doce', 'erva_doce'], ['2 sachês de chá de erva-doce', 'cha_erva_doce']]) expect(l(x), x).toEqual([k]); expect(l('200 g de espaguete', '100 g de panceta')).toEqual(['espaguete', 'pancetta']); expect(l('200 g de espaguete', '100 g de panceta fresca')).toEqual(['espaguete', 'panceta']); });
   it('receita: suco, gotas e contagem', () => { const l = (x) => lerIngrediente(x).map((u) => [u.k, u.g]); for (const [x, r] of [['Suco de 1 laranja', [['laranja', PRODUTOS.laranja.gUn]]], ['200 ml de suco de laranja', [['suco_laranja', 200]]], ['200 ml de suco de uva', [['suco_uva', 200]]], ['100 g de gotas de chocolate', [['gotas_chocolate', 100]]], ['3 cravos-da-índia', [['cravo', 1]]], ['5 damascos secos', [['damasco_seco', 40]]], ['2 talos de salsão', [['salsao', 80]]], ['350 ml de água tônica', [['agua_tonica', 350]]], ['Sal rosa a gosto', [['sal_rosa', 3]]], ['1 lata de pêssego em calda', [['pessego_calda', 450]]]]) expect(l(x), x).toEqual(r); });
   it('quem não come peixe, queijo ou cogumelo não recebe os novos', () => { const r = (k) => ({ t: 'x', ing: [], usa: [{ k, g: 50 }] }); for (const [t, k] of [['peixe', 'robalo'], ['queijo', 'brie'], ['cogumelo', 'shimeji'], ['frango', 'moela']]) expect(temEvitado(r(k), [t]), t).toBe(true); expect(temEvitado(r('goiaba'), ['goiabada'])).toBe(false); });
   it('preço corrigido pela casa não muda, e vale no que saiu dele', () => { const meus = { suco: 11, vinagre_vinho: 9, carne_sol: 40, vagem: 12 }; expect(precosDaCasa(meus)).toMatchObject({ ...meus, suco_laranja: 11, suco_uva: 11, vinagre_vinho_branco: 9 });
