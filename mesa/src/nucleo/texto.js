@@ -1,17 +1,32 @@
 import { PRODUTOS } from './catalogo.js';
 export const limpo = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-–_/]/g, ' ').replace(/[^a-z0-9%½¼¾⅓,. ]/g, ' ').replace(/\s+/g, ' ').trim();
 // "tomates" e "tomate", "pães" e "pão", "limões" e "limão" contam como a mesma palavra.
-const singular = (p) => (p.length < 4 ? p : p.replace(/(oes|aes)$/, 'ao').replace(/([rz])es$/, '$1').replace(/([^s])s$/, '$1'));
+const singular = (p) => (p.length < 4 ? p : p.replace(/(oes|aes)$/, 'ao').replace(/eses$/, 'es').replace(/([rz])es$/, '$1').replace(/([^s])s$/, '$1'));
 export const raiz = (s) => limpo(s).replace(/[,.]/g, ' ').split(' ').filter(Boolean).map(singular).join(' ');
 
 const INDICE = Object.values(PRODUTOS).flatMap((p) => [p.nome, ...p.outros].map((n) => [` ${raiz(n)} `, p.k])).sort((a, b) => b[0].length - a[0].length);
+// O que pode sobrar em volta do nome sem mudar o alimento: corte, preparo, tamanho, embalagem e marca. Qualquer outra palavra ("ao leite", "de dendê", "japonês") pode ser outro alimento.
+const conjunto = (t) => new Set(t.split(/\s+/).map(singular));
+const NEUTRAS = conjunto(`de do da dos das em e com sem a o as os no na um uma ao
+  picado picada picadinho picadinha ralado ralada fatiado fatiada fatia cortado cortada cubo cubinho tira tirinha rodela lamina gomo pedaco pedacinho petala palito lasca buque folha ramo raminho dente cabeca file bife posta peca unidade meia lua fino fina finamente grosso grossa
+  cozido cozida assado assada grelhado grelhada frito frita refogado refogada torrado torrada derretido derretida batido batida amassado amassada espremido espremida triturado triturada desfiado desfiada descascado descascada lavado lavada higienizado higienizada limpo limpa escorrido escorrida peneirado peneirada dessalgado dessalgada hidratado hidratada congelado congelada resfriado resfriada quebrado quebrada aberto aberta marinado marinada temperado temperada
+  gelado gelada quente morno morna temperatura ambiente maduro madura bem mal pouco muito inteiro inteira pequeno pequena medio media grande mini pele osso semente casca caroco gordura cerca aproximadamente
+  tradicional tradicionais dissolvido dissolvida hora ate cm alto alta ja pre organico organica light zero lactose premium especial selecionado selecionada nacional importado importada caseiro caseira natural puro pura tipo comum normal bandeja pacote kg g ml l litro quilo grama
+  camil kicaldo uniao guarani caravela nestle piracanjuba italac parmalat elege tirol itambe danone batavo vigor president aviacao sadia perdigao seara aurora swift friboi heinz hellmann fugini predilecta pomarola barilla renata adria petybon isabela gallo andorinha borge liza soya kitano yoki maggi knorr royal garoto lacta hershey pilao melitta wickbold pullman bauducco visconti plusvita panco tirolez polenghi scala sakura kikkoman cisne castelo bonduelle hemmer mccain tio joao dona benta qualita taeq carrefour`);
+// "Fresco" e "moído" não mudam uma verdura; num queijo, num creme ou numa carne, mudam.
+const POR_CATEGORIA = { hortifruti: conjunto('fresco fresca'), carnes: conjunto('fresco fresca'), despensa: conjunto('moido moida') }, EM_GRAO = new Set(['cafe', 'pimenta']);
 const memo = new Map();
-/** Chave do catálogo para um nome escrito por gente. Vence o nome mais longo: "creme de leite" antes de "leite". */
+/** Chave do catálogo para um nome escrito por gente. O nome conhecido tem de explicar o texto todo: na dúvida, não reconhece. */
 export function reconhecer(nome) {
   const r = raiz(nome);
-  if (!memo.has(r)) memo.set(r, INDICE.find(([n]) => ` ${r} `.includes(n))?.[1] ?? null);
+  if (!memo.has(r)) memo.set(r, INDICE.find(([n, k]) => {
+    const i = ` ${r} `.indexOf(n); if (i < 0) return false; const extra = POR_CATEGORIA[PRODUTOS[k].categoria];
+    return `${` ${r} `.slice(0, i)} ${` ${r} `.slice(i + n.length)}`.split(' ').every((p) => !p || /^[\d½¼¾⅓]+(?:%|kg|g|ml|l)?$/.test(p) || NEUTRAS.has(p) || (p === 'grao' ? EM_GRAO.has(k) : extra?.has(p)));
+  })?.[1] ?? null);
   return memo.get(r);
 }
+/** A mesma conta para tudo o que é guardado: chave do catálogo ou, fora dele, o próprio nome. */
+export const chaveDe = (nome) => reconhecer(nome) ?? (raiz(nome).slice(0, 80) || 'item');
 export const mesmoNome = (a, b) => raiz(a) === raiz(b);
 
 const PALAVRAS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, doze: 12, meio: 0.5, meia: 0.5, 'uma duzia': 12, 'meia duzia': 6, duzia: 12 };

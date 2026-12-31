@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { comprei, editarCompra, listar, quem, recado, tirarCompra, useCasa } from '../casa.js';
-import { CATEGORIAS, PRODUTOS, UNIDADES } from '../nucleo/catalogo.js';
+import { CATEGORIAS, precosDaCasa, PRODUTOS, UNIDADES } from '../nucleo/catalogo.js';
 import { emGramas, medida, reais } from '../nucleo/unidades.js';
 import { custoDeComprar } from '../nucleo/cozinha.js';
 import { reposicao } from '../nucleo/reposicao.js';
@@ -15,7 +15,7 @@ export function Reposicao({ limite = 9 }) {
 const estimar = (c, precos) => { const p = PRODUTOS[c.chave]; if (!p) return null; const g = c.quantidade === null ? null : emGramas(Number(c.quantidade), c.unidade, c.chave); return g === null ? (p.porPeso ? null : custoDeComprar(c.chave, p.emb, precos)) : custoDeComprar(c.chave, g, precos); };
 export function Lista() {
   const s = useCasa(); const [folha, setFolha] = useState(null); const pend = s.compras.filter((c) => !c.comprado_em), feitos = s.compras.filter((c) => c.comprado_em);
-  const custos = pend.map((c) => estimar(c, s.config?.precos)), soma = custos.reduce((a, b) => a + (b ?? 0), 0), sem = custos.filter((x) => x === null).length, compra = s.compras.find((c) => c.id === folha?.compra);
+  const custos = pend.map((c) => estimar(c, precosDaCasa(s.config?.precos))), soma = custos.reduce((a, b) => a + (b ?? 0), 0), sem = custos.filter((x) => x === null).length, compra = s.compras.find((c) => c.id === folha?.compra);
   const Linha = ({ c }) => <div class={`item ${c.comprado_em ? 'feito' : ''}`} style="padding-left:6px"><button class="check" role="checkbox" aria-checked={!!c.comprado_em} aria-label={`${c.nome} comprado`} disabled={!s.online} onClick={() => comprei(c, !c.comprado_em)}><span><Icone n="ok" t={16} /></span></button><button class="corpo" onClick={() => setFolha({ compra: c.id })}><b>{c.nome}</b><span class="peq suave">{c.comprado_em ? `Comprado por ${quem(s, c.comprado_por)}` : [c.origem_texto, c.created_by !== s.eu && `de ${quem(s, c.created_by)}`].filter(Boolean).join(' · ')}</span></button><span class="qtd" style="padding-right:10px">{medida(c.quantidade === null ? null : Number(c.quantidade), c.unidade)}</span></div>;
   return <main class="tela"><h1>Lista de compras</h1><p class="ital suave" style="margin:4px 0 4px">{pend.length ? `${pend.length} ${pend.length === 1 ? 'item pendente' : 'itens pendentes'}` : 'Nada pendente'}</p>{soma > 0 && <p class="peq suave">Estimativa: {reais(soma)}{sem ? `, fora ${sem} sem quantidade ou preço` : ''}</p>}
     {!s.compras.length && <Vazio icone="lista" titulo="Lista vazia"><p>O que acabar no estoque e o que faltar para uma receita pode vir para cá com um toque.</p></Vazio>}

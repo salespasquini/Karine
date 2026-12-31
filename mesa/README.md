@@ -19,6 +19,7 @@ App da cozinha para duas pessoas: estoque, "O que vamos comer hoje?", receitas, 
 
 - **Quantidade** só muda por funções do banco, que somam no valor atual e registram quem mexeu. Quantidade vazia quer dizer "tem", sem número.
 - **Orçamento** compara com o que falta comprar. O que é vendido fechado conta a embalagem inteira. Preços são estimativas em `src/nucleo/catalogo.js`, corrigíveis no app.
+- **Cada alimento tem a própria chave** (`src/nucleo/catalogo.js`). "Outros nomes" são só sinônimos. O parecido fica em `TROCA`: aparece como sugestão e nunca conta como "tem". `ACEITA` é só para receita que pede o genérico ("queijo"), e `QUAL` lista os nomes que o app pergunta. O nome escrito tem de bater inteiro, fora corte, preparo e marca; na dúvida, não reconhece. A chave é refeita do nome a cada leitura, então separar um alimento não mexe no estoque guardado. A lista de referência está em `tests/ingredientes.test.js`.
 - **Receitas de vocês** ficam no Supabase da casa (`mesa_receitas`, fotos em `mesa_fotos`), sem cifra própria. O app lê os ingredientes escritos à mão (`src/nucleo/receita.js`) e mostra o que entendeu. O que está fora do catálogo é comparado só pelo nome e não entra no custo. Apagar esconde a receita, mas o histórico guarda o nome.
 - **Reposição** só fala depois de 3 dias de compra do mesmo item em pelo menos 14 dias. "Já tínhamos em casa", ajustes e movimentos desfeitos não contam.
 - Sem internet o app abre a última cópia, só para consulta.
@@ -39,5 +40,6 @@ npm run build     # gera ../docs/mesa
 npm run pilha     # duas contas contra o Supabase local do LifeOS (npm run stack:up em ../lifeos, depois aplicar supabase/mesa.sql)
 MESA_CODIGO=... node tests/pilha/fluxo.mjs          # fluxo no navegador, dois aparelhos
 MESA_CODIGO=... node tests/pilha/receitas.mjs       # receita nova, com foto; não rodar junto com o fluxo
+MESA_CODIGO=... node tests/pilha/ingredientes.mjs   # ingredientes parecidos não se misturam
 MESA_CODIGO=... node scripts/livro.mjs <pasta>      # refaz livro.bin a partir de uma pasta fora do repositório (mantém a chave se o código for o mesmo)
 ```

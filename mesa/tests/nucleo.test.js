@@ -68,7 +68,7 @@ it('livro cifrado abre só com o código', async () => { const f = await fechar(
 describe('receitas de vocês', () => {
   const L = (l) => lerIngrediente(l).map((x) => [x.k, x.g]);
   it('lê ingredientes como se escreve', () => {
-    for (const [l, r] of [['2 e 1/2 xícaras de farinha de trigo', [['farinha_trigo', 300]]], ['200g de queijo coalho', [['queijo', 200]]], ['1 colher de chá de sal', [['sal', 6]]], ['2 a 3 dentes de alho', [['alho', 15]]], ['meia cebola picadinha', [['cebola', 75]]], ['1 caixinha (200 g) de creme de leite', [['creme_leite', 200]]], ['2 latas (170 g cada) de atum', [['atum', 340]]],
+    for (const [l, r] of [['2 e 1/2 xícaras de farinha de trigo', [['farinha_trigo', 300]]], ['200g de queijo coalho', [['queijo_coalho', 200]]], ['1 colher de chá de sal', [['sal', 6]]], ['2 a 3 dentes de alho', [['alho', 15]]], ['meia cebola picadinha', [['cebola', 75]]], ['1 caixinha (200 g) de creme de leite', [['creme_leite', 200]]], ['2 latas (170 g cada) de atum', [['atum', 340]]],
       ['50 g de muçarela e 2 colheres (sopa) de parmesão ralados', [['mucarela', 50], ['parmesao', 12]]], ['Sal e pimenta a gosto', [['sal', 3], ['pimenta', 1]]], ['300 ml de água quente', []], ['Suco de ½ limão', [['limao', 40]]], ['400 ml de caldo de galinha', [['caldo_galinha', 10]]], ['300 g de cogumelo paris fresco', [['~cogumelo pari', null]]], ['???', []]]) expect(L(l), l).toEqual(r);
     expect(lerIngrediente('azeite ou óleo')[0]).toMatchObject({ k: 'azeite', ou: ['oleo'] }); expect(lerIngrediente('Batata palha para servir')[0].opc).toBe(true);
   });

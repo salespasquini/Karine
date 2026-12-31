@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'preact/compat';
 import { emPortugues, lerBanco, ligar } from './banco.js';
 import { abrir } from './nucleo/cofre.js';
 import { isoLocal, somaDias } from './nucleo/datas.js';
-import { PRODUTOS } from './nucleo/catalogo.js';
+import { precosDaCasa, PRODUTOS } from './nucleo/catalogo.js';
+import { chaveDe } from './nucleo/texto.js';
 import { montar } from './nucleo/receita.js';
 
 const COPIA = 'mesa-copia', LIVRO_VISTO = 'mesa-livro';
@@ -23,6 +24,8 @@ async function tentar(f) { try { const r = await f(); return r === undefined ? t
 const ok = async (q) => { const { data, error } = await q; if (error) throw error; return data; };
 
 /* ---------- leitura ---------- */
+// O catálogo aprende a separar alimentos; o que já estava guardado continua como está no banco. A chave que vale é a do nome escrito, refeita a cada leitura.
+const comChave = (l) => l.map((x) => ({ ...x, chave: chaveDe(x.nome), chave_banco: x.chave_banco ?? x.chave })), COM_CHAVE = ['itens', 'compras', 'movimentos'];
 async function paginas(q, max) { let l = []; for (let i = 0; i < max; i++) { const p = await ok(q().range(i * 1000, i * 1000 + 999)); l = l.concat(p); if (p.length < 1000) break; } return l; }
 const LER = {
   itens: () => paginas(() => db.from('mesa_itens').select('*').order('nome').order('id'), 3),
@@ -37,7 +40,7 @@ const LER = {
 };
 const vez = {}; // resposta antiga não pode passar por cima da nova
 async function puxar(...quais) {
-  const r = await Promise.all(quais.map(async (q) => { const n = (vez[q] = (vez[q] ?? 0) + 1); const d = await LER[q](); return vez[q] === n ? [q, d] : null; }));
+  const r = await Promise.all(quais.map(async (q) => { const n = (vez[q] = (vez[q] ?? 0) + 1); const lido = await LER[q](), d = COM_CHAVE.includes(q) ? comChave(lido) : lido; return vez[q] === n ? [q, d] : null; }));
   const novo = Object.fromEntries(r.filter(Boolean)), antes = e.receitas, mudou = 'receitas' in novo && JSON.stringify(novo.receitas) !== JSON.stringify(antes); por({ ...novo, online: true }); copiar();
   if (mudou) { juntar(); if (!antes && canal) ouvir(); } if ('receitas' in novo) buscarFotos();
 }
@@ -56,7 +59,7 @@ export async function comecar(banco) {
   if (error && localStorage.getItem('mesa-sessao')) { const c = lerCopia(); if (c) { por({ ...c, fase: 'pronta', online: false }); abrirLivro(); return undefined; } }
   return por({ ...VAZIO, fase: 'entrar' });
 }
-const lerCopia = () => { try { return JSON.parse(localStorage.getItem(COPIA)); } catch { return null; } };
+const lerCopia = () => { try { const c = JSON.parse(localStorage.getItem(COPIA)); return c && { ...c, ...Object.fromEntries(COM_CHAVE.map((q) => [q, comChave(c[q] ?? [])])) }; } catch { return null; } };
 async function entrou(user) {
   const c = lerCopia(); if (c?.eu === user.id) { por({ ...c, fase: 'pronta' }); abrirLivro(); }
   try {
@@ -134,7 +137,11 @@ const muda = (quais, f) => tentar(async () => { const r = await f(); await puxar
 const E = ['itens', 'movimentos'];
 export const desfazer = (m) => muda(E, () => rpc('mesa_desfazer', { p_movimento: m }));
 export const adicionar = (itens, motivo) => muda([...E, 'compras'], () => rpc('mesa_adicionar', { p_itens: itens, p_motivo: motivo }));
-export const listar = (itens) => muda(['compras'], () => rpc('mesa_listar', { p_itens: itens }));
+// O banco junta pela chave. Uma "pera" guardada quando o app a lia como maçã não pode receber a quantidade da maçã: antes de pôr na lista, a etiqueta interna dela é acertada. Nome e quantidade não mudam.
+export const listar = (itens) => muda(['compras'], async () => {
+  for (const c of e.compras) if (!c.comprado_em && c.chave_banco !== c.chave && itens.some((i) => i.chave === c.chave || i.chave === c.chave_banco)) await ok(db.from('mesa_compras').update({ chave: c.chave }).eq('id', c.id));
+  return rpc('mesa_listar', { p_itens: itens });
+});
 const paraRepor = (i) => ({ nome: i.nome, chave: i.chave, quantidade: null, unidade: i.unidade, categoria: i.categoria, origem: 'acabou', origem_texto: 'Acabou' });
 const jaNaLista = (i) => e.compras.some((c) => c.chave === i.chave && !c.comprado_em);
 function avisarFim(i, m) {
@@ -167,7 +174,7 @@ export function pedirCopia(s) { if (!s.itens.length) return false; const u = s.c
 export const restaurar = (copia) => muda([...TUDO], () => rpc('mesa_restaurar', { p_copia: copia }));
 
 /* ---------- atalhos ---------- */
-export const contexto = (s) => ({ itens: s.itens, marcas: s.marcas, preparos: s.preparos, evitar: s.config?.evitar ?? [], precos: s.config?.precos ?? {}, hoje: isoLocal() });
+export const contexto = (s) => ({ itens: s.itens, marcas: s.marcas, preparos: s.preparos, evitar: s.config?.evitar ?? [], precos: precosDaCasa(s.config?.precos), hoje: isoLocal() });
 export const quem = (s, id) => (id ? (id === s.eu ? 'você' : s.nomes[id] ?? 'alguém') : 'alguém');
 /** Item do estoque que recebe a compra: mesmo alimento, de preferência na mesma unidade. */
 export const itemPara = (x, itens) => { const l = itens.filter((i) => i.chave === x.chave); return l.find((i) => i.unidade === x.unidade && !i.acabou_em) ?? l.find((i) => i.acabou_em) ?? l[0]; };

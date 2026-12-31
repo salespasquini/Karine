@@ -25,8 +25,10 @@ const PREPARO = /\b(?:bem|picad|ralad|fatiad|cortad|desfiad|amassad|espremid|tri
 const limpar = (t) => t.trim().replace(/^(?:de|do|da|dos|das|cheias?\s+de|rasas?\s+de)\s+/i, '').replace(/\s+/g, ' ').replace(/^[\s,.;:–-]+|[\s,.;:–-]+$/g, '');
 const nomeFora = (t) => { const s = limpar(t.replace(PREPARO, ' ').replace(/\s(?:em|para|sem|com)\s.*$/i, '')).slice(0, 60); return s && s.charAt(0).toUpperCase() + s.slice(1); };
 // "A gosto", "para servir": um pouco, só para o custo não sair absurdo.
-const TEMPEROS = /^(?:pimenta|pimenta_calabresa|paprica|paprica_defumada|cominho|oregano|louro|alho_po|noz_moscada|chimichurri|alecrim|canela|tomilho|curry|acafrao)$/, FOLHAS = /^(?:salsinha|cebolinha|cheiro_verde|manjericao|coentro|hortela|alface|rucula|gergelim)$/;
-const semQuantidade = (p) => (p.k === 'sal' || p.k === 'sal_grosso' ? 3 : TEMPEROS.test(p.k) ? 1 : p.k === 'alface' || p.k === 'rucula' ? 40 : FOLHAS.test(p.k) ? 4 : Math.min(p.gUn ?? (p.gColher ? (p.categoria === 'despensa' && p.gColher > 8 ? p.gColher : p.gColher * 3) : p.emb), p.emb, 250));
+const TEMPEROS = /^(?:pimenta|pimenta_calabresa|pimenta_caiena|chipotle|paprica|paprica_defumada|paprica_picante|colorau|cominho|oregano|louro|alho_po|cebola_po|gengibre_po|noz_moscada|chimichurri|alecrim|canela|tomilho|salvia)$/, FOLHAS = /^(?:salsinha|cebolinha|cheiro_verde|manjericao|coentro|hortela|alface|rucula|gergelim)$/;
+// Na cozinha, "sal e pimenta" é pimenta-do-reino. No estoque, o app pergunta.
+const ler = (t) => { const s = t.replace(/^(?:raspas?|suco|sumo|gotas)(?: e (?:suco|raspas?))? de\s+/i, ''), k = reconhecer(s) ?? reconhecer(nomeFora(s)); return k === 'pimenta_qual' ? 'pimenta' : k; };
+const semQuantidade = (p) => (/^sal(?:_grosso|_parrilla)?$/.test(p.k) ? 3 : TEMPEROS.test(p.k) ? 1 : /^(?:alface|rucula|agriao|mix_folhas)$/.test(p.k) ? 40 : FOLHAS.test(p.k) ? 4 : Math.min(p.gUn ?? (p.gColher ? (p.categoria === 'despensa' && p.gColher > 8 ? p.gColher : p.gColher * 3) : p.emb), p.emb, 250));
 const AGUA = /^(?:[aá]gua|gelo|cubos? de gelo)(?![a-zà-ú])(?! com g[aá]s| de coco)/i;
 
 /** "2 colheres (sopa) de manteiga" → [{ k, g }]. "Sal e pimenta" → dois. g=null: não deu para saber quanto. */
@@ -34,6 +36,7 @@ export function lerIngrediente(linha) {
   const opc = /opcional|para servir|se quiser|se tiver/i.test(linha); let t = linha.trim(), q = null, medida = null, pesoDito = null;
   t = t.replace(/^(?:para (?:servir|finalizar|decorar|untar|polvilhar)\s*:?|(?:raspas?|suco|sumo|gotas|caldo)(?: e suco)? d[eo]s?(?=\s+(?:[\d½¼¾⅓]|uma?\b|mei[oa]\b|lim|laranja)))\s*/i, '');
   const m = QUANTO.exec(t); if (m) { q = m[3] ? valor(m[3]) : valor(m[1]) + (m[2] ? valor(m[2]) : 0); t = t.slice(m[0].length); }
+  if (q !== null) t = t.replace(/^de\s+(?=x[ií]c|colher|kg|quilo|litro)/i, ''); // "¾ de xícara"
   const u = (q !== null || /^(?:pitada|fio|punhado)/i.test(t)) && MEDIDAS.find(([r]) => r.test(t)); if (u) { medida = u[1]; t = t.replace(u[0], ''); q ??= 1; }
   const peso = /\(?\s*(?:de\s+)?(\d+(?:[.,]\d+)?)\s*(kg|g|ml|l|litros?)\b\s*(?:cada)?\s*\)?/i.exec(t); if (peso) { pesoDito = Number(peso[1].replace(',', '.')) * (/^(?:kg|l)/i.test(peso[2]) ? 1000 : 1); if (q !== null && (medida === emb || /cada/i.test(peso[0]))) pesoDito *= q; t = t.replace(peso[0], ' '); }
   t = limpar(t.replace(/\([^)]*\)/g, ' ').replace(/\b(?:a gosto|opcional|para servir|se quiser|se tiver|quanto baste|q\.?\s?b\.?)(?![a-zà-ú])/gi, ' '));
@@ -41,14 +44,14 @@ export function lerIngrediente(linha) {
   // Com quantidade, o que vem depois da vírgula é modo de cortar. Sem quantidade, é outro ingrediente.
   const [antes, ...depois] = q !== null ? t.split(/,|;/)[0].split(/\s+e\s+/) : []; const saida = [];
   // "50 g de muçarela e 2 colheres de parmesão", "½ xícara de milho e ervilha": o segundo só conta se for um alimento conhecido.
-  const junto = depois.map((d) => (QUANTO.test(d) ? lerIngrediente(d).filter((x) => !ehFora(x.k)) : reconhecer(d) && reconhecer(d) !== reconhecer(antes) ? [{ k: reconhecer(d), g: null }] : []));
-  const partes = q !== null ? [depois.length && !junto.flat().length ? t.split(/,|;/)[0] : antes] : t.split(/\s*[,;]\s*|\s+e\s+/);
+  const junto = depois.map((d) => (QUANTO.test(d) ? lerIngrediente(d).filter((x) => !ehFora(x.k)) : ler(d) && ler(d) !== ler(antes) ? [{ k: ler(d), g: null }] : []));
+  const partes = q !== null ? [depois.length && !junto.flat().length && (ler(t.split(/,|;/)[0]) || !ler(antes)) ? t.split(/,|;/)[0] : antes] : t.split(/\s*[,;]\s*|\s+e\s+/);
   for (const parte of partes) {
     if (partes.length > 1 && QUANTO.test(parte)) { saida.push(...lerIngrediente(parte).map((x) => ({ ...x, opc }))); continue; }
     if (AGUA.test(parte)) continue;
-    const [primeiro, ...outros] = parte.split(/\s+ou\s+/).map(limpar), k = reconhecer(primeiro);
+    const [primeiro, ...outros] = parte.split(/\s+ou\s+/).map(limpar), k = ler(primeiro);
     if (!k) { const nome = nomeFora(primeiro); if (nome.length > 2 && !(partes.length > 1 && /^(?:mais|um pouco|o resto)/i.test(nome))) saida.push({ k: foraDoCatalogo(nome), nome, g: null, opc }); continue; }
-    const p = PRODUTOS[k], dito = pesoDito ?? (q === null ? null : q * ((medida ?? unidade)(p) ?? 0)), g = dito && /^caldo_/.test(k) && dito >= 100 ? dito / 40 : dito, ou = outros.map(reconhecer).filter((x) => x && x !== k);
+    const p = PRODUTOS[k], dito = pesoDito ?? (q === null ? null : q * ((medida ?? unidade)(p) ?? 0)), g = dito && /^caldo_/.test(k) && dito >= 100 ? dito / 40 : dito, ou = outros.map(ler).filter((x) => x && x !== k);
     saida.push({ k, g: g ? Math.round(g) || 1 : semQuantidade(p), ...(g ? {} : { chute: true }), opc, ...(ou.length ? { ou } : {}) });
   }
   for (const x of junto.flat()) { const par = saida[0]; if (x.g === null && par?.g) par.g = Math.ceil(par.g / 2); if (!saida.some((y) => y.k === x.k)) saida.push({ ...x, g: x.g ?? par?.g ?? semQuantidade(PRODUTOS[x.k]), opc }); }

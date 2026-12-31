@@ -31,6 +31,6 @@ export function Recado() { const { recado: r } = useCasa(); return <div role="st
 export function Foto({ r }) { const f = estado().livro?.fotos?.[r.foto ?? r.id]; return f ? <img class="foto" src={f.startsWith('data:') ? f : `data:image/webp;base64,${f}`} alt="" loading="lazy" /> : <div class="foto gen"><Icone n="prato" t={44} /></div>; }
 export function Receita({ a, abrir, min }) {
   const { r } = a; return <button class={`rec ${min ? 'min' : ''}`} onClick={() => abrir(r.id)}><Foto r={r} /><div class="txt"><h3>{r.t}</h3>{!min && r.s && <p class="ital suave">{r.s}</p>}
-    <div class="meta"><span>{r.min} min</span>{a.completar ? <span>Falta <b>{reais(a.completar)}</b></span> : a.faltam.length === 0 && <span><b>Nada a comprar</b></span>}{!min && <span>Custo {reais(a.total)}</span>}</div>
-    {a.motivos?.length > 0 && <div class="selos">{(min ? a.motivos.slice(0, 1) : a.motivos).map((m) => <span class={`selo ${/^Usa/.test(m) ? 'ouro' : ''}`}>{m}</span>)}</div>}</div></button>;
+    <div class="meta"><span>{r.min} min</span>{a.completar ? <span>Falta <b>{reais(a.completar)}</b></span> : a.faltam.length === 0 && !a.motivos?.some((m) => /^Dá com/.test(m)) && <span><b>{a.trocas?.length ? `Com ${a.trocas.length} ${a.trocas.length === 1 ? 'troca' : 'trocas'}` : 'Nada a comprar'}</b></span>}{!min && <span>Custo {reais(a.total)}</span>}</div>
+    {a.motivos?.length > 0 && <div class="selos">{(min ? a.motivos.slice(0, 1) : a.motivos).map((m) => <span class={`selo ${/^(?:Usa|Dá com)/.test(m) ? 'ouro' : ''}`}>{m}</span>)}</div>}</div></button>;
 }
