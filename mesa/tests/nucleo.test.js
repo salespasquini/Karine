@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { interpretar, reconhecer } from '../src/nucleo/texto.js';
 import { PRODUTOS, ACEITA } from '../src/nucleo/catalogo.js';
 import { avaliar, daGeladeira, paraLista, proporBaixa, somarEstoque, sugerir, temEvitado } from '../src/nucleo/cozinha.js';
-import { lerIngrediente, lerIngredientes, lerPassos, montar, usos } from '../src/nucleo/receita.js';
+import { emLinhas, montarEdicao, refazerUsos, lerIngrediente, lerIngredientes, lerPassos, montar, usos } from '../src/nucleo/receita.js';
 import { reposicao } from '../src/nucleo/reposicao.js';
 import { abrir, chaveDoCodigo, fechar, salDe } from '../src/nucleo/cofre.js';
 const HOJE = '2027-01-05'; let n = 0;
@@ -81,4 +81,16 @@ describe('receitas de vocês', () => {
     const itens = [it_('Arroz', 1, 'kg'), it_('sumagre', 1, 'pote', { validade: '2027-01-06' })], com = sugerir([r], ctx(itens), 'jantar')[0]; expect(com.faltam).toEqual([]); expect(com.linhas[1].estado).toBe('confira'); expect(com.motivos).toEqual(['Dá para fazer agora', expect.stringMatching(/^Usa sumagre, que/)]); expect(proporBaixa(com).map((b) => b.quantidade)).toEqual([0.2, null]);
     expect(daGeladeira([r], ctx(itens)).agora).toHaveLength(1); expect(temEvitado(r, ['sumagre'])).toBe(true); expect(temEvitado(r, ['quiabo', 'leite'])).toBe(false);
   });
+});
+
+describe('editar receita do livro', () => {
+  const r = { id: 'x', t: 'X', ing: [{ sec: 'Massa (2 porções)' }, '200 g de espaguete', '100 g de bacon (ou pancetta) em cubinhos', '1 receita de molho da casa', 'Sal a gosto'], usa: [{ k: 'espaguete', g: 200, nome: 'Talharim' }, { k: 'bacon', g: 100, ou: ['pancetta'] }, { k: 'tomate', g: 300 }, { k: 'sal', g: 3 }], trocas: { bacon: ['calabresa'] }, origem: 'livro' }, l = emLinhas(r.ing);
+  it('vai e volta sem mudar nada', () => { expect(l[0]).toBe('Massa (2 porções):'); expect(refazerUsos(r, l)).toBe(r.usa); expect(refazerUsos(r, [...l].reverse())).toEqual(r.usa); });
+  it('só relê o que mudou', () => {
+    expect(refazerUsos(r, l.map((x) => x.replace('100 g de bacon', '150 g de bacon'))).find((u) => u.k === 'bacon')).toEqual({ k: 'bacon', g: 150, ou: ['pancetta'] });
+    expect(refazerUsos(r, l.filter((x) => !/bacon/.test(x))).map((u) => u.k)).toEqual(['espaguete', 'tomate', 'sal']);
+    expect(refazerUsos(r, [...l, '2 ovos']).map((u) => u.k)).toEqual(['espaguete', 'bacon', 'tomate', 'sal', 'ovo']);
+    expect(refazerUsos(r, l.map((x) => (/bacon/.test(x) ? '100 g de linguiça calabresa' : x))).map((u) => u.k)).toEqual(['espaguete', 'tomate', 'sal', 'calabresa']);
+  });
+  it('a edição entra no lugar da original, com o mesmo identificador', () => { const e = montarEdicao(r, { receita: 'x', editada_em: '2027-01-01', edicao: { titulo: 'Y', resumo: '', capitulo: 'massas', minutos: 5, rende: '', nivel: 1, refeicoes: ['jantar'], ingredientes: l, passos: ['a'], dica: '', sub: '', com: '' } }); expect(e).toMatchObject({ id: 'x', t: 'Y', origem: 'livro', cap: 'massas', ing: r.ing, usa: r.usa, trocas: r.trocas, editada: '2027-01-01' }); });
 });

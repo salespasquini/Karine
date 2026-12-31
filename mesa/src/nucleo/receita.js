@@ -65,7 +65,7 @@ const linhas = (t) => String(t ?? '').split('\n').map((l) => l.trim()).filter(Bo
 /** Uma linha por ingrediente. Tira marcadores copiados de sites; linha terminada em ":" vira título. */
 export const lerIngredientes = (t) => linhas(t).map((l) => l.replace(/^[-•*·▢☐–—]+\s*/, '')).filter(Boolean);
 export const lerPassos = (t) => linhas(t).map((l) => l.replace(/^(?:[-•*·–—]+|(?:passo\s*)?\d{1,2}\s*(?:[):ºª-]|\.(?!\d)))\s*/i, '').trim()).filter(Boolean);
-const titulo = (l) => (/:$/.test(l) && !/\d/.test(l) ? l.slice(0, -1).trim() : null);
+const titulo = (l) => (/:$/.test(l) && !/\d/.test(l.replace(/\([^)]*\)/g, '')) ? l.slice(0, -1).trim() : null);
 
 /** Junta o que a receita usa; o mesmo alimento em duas linhas soma. */
 const COM_CURADA = /^(?:espaguete|penne|macarrao|lasanha|ravioli|nhoque|aletria|arroz_arboreo)$/;
@@ -76,7 +76,27 @@ export function usos(ingredientes) {
     const x = m.get(u.k); if (!x) m.set(u.k, { ...u }); else { if (x.g !== null) x.g += u.g; x.opc &&= u.opc; if (!u.chute) delete x.chute; } } }
   return [...m.values()];
 }
+const comSecoes = (l) => l.map((i) => (titulo(i) ? { sec: titulo(i) } : i));
+/** Os ingredientes de uma receita do livro, como se escrevem no formulário. */
+export const emLinhas = (ing) => ing.map((i) => (i.sec ? `${i.sec}:` : i));
+const semNumeros = (l) => raiz(l.replace(/[½¼¾⅓⅔]/g, ' ').replace(/\d+(?:[.,/]\d+)?/g, ' '));
+/** O livro foi conferido à mão. Numa receita editada, só o que mudou é lido de novo; o resto segue como estava. */
+export function refazerUsos(r, ingredientes) {
+  const antes = emLinhas(r.ing); if (JSON.stringify(antes) === JSON.stringify(ingredientes)) return r.usa;
+  const por = (l) => { const m = new Map(); for (const i of l) for (const u of usos([i])) m.set(u.k, [...(m.get(u.k) ?? []), i]); return m; };
+  const va = por(antes), vd = por(ingredientes), la = new Map(usos(antes).map((u) => [u.k, u])), lidos = usos(ingredientes), sumiuVago = [...va.keys()].some((k) => ehFora(k) && !vd.has(k)), pronto = new Set();
+  const mesmo = (k, f) => vd.has(k) && JSON.stringify(va.get(k).map(f).sort()) === JSON.stringify(vd.get(k).map(f).sort());
+  const fica = r.usa.flatMap((u) => {
+    // "½ limão ou vinagre": o que o livro anotou pode ter sido lido como a outra opção.
+    const k = [u.k, ...(u.ou ?? [])].find((x) => va.has(x)); if (!k) return sumiuVago || lidos.some((x) => x.k === u.k) ? [] : [u];
+    if (mesmo(k, (i) => i)) { pronto.add(k); return [u]; } if (!mesmo(k, semNumeros)) return [];
+    pronto.add(k); const x = la.get(k).g, y = lidos.find((l) => l.k === k).g; return [{ ...u, g: x && y ? Math.round((u.g * y) / x * 10) / 10 : u.g }];
+  });
+  return [...fica, ...lidos.filter((u) => !pronto.has(u.k) && !fica.some((f) => f.k === u.k) && !(va.has(u.k) && mesmo(u.k, semNumeros)))];
+}
+/** Receita do livro com a edição da casa por cima. O identificador e a origem não mudam. */
+export const montarEdicao = (r, l) => { const d = l.edicao; return { ...r, editada: l.editada_em, t: d.titulo, s: d.resumo, cap: d.capitulo, min: d.minutos, rende: d.rende, nivel: d.nivel, ref: d.refeicoes, ing: comSecoes(d.ingredientes), usa: refazerUsos(r, d.ingredientes), passos: d.passos, dica: d.dica, sub: d.sub, com: d.com }; };
 /** Linha do banco → o mesmo formato das receitas do livro. */
 export const montar = (l, autor) => ({
-  id: l.id, nossa: true, t: l.titulo, s: l.resumo, cap: 'nossas', min: l.minutos, rende: l.rende, nivel: l.nivel, ref: l.refeicoes, origem: 'nossas', autor, ing: l.ingredientes.map((i) => (titulo(i) ? { sec: titulo(i) } : i)), usa: usos(l.ingredientes), passos: l.passos, dica: l.dica, sub: '', com: '', trocas: {},
+  id: l.id, nossa: true, t: l.titulo, s: l.resumo, cap: 'nossas', min: l.minutos, rende: l.rende, nivel: l.nivel, ref: l.refeicoes, origem: 'nossas', autor, ing: comSecoes(l.ingredientes), usa: usos(l.ingredientes), passos: l.passos, dica: l.dica, sub: '', com: '', trocas: {},
 });
