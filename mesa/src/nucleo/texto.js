@@ -10,17 +10,19 @@ const conjunto = (t) => new Set(t.split(/\s+/).map(singular));
 const NEUTRAS = conjunto(`de do da dos das em e com sem a o as os no na um uma ao
   picado picada picadinho picadinha ralado ralada fatiado fatiada fatia cortado cortada cubo cubinho tira tirinha rodela lamina gomo pedaco pedacinho petala palito lasca buque folha ramo raminho dente cabeca file bife posta peca unidade meia lua fino fina finamente grosso grossa
   cozido cozida assado assada grelhado grelhada frito frita refogado refogada torrado torrada derretido derretida batido batida amassado amassada espremido espremida triturado triturada desfiado desfiada descascado descascada lavado lavada higienizado higienizada limpo limpa escorrido escorrida peneirado peneirada dessalgado dessalgada hidratado hidratada congelado congelada resfriado resfriada quebrado quebrada aberto aberta marinado marinada temperado temperada
-  gelado gelada quente morno morna temperatura ambiente maduro madura bem mal pouco muito inteiro inteira pequeno pequena medio media grande mini pele osso semente casca caroco gordura cerca aproximadamente
+  gelado gelada quente morno morna temperatura ambiente maduro madura bem mal pouco muito inteiro inteira pequeno pequena medio media grande mini pele osso semente casca caroco talo gordura cerca aproximadamente
   tradicional tradicionais dissolvido dissolvida hora ate cm alto alta ja pre organico organica light zero lactose premium especial selecionado selecionada nacional importado importada caseiro caseira natural puro pura tipo comum normal bandeja pacote kg g ml l litro quilo grama
   camil kicaldo uniao guarani caravela nestle piracanjuba italac parmalat elege tirol itambe danone batavo vigor president aviacao sadia perdigao seara aurora swift friboi heinz hellmann fugini predilecta pomarola barilla renata adria petybon isabela gallo andorinha borge liza soya kitano yoki maggi knorr royal garoto lacta hershey pilao melitta wickbold pullman bauducco visconti plusvita panco tirolez polenghi scala sakura kikkoman cisne castelo bonduelle hemmer mccain tio joao dona benta qualita taeq carrefour`);
 // "Fresco" e "moído" não mudam uma verdura; num queijo, num creme ou numa carne, mudam.
 const POR_CATEGORIA = { hortifruti: conjunto('fresco fresca'), carnes: conjunto('fresco fresca'), despensa: conjunto('moido moida') }, EM_GRAO = new Set(['cafe', 'pimenta']);
+// Em conserva não é o fresco, mesmo ficando na mesma categoria.
+const EM_CONSERVA = new Set(['palmito', 'champignon_conserva', 'cebola_conserva', 'pimenta_biquinho']);
 const memo = new Map();
 /** Chave do catálogo para um nome escrito por gente. O nome conhecido tem de explicar o texto todo: na dúvida, não reconhece. */
 export function reconhecer(nome) {
   const r = raiz(nome);
   if (!memo.has(r)) memo.set(r, INDICE.find(([n, k]) => {
-    const i = ` ${r} `.indexOf(n); if (i < 0) return false; const extra = POR_CATEGORIA[PRODUTOS[k].categoria];
+    const i = ` ${r} `.indexOf(n); if (i < 0) return false; const extra = EM_CONSERVA.has(k) ? null : POR_CATEGORIA[PRODUTOS[k].categoria];
     return `${` ${r} `.slice(0, i)} ${` ${r} `.slice(i + n.length)}`.split(' ').every((p) => !p || /^[\d½¼¾⅓]+(?:%|kg|g|ml|l)?$/.test(p) || NEUTRAS.has(p) || (p === 'grao' ? EM_GRAO.has(k) : extra?.has(p)));
   })?.[1] ?? null);
   return memo.get(r);

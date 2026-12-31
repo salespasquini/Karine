@@ -1,5 +1,5 @@
 // Lê os ingredientes de uma receita escrita por gente, para comparar com o estoque. Quem escreve vê na tela o que foi entendido.
-import { PRODUTOS } from './catalogo.js';
+import { PRODUTOS, SECOS } from './catalogo.js';
 import { raiz, reconhecer } from './texto.js';
 
 /** Alimento fora do catálogo: comparado pelo nome, sem peso nem preço. */
@@ -11,13 +11,15 @@ const UM = '(?:\\d+\\s*/\\s*\\d+|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔]|(?:uma?|dois|d
 const QUANTO = new RegExp(`^(${UM})(?:\\s*(?:e\\s+)?([½¼¾⅓⅔]|\\d\\s*/\\s*\\d)|(?:\\s*(?:a|ou|-|–)\\s*)(${UM}))?\\s*`, 'i');
 const valor = (t) => { const x = t.toLowerCase().replace(/\s/g, ''); if (PALAVRAS[x]) return PALAVRAS[x]; if (FRACOES[x]) return FRACOES[x]; const f = /^(\d+)\/(\d+)$/.exec(x); return f ? (Number(f[2]) ? f[1] / f[2] : 0) : Number(x.replace(',', '.')); };
 const colher = (n) => (p) => (p?.gColher ?? 13) * n, emb = (p) => p?.emb ?? null;
-const unidade = (p) => p?.gUn ?? (p ? (p.porPeso ? 150 : p.emb) : null);
+// O estoque conta o pacote ou o maço; a receita conta "3 cravos", "5 damascos", "4 talos".
+const UM_SO = { cravo: 0.1, canela_pau: 4, anis_estrelado: 1, cardamomo: 0.2, nozes: 5, amendoas: 1.2, castanha_para: 4, avela: 1, macadamia: 2, damasco_seco: 8, tamara: 8, ameixa_seca: 8, torrada: 8, biscoito_champanhe: 8, bolacha_arroz: 8, marshmallow: 7, pao_integral: 25, cogumelo_paris: 15, shitake: 15, champignon_conserva: 5, kani: 16, nuggets: 20, almondega_pronta: 25, cha: 2, alga_nori: 3, pessego_calda: 60, cereja_calda: 5, cereja_fresca: 8, acerola: 5, lichia: 15, aspargo: 15, rabanete: 20, salsao: 40, quiabo: 12, vagem: 5, pimenta_biquinho: 2, pimenta_jalapeno: 15, pimenta_cheiro: 5, massa_pastel: 20, aliche: 4, salgados_congelados: 25 };
+const unidade = (p) => UM_SO[p?.k] ?? p?.gUn ?? (p ? (p.porPeso ? 150 : p.emb) : null);
 // [como se escreve, quantos gramas vale]
 const MEDIDAS = [
   [/^(?:kgs?|quilos?|kilos?)\b/i, () => 1000], [/^(?:g|gr|grs|gramas?)\b/i, () => 1], [/^(?:ml|mls)\b/i, () => 1], [/^(?:litros?|lts?|l)\b/i, () => 1000],
   [/^(?:colher(?:es)?|cols?\.?)\s*(?:\(\s*sobremesa\s*\)|de sobremesa\b)/i, colher(2 / 3)], [/^(?:colher(?:es)?|cols?\.?)\s*(?:\(\s*ch[aá]\s*\)|de ch[aá](?![a-zà-ú]))/i, colher(1 / 3)], [/^(?:colher(?:es)?|cols?\.?)\s*(?:\(\s*caf[eé]\s*\)|de caf[eé](?![a-zà-ú]))/i, colher(1 / 6)],
   [/^(?:colher(?:es)?|cols?\.?|cs)(?:\s*(?:\(\s*sopa\s*\)|de sopa\b)|(?![a-zà-ú]))/i, colher(1)], [/^(?:x[ií]caras?|x[ií]c\.?)(?:\s*(?:\(\s*ch[aá]\s*\)|de ch[aá](?![a-zà-ú])))?/i, (p) => (p?.gColher ? p.gColher * 16 : p?.categoria === 'hortifruti' ? 90 : 200)], [/^copos?(?:\s*\(?\s*americanos?\s*\)?)?/i, colher(13)],
-  [/^dentes?\b/i, () => 5], [/^pitadas?\b/i, () => 1], [/^fios?\b/i, () => 10], [/^(?:ramos?|folhas?|raminhos?)\b/i, (p) => (p?.k === 'lasanha' ? 20 : 2)], [/^punhados?\b/i, () => 20], [/^fatias?\b/i, (p) => p?.gFatia ?? 20],
+  [/^dentes?\b/i, () => 5], [/^talos?\b/i, (p) => UM_SO[p?.k] ?? 10], [/^pitadas?\b/i, () => 1], [/^fios?\b/i, () => 10], [/^(?:ramos?|folhas?|raminhos?)\b/i, (p) => (p?.k === 'lasanha' ? 20 : 2)], [/^punhados?\b/i, () => 20], [/^fatias?\b/i, (p) => p?.gFatia ?? 20],
   [/^(?:pacotes?|saquinhos?|caix(?:a|inha)s?|cxs?\.?|latas?|latinhas?|potes?|garrafas?|vidros?|ma[cç]os?|barras?|envelopes?|tabletes?)(?![a-zà-ú])/i, emb],
   [/^(?:unidades?|un|und|cabe[cç]as?|fil[eé]s?|postas?|bifes?|gomos?|peda[cç]os?)(?![a-zà-ú])/i, unidade],
 ];
@@ -25,11 +27,11 @@ const PREPARO = /\b(?:bem|picad|ralad|fatiad|cortad|desfiad|amassad|espremid|tri
 const limpar = (t) => t.trim().replace(/^(?:de|do|da|dos|das|cheias?\s+de|rasas?\s+de)\s+/i, '').replace(/\s+/g, ' ').replace(/^[\s,.;:–-]+|[\s,.;:–-]+$/g, '');
 const nomeFora = (t) => { const s = limpar(t.replace(PREPARO, ' ').replace(/\s(?:em|para|sem|com)\s.*$/i, '')).slice(0, 60); return s && s.charAt(0).toUpperCase() + s.slice(1); };
 // "A gosto", "para servir": um pouco, só para o custo não sair absurdo.
-const TEMPEROS = /^(?:pimenta|pimenta_calabresa|pimenta_caiena|chipotle|paprica|paprica_defumada|paprica_picante|colorau|cominho|oregano|louro|alho_po|cebola_po|gengibre_po|noz_moscada|chimichurri|alecrim|canela|tomilho|salvia)$/, FOLHAS = /^(?:salsinha|cebolinha|cheiro_verde|manjericao|coentro|hortela|alface|rucula|gergelim)$/;
+const TEMPEROS = /^(?:pimenta|pimenta_calabresa|pimenta_caiena|chipotle|paprica|paprica_defumada|paprica_picante|colorau|cominho|oregano|louro|alho_po|cebola_po|gengibre_po|noz_moscada|chimichurri|alecrim|canela|tomilho|salvia)$/, FOLHAS = /^(?:salsinha|cebolinha|cheiro_verde|manjericao|coentro|hortela|endro|alface|rucula|gergelim)$/;
 // Na cozinha, "sal e pimenta" é pimenta-do-reino. No estoque, o app pergunta.
-const ler = (t) => { const s = t.replace(/^(?:raspas?|suco|sumo|gotas)(?: e (?:suco|raspas?))? de\s+/i, ''), k = reconhecer(s) ?? reconhecer(nomeFora(s)); return k === 'pimenta_qual' ? 'pimenta' : k; };
-const semQuantidade = (p) => (/^sal(?:_grosso|_parrilla)?$/.test(p.k) ? 3 : TEMPEROS.test(p.k) ? 1 : /^(?:alface|rucula|agriao|mix_folhas)$/.test(p.k) ? 40 : FOLHAS.test(p.k) ? 4 : Math.min(p.gUn ?? (p.gColher ? (p.categoria === 'despensa' && p.gColher > 8 ? p.gColher : p.gColher * 3) : p.emb), p.emb, 250));
-const AGUA = /^(?:[aá]gua|gelo|cubos? de gelo)(?![a-zà-ú])(?! com g[aá]s| de coco)/i;
+const ler = (t) => { const s = t.replace(/^(?:raspas?|suco|sumo|gotas)(?: e (?:suco|raspas?))? de\s+/i, ''), todo = reconhecer(t), k = (todo === 'suco' ? null : todo) ?? reconhecer(s) ?? reconhecer(nomeFora(s)); return k === 'pimenta_qual' ? 'pimenta' : k; };
+const semQuantidade = (p) => (/^sal(?:_grosso|_parrilla|_rosa)?$/.test(p.k) ? 3 : TEMPEROS.test(p.k) || SECOS.includes(p.k) ? 1 : /^(?:alface|rucula|agriao|mix_folhas)$/.test(p.k) ? 40 : FOLHAS.test(p.k) ? 4 : Math.min(p.gUn ?? (p.gColher ? (p.categoria === 'despensa' && p.gColher > 8 ? p.gColher : p.gColher * 3) : p.emb), p.emb, 250));
+const AGUA = /^(?:[aá]gua|gelo|cubos? de gelo)(?![a-zà-ú])(?! com g[aá]s| de coco| t[oô]nica)/i;
 
 /** "2 colheres (sopa) de manteiga" → [{ k, g }]. "Sal e pimenta" → dois. g=null: não deu para saber quanto. */
 export function lerIngrediente(linha) {

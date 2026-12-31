@@ -1,12 +1,12 @@
 // Decide o que sugerir. São regras fixas em cima do estoque cadastrado: nada é inventado e nada sai do aparelho.
-import { ACEITA, PRODUTOS, QUAL, TROCA } from './catalogo.js';
+import { ACEITA, GRUPO, PRODUTOS, QUAL, SECOS, TROCA } from './catalogo.js';
 import { raiz, reconhecer } from './texto.js';
-import { ehFora, foraDoCatalogo } from './receita.js';
+import { ehFora, foraDoCatalogo, lerIngrediente } from './receita.js';
 import { deGramas, emGramas } from './unidades.js';
 import { entre, quandoVence, semana } from './datas.js';
 
 export const REFEICOES = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar'], ['sobremesa', 'Sobremesa']];
-const TEMPERO = new Set(['sal', 'sal_grosso', 'pimenta', 'pimenta_calabresa', 'pimenta_qual', 'pimenta_caiena', 'chipotle', 'paprica', 'paprica_defumada', 'paprica_picante', 'colorau', 'cominho', 'oregano', 'louro', 'alho_po', 'cebola_po', 'gengibre_po', 'noz_moscada', 'chimichurri', 'alecrim', 'tomilho', 'salvia', 'canela', 'azeite', 'oleo', 'vinagre', 'vinagre_vinho', 'vinagre_maca', 'vinagre_balsamico', 'acucar', 'baunilha', 'sal_parrilla']);
+const TEMPERO = new Set([...SECOS, 'oleo_coco', 'vinagre_vinho_branco', 'vinagre_arroz', 'molho_pimenta', 'sal', 'sal_grosso', 'pimenta', 'pimenta_calabresa', 'pimenta_qual', 'pimenta_caiena', 'chipotle', 'paprica', 'paprica_defumada', 'paprica_picante', 'colorau', 'cominho', 'oregano', 'louro', 'alho_po', 'cebola_po', 'gengibre_po', 'noz_moscada', 'chimichurri', 'alecrim', 'tomilho', 'salvia', 'canela', 'azeite', 'oleo', 'vinagre', 'vinagre_vinho', 'vinagre_maca', 'vinagre_balsamico', 'acucar', 'baunilha', 'sal_parrilla']);
 export const temEmCasa = (i) => !i.acabou_em && (i.quantidade === null || Number(i.quantidade) > 0);
 
 /** Soma o estoque por alimento, em gramas. exato=false quando alguém marcou só "tem". */
@@ -57,7 +57,10 @@ export function temEvitado(r, evitar) {
   return (evitar ?? []).some((termo) => {
     const t = raiz(termo); if (!t) return false; const k = reconhecer(termo);
     if (` ${raiz(r.t)} `.includes(` ${t} `)) return true;
-    if (k) return r.usa.some((u) => !u.opc && (u.k === k || QUAL[k]?.[1].includes(u.k) || raiz(PRODUTOS[u.k]?.nome ?? u.nome).startsWith(t)) && !(u.ou ?? []).some((o) => o !== k && !QUAL[k]?.[1].includes(o) && !raiz(PRODUTOS[o].nome).startsWith(t)));
+    if (k) {
+      const eh = (x, nome) => x === k || QUAL[k]?.[1].includes(x) || GRUPO[k]?.includes(x) || ` ${raiz(PRODUTOS[x]?.nome ?? nome)} `.startsWith(` ${t}`), leva = (u) => !u.opc && eh(u.k, u.nome) && !(u.ou ?? []).some((o) => !eh(o));
+      return r.usa.some(leva) || r.ing.some((i) => typeof i === 'string' && ` ${raiz(i)} `.includes(` ${t} `) && lerIngrediente(i).some((u) => u.k === k && leva(u)));
+    }
     return r.ing.some((i) => typeof i === 'string' && !/opcional/i.test(i) && ` ${raiz(i)} `.includes(` ${t} `));
   });
 }

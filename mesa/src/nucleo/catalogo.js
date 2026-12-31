@@ -15,24 +15,24 @@ alcatra|Alcatra|bife de alcatra,miolo de alcatra|carnes|freezer|kg|120||~1000|50
 maminha|Maminha|bife de maminha|carnes|freezer|kg|120||~1000|55|
 coxao_mole|Coxão mole|bife de coxao mole|carnes|freezer|kg|120||~1000|45|
 patinho|Patinho|bife de patinho|carnes|freezer|kg|120||~1000|45|
-contrafile|Contrafilé|contra file,bife de contrafile|carnes|freezer|kg|220||~1000|60|
+contrafile|Contrafilé|contra file,bife de contrafile,bife de chorizo|carnes|freezer|kg|220||~1000|60|
 ancho|Bife ancho|ancho,entrecote|carnes|freezer|kg|400||~1000|85|
 picanha|Picanha||carnes|freezer|kg|||~1000|80|
 file_mignon|Filé-mignon|file mignon bovino,bife de file mignon,medalhao de file mignon|carnes|freezer|kg|150||~1000|85|
 acem|Acém|acem em cubos|carnes|freezer|kg|||~1000|36|
-paleta|Paleta|miolo de paleta|carnes|freezer|kg|||~1000|36|
-musculo|Músculo||carnes|freezer|kg|||~1000|34|
+paleta|Paleta bovina|paleta,miolo de paleta|carnes|freezer|kg|||~1000|36|
+musculo|Músculo|ossobuco sem osso,musculo bovino|carnes|freezer|kg|||~1000|34|
 bisteca|Bisteca suína|bisteca,costeleta suina|carnes|freezer|kg|250||~1000|22|
 costelinha|Costelinha suína|costelinha,costela suina,costelinha de porco|carnes|freezer|kg|||~1000|32|
 lombo|Lombo suíno|lombo,lombo de porco|carnes|freezer|kg|||~1000|28|
 file_mignon_suino|Filé-mignon suíno|filezinho suino,file mignon de porco|carnes|freezer|kg|400||~1000|32|
 linguica|Linguiça toscana|linguica de churrasco,linguica fresca|carnes|geladeira|kg|100||~1000|22|
-linguica_frango|Linguiça de frango||carnes|geladeira|kg|100||~1000|22|
+linguica_frango|Linguiça de frango||carnes|freezer|kg|100||~1000|22|
 linguica_qual|Linguiça|gomo de linguica|carnes|geladeira|kg|100||~1000|22|
 calabresa|Linguiça calabresa|calabresa,calabresa defumada,linguica calabresa defumada|carnes|geladeira|pacote|200||400|15|5
 salsicha|Salsicha||carnes|geladeira|pacote|50||500|8|
 bacon|Bacon|bacon defumado|carnes|geladeira|pacote||10|250|16|15
-pancetta|Pancetta|panceta|carnes|geladeira|pacote||10|100|18|10
+pancetta|Pancetta||carnes|geladeira|pacote||10|100|18|10
 carne_seca|Carne-seca|carne seca,charque,jaba|carnes|geladeira|pacote||12|400|32|
 carne_sol|Carne de sol||carnes|geladeira|pacote||12|500|35|
 rosbife|Rosbife|rosbife fatiado|carnes|geladeira|g|||~1000|90|20
@@ -114,7 +114,7 @@ laranja|Laranja|laranja pera|hortifruti|fruteira|un|180||~1000|4|
 tangerina|Tangerina|mexerica,bergamota,ponkan|hortifruti|fruteira|un|150||~1000|5|
 banana|Banana|banana prata,banana nanica|hortifruti|fruteira|un|100||~1000|5.3|
 banana_terra|Banana-da-terra|banana comprida|hortifruti|fruteira|un|250||~1000|8|
-maca|Maçã|maca gala,maca fuji,maca verde,maca argentina|hortifruti|geladeira|un|150||~1000|10|
+maca|Maçã|maca gala,maca fuji,maca argentina,maca vermelha|hortifruti|geladeira|un|150||~1000|10|
 pera|Pera|pera williams,pera portuguesa|hortifruti|geladeira|un|170||~1000|13|
 mamao|Mamão|papaia,mamao papaia,mamao formosa|hortifruti|fruteira|un|500||~1000|8|
 manga|Manga||hortifruti|fruteira|un|400||~1000|7|
@@ -125,10 +125,10 @@ morango|Morango||hortifruti|geladeira|bandeja|15||250|9|
 melancia|Melancia||hortifruti|geladeira|un|||~1000|3|
 abobrinha|Abobrinha||hortifruti|geladeira|un|250||~1000|6|
 chuchu|Chuchu||hortifruti|geladeira|un|250||~1000|5|
-milho_espiga|Milho na espiga|espiga de milho,milho da espiga|hortifruti|geladeira|un|150||~1000|10|
+milho_espiga|Espiga de milho|milho na espiga,milho da espiga,milho verde na espiga|hortifruti|geladeira|un|200||~1000|10|
 ervilha_torta|Ervilha-torta|ervilha de vagem|hortifruti|geladeira|bandeja|||200|10|
 vagem|Vagem|vagem macarrao|hortifruti|geladeira|g|||~1000|14|
-abobora|Abóbora|cabotia,moranga,abobora cabotia,abobora moranga,abobora japonesa|hortifruti|geladeira|un|||~1000|5|
+abobora|Abóbora||hortifruti|geladeira|un|||~1000|5|
 gengibre|Gengibre|gengibre fresco|hortifruti|geladeira|un|50|6|50|2|
 gengibre_po|Gengibre em pó||despensa|despensa|pote||6|30|7|
 cebolinha|Cebolinha|cebolinha verde|hortifruti|geladeira|maço|50|4|50|3|
@@ -136,7 +136,7 @@ salsinha|Salsinha|salsa|hortifruti|geladeira|maço|50|4|50|3|
 cheiro_verde|Cheiro-verde|cheiro verde|hortifruti|geladeira|maço|60|4|60|3|
 coentro|Coentro||hortifruti|geladeira|maço|50|4|50|3|
 manjericao|Manjericão|folha de manjericao|hortifruti|geladeira|maço|30|2|30|5|
-hortela|Hortelã|folha de hortela|hortifruti|geladeira|maço|30|2|30|4|
+hortela|Hortelã|menta fresca,folha de hortela|hortifruti|geladeira|maço|30|2|30|4|
 alecrim|Alecrim|ramo de alecrim,alecrim seco|hortifruti|despensa|maço|3|3|15|4|
 tomilho|Tomilho|ramo de tomilho,tomilho seco,tomilho fresco|hortifruti|despensa|maço|3|3|15|5|
 salvia|Sálvia|folha de salvia,salvia seca,salvia fresca|hortifruti|despensa|maço|3|2|15|5|
@@ -183,7 +183,7 @@ baunilha|Essência de baunilha|baunilha|despensa|despensa|garrafa||15|30|6|
 canela|Canela|canela em po|despensa|despensa|pote||7|30|5|
 extrato_tomate|Extrato de tomate|extrato|despensa|despensa|lata||16|130|4|
 molho_tomate|Molho de tomate|sache de molho de tomate|despensa|despensa|pacote||15|300|3|
-passata|Passata de tomate|passata|despensa|despensa|garrafa||15|700|13|
+passata|Passata|passata de tomate|despensa|despensa|garrafa||15|700|13|
 tomate_pelado|Tomate pelado|lata de tomate pelado,tomate pelado em lata|despensa|despensa|lata|400||400|9|
 tomate_seco|Tomate seco||despensa|geladeira|pote||15|150|16|
 milho|Milho em lata|milho,milho verde,milho em conserva,milho verde em conserva,milho verde em lata|despensa|despensa|lata|170|12|170|4|
@@ -197,7 +197,7 @@ dende|Azeite de dendê|dende,oleo de dende|despensa|despensa|garrafa||13|200|10|
 oleo|Óleo|oleo de soja,oleo de girassol,oleo de canola,oleo de milho,oleo vegetal|despensa|despensa|garrafa||13|900|7|
 oleo_gergelim|Óleo de gergelim|oleo de gergelim torrado|despensa|despensa|garrafa||13|100|18|
 vinagre|Vinagre|vinagre de alcool,vinagre branco|despensa|despensa|garrafa||15|750|4|
-vinagre_vinho|Vinagre de vinho|vinagre de vinho tinto,vinagre de vinho branco,vinagre tinto|despensa|despensa|garrafa||15|750|7|
+vinagre_vinho|Vinagre de vinho tinto|vinagre de vinho,vinagre tinto|despensa|despensa|garrafa||15|750|7|
 vinagre_maca|Vinagre de maçã||despensa|despensa|garrafa||15|750|7|
 vinagre_balsamico|Vinagre balsâmico|aceto balsamico,balsamico|despensa|despensa|garrafa||15|500|18|
 shoyu|Shoyu|molho shoyu,molho de soja|despensa|geladeira|garrafa||16|150|7|
@@ -242,7 +242,7 @@ nozes|Nozes|noz|despensa|despensa|pacote||7|100|16|
 batata_palha|Batata palha||despensa|despensa|pacote||4|140|9|
 rap10|Rap10|tortilha,mini tortilha,tortilha de trigo,wrap,pao folha|despensa|despensa|pacote|33||330|10|
 nachos|Nachos|tortilla chips|despensa|despensa|pacote|||150|12|
-pao_forma|Pão de forma|pao de sanduiche,pao de forma integral|despensa|despensa|pacote|25||450|9|25
+pao_forma|Pão de forma|pao de sanduiche|despensa|despensa|pacote|25||450|9|25
 pao_frances|Pão francês|paozinho,pao|despensa|despensa|un|50||~1000|16|
 pao_hamburguer|Pão de hambúrguer|pao de hamburguer brioche,pao brioche de hamburguer|despensa|despensa|pacote|60||240|10|
 pao_hotdog|Pão de cachorro-quente|pao de hot dog|despensa|despensa|pacote|50||200|8|
@@ -257,13 +257,267 @@ cafe|Café|cafe em po,po de cafe|despensa|despensa|pacote||6|500|25|
 achocolatado_caixa|Achocolatado de caixinha|toddynho|despensa|geladeira|un|||200|2.5|
 barrinha|Barrinha de cereal||despensa|despensa|un|||22|1.8|
 pacoca|Paçoca||despensa|despensa|un|||20|0.7|
-suco|Suco|suco de laranja,suco de uva|outros|geladeira|L|||1000|9|
+suco|Suco||outros|geladeira|L|||1000|9|
 refrigerante|Refrigerante|coca cola,guarana|outros|geladeira|L|||2000|10|
 cerveja|Cerveja||outros|geladeira|un|||350|4|
 agua_mineral|Água com gás|agua mineral|outros|geladeira|garrafa|||500|3|
 sorvete|Sorvete||outros|freezer|pote|||1500|25|
 pizza_congelada|Pizza congelada||outros|freezer|un|||460|18|
-batata_congelada|Batata congelada|batata frita congelada|outros|freezer|pacote|||1000|18|`;
+batata_congelada|Batata congelada|batata frita congelada|outros|freezer|pacote|||1000|18|
+maracuja|Maracujá|maracuja azedo|hortifruti|geladeira|un|150|15|~1000|11|
+goiaba|Goiaba|goiaba vermelha|hortifruti|fruteira|un|170||~1000|9|
+kiwi|Kiwi|quiui,kiui|hortifruti|geladeira|un|80||~1000|22|
+pessego|Pêssego|pessego fresco|hortifruti|geladeira|un|130||~1000|14|
+ameixa_fresca|Ameixa fresca|ameixa vermelha|hortifruti|geladeira|un|70||~1000|16|
+melao|Melão|melao amarelo|hortifruti|fruteira|un|1500||~1000|7|
+coco_seco|Coco seco|coco inteiro|hortifruti|fruteira|un|400||400|6|
+coco_verde|Coco verde||hortifruti|geladeira|un|1500||1500|7|
+caqui|Caqui||hortifruti|fruteira|un|150||~1000|12|
+figo|Figo|figo fresco|hortifruti|geladeira|un|50||~1000|35|
+acerola|Acerola||hortifruti|geladeira|bandeja|||250|8|
+jabuticaba|Jabuticaba||hortifruti|geladeira|bandeja|||500|12|
+mirtilo|Mirtilo|blueberry|hortifruti|geladeira|bandeja||10|125|15|
+framboesa|Framboesa||hortifruti|geladeira|bandeja||10|125|17|
+amora|Amora||hortifruti|geladeira|bandeja||10|125|15|
+cereja_fresca|Cereja fresca||hortifruti|geladeira|bandeja|||250|22|
+lichia|Lichia||hortifruti|geladeira|bandeja|||500|18|
+roma|Romã||hortifruti|fruteira|un|250||~1000|22|
+pitaia|Pitaia|pitaya|hortifruti|geladeira|un|350||~1000|18|
+graviola|Graviola||hortifruti|fruteira|un|1500||~1000|12|
+fruta_conde|Fruta-do-conde|pinha,ata|hortifruti|fruteira|un|300||~1000|20|
+carambola|Carambola||hortifruti|geladeira|un|120||~1000|14|
+nectarina|Nectarina||hortifruti|geladeira|un|130||~1000|15|
+maca_verde|Maçã verde|granny smith|hortifruti|geladeira|un|150||~1000|15|
+laranja_lima|Laranja-lima||hortifruti|fruteira|un|170||~1000|7|
+laranja_bahia|Laranja-bahia|laranja de umbigo|hortifruti|fruteira|un|220||~1000|8|
+berinjela|Berinjela||hortifruti|geladeira|un|300||~1000|7|
+inhame|Inhame||hortifruti|fruteira|kg|150||~1000|8|
+cara|Cará||hortifruti|fruteira|kg|400||~1000|8|
+quiabo|Quiabo||hortifruti|geladeira|bandeja|||300|7|
+jilo|Jiló||hortifruti|geladeira|un|40||~1000|10|
+rabanete|Rabanete||hortifruti|geladeira|maço|200||200|4|
+nabo|Nabo||hortifruti|geladeira|un|200||~1000|8|
+acelga|Acelga||hortifruti|geladeira|un|800||800|7|
+escarola|Escarola|chicoria|hortifruti|geladeira|un|300||300|5|10
+almeirao|Almeirão||hortifruti|geladeira|maço|250||250|4|
+couve_bruxelas|Couve-de-bruxelas||hortifruti|geladeira|bandeja|||250|15|
+aspargo|Aspargo|aspargos frescos|hortifruti|geladeira|maço|200||200|18|
+salsao|Salsão|aipo,salsao em talo|hortifruti|geladeira|maço|400||400|8|
+erva_doce|Erva-doce fresca|funcho|hortifruti|geladeira|un|300||300|9|
+palmito|Palmito|palmito em conserva|hortifruti|despensa|pote|||300|22|
+broto_feijao|Broto de feijão|moyashi|hortifruti|geladeira|bandeja|||200|5|
+cogumelo_paris|Cogumelo Paris|champignon fresco|hortifruti|geladeira|bandeja|||200|10|
+champignon_conserva|Champignon em conserva||hortifruti|despensa|pote||10|100|9|
+shitake|Shitake|shiitake|hortifruti|geladeira|bandeja|||200|16|
+shimeji|Shimeji|shimeji preto,shimeji branco|hortifruti|geladeira|bandeja|||200|13|
+abobora_cabotia|Abóbora cabotiá|abobora japonesa,cabotia|hortifruti|geladeira|un|1500||~1000|5|
+abobora_pescoco|Abóbora-de-pescoço|abobora seca|hortifruti|geladeira|kg|||~1000|5|
+pimenta_cheiro|Pimenta-de-cheiro||hortifruti|geladeira|bandeja||8|50|4|
+pimenta_biquinho|Pimenta biquinho|pimenta biquinho em conserva|hortifruti|geladeira|pote||10|150|13|
+pimenta_jalapeno|Pimenta jalapeño|jalapenho,jalapeno,pimenta jalapenho|hortifruti|geladeira|bandeja||8|100|9|
+tomate_verde|Tomate verde||hortifruti|geladeira|un|130||~1000|8|20
+cebola_conserva|Cebola em conserva|cebolinha em conserva|hortifruti|geladeira|pote||12|200|13|
+ora_pro_nobis|Ora-pro-nóbis||hortifruti|geladeira|maço|150||150|6|
+mostarda_folha|Mostarda em folha|folha de mostarda|hortifruti|geladeira|maço|200||200|5|
+endro|Endro|dill|hortifruti|geladeira|maço|30|2|30|6|
+manjerona|Manjerona||despensa|despensa|pote||3|10|5|
+ervas_finas|Ervas finas||despensa|despensa|pote||3|20|6|
+lemon_pepper|Lemon pepper||despensa|despensa|pote||8|50|8|
+curry|Curry|caril,curry em po|despensa|despensa|pote||7|40|7|
+acafrao_terra|Açafrão-da-terra|curcuma,acafrao,curcuma em po|despensa|despensa|pote||7|40|6|
+pimenta_siria|Pimenta síria|sete pimentas|despensa|despensa|pote||6|30|7|
+pimenta_branca|Pimenta branca|pimenta do reino branca|despensa|despensa|pote||7|30|8|
+cravo|Cravo-da-índia|cravo|despensa|despensa|pote||6|20|6|
+canela_pau|Canela em pau|canela em rama|despensa|despensa|pote|||20|7|
+anis_estrelado|Anis-estrelado|anis|despensa|despensa|pote|||20|9|
+cardamomo|Cardamomo||despensa|despensa|pote||6|20|15|
+coentro_grao|Coentro em grão|semente de coentro|despensa|despensa|pote||5|30|5|
+salsa_desidratada|Salsa desidratada|salsinha seca,salsinha desidratada,salsa seca|despensa|despensa|pote||2|10|4|
+tempero_pronto|Tempero pronto|alho e sal|despensa|despensa|pote||15|300|6|
+sal_rosa|Sal rosa|sal do himalaia,sal rosa do himalaia|despensa|despensa|pacote||18|500|9|
+fumaca_liquida|Fumaça líquida||despensa|despensa|garrafa||15|100|10|
+mostarda_grao|Mostarda em grão||despensa|despensa|pote||11|50|7|
+zaatar|Zaatar|za atar|despensa|despensa|pote||6|40|12|
+quinoa|Quinoa|quinua,quinoa em grao,quinoa branca,quinoa vermelha,quinoa tricolor|despensa|despensa|pacote||12|250|13|
+cuscuz_marroquino|Cuscuz marroquino||despensa|despensa|pacote||12|500|14|
+flocao_milho|Flocão de milho|farinha de milho flocada,flocao,farinha de milho em flocos|despensa|despensa|pacote||8|500|4|
+trigo_quibe|Trigo para quibe|triguilho|despensa|despensa|pacote||11|500|6|
+canjica|Canjica|milho branco|despensa|despensa|pacote||12|500|5|
+feijao_fradinho|Feijão-fradinho|feijao de corda|despensa|despensa|pacote||12|500|8|
+soja_grao|Soja em grão||despensa|despensa|pacote||12|500|9|
+proteina_soja|Proteína de soja|pts,carne de soja,proteina de soja texturizada|despensa|despensa|pacote||5|400|10|
+arroz_7_graos|Arroz 7 grãos|arroz com graos|despensa|despensa|pacote||12|1000|13|
+granola|Granola|granola sem acucar|despensa|despensa|pacote||8|250|11|
+cereal_matinal|Cereal matinal|sucrilhos,corn flakes,cereal|despensa|despensa|caixa||3|250|11|
+farelo_aveia|Farelo de aveia||despensa|despensa|pacote||7|200|7|
+farinha_aveia|Farinha de aveia||despensa|despensa|pacote||7|200|7|
+farinha_integral|Farinha de trigo integral|farinha integral|despensa|despensa|kg|1000|7.5|1000|7|
+polvilho_azedo|Polvilho azedo||despensa|despensa|pacote||9|500|9|
+polvilho_doce|Polvilho doce|fecula de mandioca|despensa|despensa|pacote||9|500|8|
+fecula_batata|Fécula de batata||despensa|despensa|pacote||9|200|9|
+farinha_arroz|Farinha de arroz||despensa|despensa|pacote||9|500|9|
+farinha_grao_bico|Farinha de grão-de-bico||despensa|despensa|pacote||8|500|14|
+nhoque|Nhoque|nhoque de batata|despensa|geladeira|pacote|||500|10|
+ravioli|Ravióli|massa recheada,capeletti,cappelletti|despensa|geladeira|pacote|||400|14|
+bifum|Bifum|macarrao de arroz|despensa|despensa|pacote|||500|14|
+aletria|Aletria|cabelo de anjo,macarrao cabelo de anjo|despensa|despensa|pacote|||500|6|
+macarrao_yakisoba|Macarrão para yakisoba||despensa|despensa|pacote|||500|9|
+massa_pastel|Massa de pastel||despensa|geladeira|pacote|||500|9|
+massa_folhada|Massa folhada||despensa|freezer|pacote|||300|15|
+massa_pizza|Massa de pizza|disco de pizza|despensa|geladeira|pacote|||300|11|
+mistura_bolo|Mistura para bolo||despensa|despensa|caixa||8|400|6|
+chia|Chia|semente de chia|despensa|despensa|pacote||11|200|11|
+linhaca|Linhaça|semente de linhaca|despensa|despensa|pacote||9|200|7|
+gelatina_sem_sabor|Gelatina sem sabor|gelatina incolor|despensa|despensa|caixa||10|24|6|
+gelatina_sabor|Gelatina com sabor||despensa|despensa|caixa||10|20|2.5|
+chocolate_branco|Chocolate branco|barra de chocolate branco|despensa|despensa|un|90||90|9|
+chocolate_granulado|Chocolate granulado|granulado|despensa|despensa|pacote||10|130|7|
+gotas_chocolate|Gotas de chocolate||despensa|despensa|pacote||11|100|9|
+creme_avela|Creme de avelã|nutella|despensa|despensa|pote||18|350|25|
+goiabada|Goiabada||despensa|despensa|un|300||300|8|20
+geleia|Geleia|geleia de frutas,geleia de morango|despensa|geladeira|pote||20|230|14|
+melado|Melado de cana|melado|despensa|despensa|pote||20|300|14|
+xarope_glicose|Xarope de glicose|glucose de milho,karo,glucose|despensa|despensa|garrafa||20|350|14|
+adocante|Adoçante|stevia,sucralose|despensa|despensa|garrafa||12|80|9|
+leite_condensado_diet|Leite condensado diet||despensa|despensa|lata||20|335|13|
+chantilly|Chantilly|creme para chantilly|despensa|despensa|caixa||5|1000|18|
+coco_flocos|Coco em flocos||despensa|despensa|pacote||5|100|9|
+pudim_po|Pudim em pó||despensa|despensa|caixa||9|50|4|
+ameixa_seca|Ameixa seca|ameixa preta|despensa|despensa|pacote|||200|13|
+damasco_seco|Damasco seco|damasco|despensa|despensa|pacote|||100|15|
+tamara|Tâmara||despensa|despensa|pacote|||200|15|
+cranberry_seca|Cranberry seca|oxicoco,cranberry|despensa|despensa|pacote||10|100|13|
+pessego_calda|Pêssego em calda||despensa|despensa|lata|||450|14|
+cereja_calda|Cereja em calda|cereja marrasquino,cereja ao marrasquino|despensa|despensa|pote|||100|14|
+rapadura|Rapadura||despensa|despensa|un|500||500|9|
+marshmallow|Marshmallow||despensa|despensa|pacote|||250|10|
+biscoito_champanhe|Biscoito champanhe|biscoito ingles,biscoito champagne|despensa|despensa|pacote|||150|9|
+leite_po_sem_lactose|Leite em pó sem lactose||despensa|despensa|pacote||8|300|22|
+amendoas|Amêndoas||despensa|despensa|pacote||9|100|15|
+avela|Avelã||despensa|despensa|pacote||9|100|18|
+pistache|Pistache||despensa|despensa|pacote||9|100|28|
+macadamia|Macadâmia||despensa|despensa|pacote||9|100|25|
+semente_abobora|Semente de abóbora||despensa|despensa|pacote||9|100|11|
+semente_girassol|Semente de girassol||despensa|despensa|pacote||9|100|7|
+pasta_amendoim|Pasta de amendoim|manteiga de amendoim|despensa|despensa|pote||16|450|20|
+tahine|Tahine|pasta de gergelim,tahini|despensa|despensa|pote||15|200|17|
+ricota|Ricota|queijo ricota,ricota fresca|laticinios|geladeira|pacote||15|300|13|25
+cottage|Cottage|queijo cottage|laticinios|geladeira|pote||15|200|11|
+brie|Brie|queijo brie|laticinios|geladeira|un|125||125|20|20
+camembert|Camembert|queijo camembert|laticinios|geladeira|un|125||125|22|20
+emmental|Emmental|queijo suico,queijo emmental|laticinios|geladeira|pacote||8|150|22|20
+gouda|Gouda|queijo gouda|laticinios|geladeira|pacote||8|200|20|20
+queijo_meia_cura|Queijo meia cura|queijo canastra,queijo da canastra|laticinios|geladeira|un|500|8|500|32|25
+mascarpone|Mascarpone|queijo mascarpone|laticinios|geladeira|pote||20|200|24|
+burrata|Burrata||laticinios|geladeira|un|150||150|24|
+cheddar_cremoso|Cheddar cremoso|cheddar em pote,queijo cheddar cremoso|laticinios|geladeira|pote||20|200|10|
+nata|Nata||laticinios|geladeira|pote||20|300|13|
+coalhada|Coalhada||laticinios|geladeira|pote||15|400|11|
+iogurte_grego|Iogurte grego||laticinios|geladeira|pote||18|100|4|
+iogurte_sabor|Iogurte com sabor|iogurte de morango|laticinios|geladeira|pote||15|170|4|
+leite_fermentado|Leite fermentado|yakult|laticinios|geladeira|pacote||15|480|11|
+leite_sem_lactose|Leite sem lactose|leite zero lactose,leite integral sem lactose,leite desnatado sem lactose,leite semidesnatado sem lactose,leite integral zero lactose|laticinios|despensa|L||15|1000|7|
+leite_amendoas|Leite de amêndoas|bebida de amendoas|laticinios|despensa|L||15|1000|16|
+leite_aveia|Leite de aveia|bebida de aveia|laticinios|despensa|L||15|1000|15|
+ghee|Manteiga ghee|ghee|laticinios|despensa|pote||14|200|30|
+coracao_frango|Coração de frango|coracao de galinha|carnes|freezer|kg|||~1000|30|
+moela|Moela|moela de frango|carnes|freezer|kg|||~1000|16|
+figado|Fígado bovino|bife de figado,figado|carnes|freezer|kg|120||~1000|18|
+peru|Peru|peru inteiro|carnes|freezer|un|4000||~1000|28|
+fraldinha|Fraldinha||carnes|freezer|kg|||~1000|50|
+cupim|Cupim||carnes|freezer|kg|||~1000|42|
+costela_bovina|Costela bovina|costela de boi|carnes|freezer|kg|||~1000|32|
+ossobuco|Ossobuco||carnes|freezer|kg|300||~1000|32|
+lagarto|Lagarto||carnes|freezer|kg|||~1000|45|
+coxao_duro|Coxão duro||carnes|freezer|kg|||~1000|42|
+rabada|Rabada|rabo de boi|carnes|freezer|kg|||~1000|38|
+pernil|Pernil suíno|pernil,pernil de porco|carnes|freezer|kg|||~1000|24|
+panceta|Panceta|barriga de porco|carnes|freezer|kg|||~1000|32|
+cordeiro|Carne de cordeiro|cordeiro,carneiro|carnes|freezer|kg|||~1000|75|
+almondega_pronta|Almôndega pronta|almondega congelada|carnes|freezer|pacote|||500|18|
+kafta|Kafta||carnes|freezer|pacote|||500|22|
+nuggets|Nuggets|empanado de frango|carnes|freezer|pacote|||300|13|
+paio|Paio||carnes|geladeira|un|250||250|14|5
+salame|Salame|salame italiano|carnes|geladeira|pacote|||100|13|4
+pepperoni|Pepperoni||carnes|geladeira|pacote|||100|16|3
+mortadela|Mortadela||carnes|geladeira|g|||~1000|28|15
+copa|Copa||carnes|geladeira|pacote|||100|22|4
+pastrami|Pastrami||carnes|geladeira|pacote|||100|20|12
+chorizo|Chorizo|chourico espanhol|carnes|geladeira|pacote|||200|24|5
+morcela|Morcela|chourico de sangue|carnes|geladeira|kg|150||~1000|28|
+pate|Patê||carnes|geladeira|pote||15|100|7|
+atum_fresco|Atum fresco||carnes|freezer|g|180||~1000|100|
+sardinha_fresca|Sardinha fresca||carnes|freezer|kg|80||~1000|20|
+salmao_defumado|Salmão defumado||carnes|geladeira|pacote|||100|28|15
+truta|Truta||carnes|freezer|g|200||~1000|70|
+linguado|Linguado|file de linguado|carnes|freezer|g|150||~1000|75|
+cacao_peixe|Cação|posta de cacao|carnes|freezer|g|200||~1000|45|
+robalo|Robalo||carnes|freezer|g|200||~1000|85|
+dourado|Dourado||carnes|freezer|g|200||~1000|50|
+lula|Lula|aneis de lula|carnes|freezer|g|||~1000|60|
+polvo|Polvo||carnes|freezer|g|||~1000|110|
+mexilhao|Mexilhão|marisco|carnes|freezer|g|||~1000|45|
+siri|Siri|carne de siri|carnes|freezer|g|||~1000|90|
+kani|Kani|kani kama|carnes|freezer|pacote|||200|14|
+aliche|Aliche|anchova em conserva|carnes|geladeira|pote||10|50|18|
+molho_pesto|Molho pesto|pesto|despensa|geladeira|pote||15|180|20|
+molho_pimenta|Molho de pimenta|tabasco|despensa|despensa|garrafa||15|60|10|
+sriracha|Sriracha||despensa|geladeira|garrafa||15|250|22|
+molho_tare|Molho tarê|tare,teriyaki,molho teriyaki|despensa|geladeira|garrafa||18|150|10|
+molho_ostra|Molho de ostra||despensa|geladeira|garrafa||18|150|14|
+molho_agridoce|Molho agridoce||despensa|geladeira|garrafa||18|200|11|
+molho_branco|Molho branco pronto|bechamel,molho branco,molho bechamel|despensa|despensa|caixa||15|300|9|
+molho_alho|Molho de alho||despensa|geladeira|garrafa||15|150|9|
+molho_salada|Molho para salada||despensa|geladeira|garrafa||15|235|11|
+misso|Missô|pasta de soja|despensa|geladeira|pote||18|500|22|
+homus|Homus|hummus|despensa|geladeira|pote||15|200|14|
+oleo_coco|Óleo de coco||despensa|despensa|pote||13|200|18|
+vinagre_arroz|Vinagre de arroz||despensa|despensa|garrafa||15|300|14|
+creme_cebola|Creme de cebola|sopa de cebola em po|despensa|despensa|pacote||9|60|5|
+seleta_legumes|Seleta de legumes em lata|jardineira,seleta de legumes|despensa|despensa|lata||12|170|5|
+pimentao_conserva|Pimentão em conserva|pimentao assado em pote|despensa|geladeira|pote||15|250|18|
+alga_nori|Alga nori|nori|despensa|despensa|pacote|||25|18|
+leite_coco_light|Leite de coco light||despensa|despensa|garrafa||15|200|6|
+pao_integral|Pão integral|pao de forma integral|despensa|despensa|pacote|||450|11|25
+pao_ciabatta|Pão ciabatta|ciabatta|despensa|despensa|un|100||100|4|
+pao_italiano|Pão italiano||despensa|despensa|un|400||400|15|30
+baguete|Baguete||despensa|despensa|un|250||250|9|15
+croissant|Croissant||despensa|despensa|un|60||60|7|
+torrada|Torrada|torrada integral|despensa|despensa|pacote|||140|6|
+tortilha_milho|Tortilha de milho||despensa|despensa|pacote|||250|16|
+bolacha_arroz|Bolacha de arroz|biscoito de arroz|despensa|despensa|pacote|||100|8|
+crouton|Croûton||despensa|despensa|pacote||5|100|9|
+salgadinho|Salgadinho|batata chips|despensa|despensa|pacote|||100|10|
+panetone|Panetone||despensa|despensa|un|400||400|22|
+massa_panqueca|Massa pronta de panqueca||despensa|geladeira|pacote|||300|12|
+suco_laranja|Suco de laranja|suco de laranja pronto|outros|geladeira|L||15|1000|12|
+suco_uva|Suco de uva integral|suco de uva|outros|despensa|garrafa||15|1000|17|
+polpa_fruta|Polpa de fruta congelada|polpa de fruta|outros|freezer|pacote|||400|14|
+cha|Chá em sachê|cha preto,cha verde,camomila,cha,cha de camomila,cha de erva doce,cha de hortela|outros|despensa|caixa|||20|7|
+cha_mate|Chá-mate|mate|outros|despensa|caixa||4|200|9|
+cappuccino|Cappuccino em pó|cappuccino|outros|despensa|pote||8|200|15|
+cafe_soluvel|Café solúvel||outros|despensa|pote||3|100|19|
+cafe_capsula|Café em cápsula||outros|despensa|caixa|||55|22|
+cachaca|Cachaça|pinga|outros|despensa|garrafa||15|1000|22|
+vodca|Vodca|vodka|outros|despensa|garrafa||15|1000|32|
+rum|Rum||outros|despensa|garrafa||15|1000|40|
+conhaque|Conhaque||outros|despensa|garrafa||15|1000|28|
+saque|Saquê||outros|despensa|garrafa||15|740|35|
+espumante|Espumante||outros|geladeira|garrafa||15|750|45|
+licor|Licor||outros|despensa|garrafa||15|700|45|
+agua_tonica|Água tônica||outros|geladeira|lata||15|350|5|
+energetico|Energético||outros|geladeira|lata|||250|10|
+acai|Açaí|polpa de acai|outros|freezer|pote||15|1000|28|
+lasanha_congelada|Lasanha congelada||outros|freezer|caixa|||600|19|
+pao_alho|Pão de alho||outros|freezer|pacote|||400|17|
+salgados_congelados|Salgados congelados|coxinha,quibe,bolinha de queijo|outros|freezer|pacote|||500|20|
+frutas_vermelhas|Frutas vermelhas congeladas|frutas vermelhas|outros|freezer|pacote|||400|20|
+mandioca_congelada|Mandioca congelada||outros|freezer|pacote|||1000|12|
+tofu|Tofu|tofu firme,tofu defumado|outros|geladeira|pacote|||250|14|30
+sopa_pronta|Sopa pronta|sopa em po|outros|despensa|pacote||8|70|6|
+abobora_moranga|Abóbora-moranga|moranga|hortifruti|geladeira|un|1500||~1000|5|
+vinagre_vinho_branco|Vinagre de vinho branco||despensa|despensa|garrafa||15|750|7|
+cogumelo|Cogumelo|champignon|hortifruti|geladeira|bandeja|||200|12|`;
 export const CATEGORIAS = [['geladeira', 'Geladeira'], ['freezer', 'Freezer'], ['despensa', 'Despensa'], ['hortifruti', 'Hortifruti'], ['carnes', 'Carnes e proteínas'], ['laticinios', 'Laticínios'], ['outros', 'Outros']];
 export const LOCAIS = [['geladeira', 'Geladeira'], ['freezer', 'Freezer'], ['despensa', 'Despensa'], ['fruteira', 'Fruteira']];
 export const UNIDADES = ['un', 'g', 'kg', 'ml', 'L', 'pacote', 'caixa', 'lata', 'pote', 'garrafa', 'maço', 'bandeja', 'fatia'];
@@ -278,10 +532,15 @@ export const QUAL = {
   queijo: ['Qual queijo?', ['mucarela', 'queijo_prato', 'cheddar', 'parmesao', 'minas', 'minas_padrao', 'queijo_coalho', 'provolone', 'gorgonzola']], peixe: ['Qual peixe?', ['tilapia', 'merluza', 'pescada', 'salmao', 'bacalhau']],
   pimenta_qual: ['Qual pimenta?', ['pimenta', 'pimenta_calabresa', 'pimenta_dedo', 'pimenta_caiena', 'chipotle']], vinho: ['Qual vinho?', ['vinho_branco', 'vinho_tinto']], frango: ['Qual parte do frango?', ['frango_peito', 'sobrecoxa', 'asa', 'frango_desfiado', 'frango_inteiro']],
   linguica_qual: ['Qual linguiça?', ['linguica', 'calabresa', 'linguica_frango']], macarrao: ['Qual macarrão?', ['espaguete', 'penne']], pimentao: ['Qual pimentão?', ['pimentao_vermelho', 'pimentao_verde']], caldo: ['Caldo de quê?', ['caldo_legumes', 'caldo_galinha', 'caldo_carne']],
+  abobora: ['Qual abóbora?', ['abobora_cabotia', 'abobora_pescoco', 'abobora_moranga']], cogumelo: ['Qual cogumelo?', ['cogumelo_paris', 'champignon_conserva', 'shitake', 'shimeji']],
 };
 // A receita pede só "queijo" ou "vinho": qualquer um destes É o que ela pede. Alimentos diferentes entre si nunca entram aqui.
 export const ACEITA = {
-  queijo: ['mucarela', 'queijo_prato', 'cheddar', 'minas', 'minas_padrao', 'parmesao', 'provolone', 'queijo_coalho'], peixe: ['merluza', 'tilapia', 'pescada'], ...Object.fromEntries(['pimenta_qual', 'vinho', 'frango', 'linguica_qual', 'macarrao', 'pimentao', 'caldo'].map((k) => [k, QUAL[k][1]])),
+  queijo: ['mucarela', 'queijo_prato', 'cheddar', 'minas', 'minas_padrao', 'parmesao', 'provolone', 'queijo_coalho', 'gouda', 'emmental', 'gruyere', 'queijo_meia_cura'], peixe: ['merluza', 'tilapia', 'pescada', 'linguado', 'robalo', 'dourado'], ...Object.fromEntries(['pimenta_qual', 'vinho', 'frango', 'linguica_qual', 'macarrao', 'pimentao', 'caldo', 'abobora', 'cogumelo'].map((k) => [k, QUAL[k][1]])),
+};
+// Quem não come "queijo", "peixe" ou "frango" não come nenhum destes.
+export const GRUPO = {
+  queijo: 'cream_cheese requeijao bufala ricota cottage brie camembert gruyere emmental gouda queijo_meia_cura mascarpone burrata cheddar_cremoso pecorino gorgonzola'.split(' '), peixe: 'pescada atum atum_fresco sardinha sardinha_fresca salmao salmao_defumado truta linguado cacao_peixe robalo dourado bacalhau aliche'.split(' '), frango: 'coracao_frango moela nuggets linguica_frango'.split(' '),
 };
 // Troca possível: outro alimento que quebra o galho. Aparece com o nome dos dois e nunca conta como "tem".
 export const TROCA = {
@@ -291,7 +550,15 @@ export const TROCA = {
   acucar_mascavo: ['acucar_demerara'], creme_azedo: ['iogurte'], cream_cheese: ['requeijao'], requeijao: ['cream_cheese'], mucarela: ['queijo_prato'], queijo_prato: ['mucarela'], parmesao: ['pecorino'], file_mignon: ['alcatra'], file_mignon_suino: ['lombo'], mostarda_dijon: ['mostarda'],
   frango_desfiado: ['frango_peito'], alcatra: ['coxao_mole', 'contrafile', 'patinho', 'maminha'], coxao_mole: ['patinho', 'alcatra', 'contrafile'], patinho: ['coxao_mole', 'alcatra'], contrafile: ['alcatra', 'ancho'], maminha: ['alcatra'], acem: ['musculo', 'paleta'], tilapia: ['merluza', 'pescada'], merluza: ['pescada', 'tilapia'], pescada: ['merluza', 'tilapia'],
   presunto: ['apresuntado'], margarina: ['manteiga'], sal_grosso: ['sal_parrilla', 'sal'], vinagre_vinho: ['vinagre', 'vinagre_maca'], caldo_legumes: ['caldo_galinha'], caldo_galinha: ['caldo_legumes'], caldo_carne: ['caldo_galinha', 'caldo_legumes'],
+  maca_verde: ['maca'], pao_forma: ['pao_integral'], suco_laranja: ['laranja'], pancetta: ['bacon'], laranja_bahia: ['laranja'], nectarina: ['pessego'], framboesa: ['amora', 'morango'], amora: ['framboesa'], escarola: ['almeirao'], almeirao: ['escarola'], acelga: ['repolho'], inhame: ['cara'], cara: ['inhame'], abobora_cabotia: ['abobora_moranga', 'abobora_pescoco'], abobora_moranga: ['abobora_cabotia', 'abobora_pescoco'], abobora_pescoco: ['abobora_moranga', 'abobora_cabotia'],
+  cogumelo_paris: ['champignon_conserva', 'shitake'], champignon_conserva: ['cogumelo_paris'], shitake: ['shimeji', 'cogumelo_paris'], shimeji: ['shitake', 'cogumelo_paris'], pimenta_jalapeno: ['pimenta_dedo'], pimenta_branca: ['pimenta'], sal_rosa: ['sal'], salsa_desidratada: ['salsinha'], manjerona: ['oregano'], sriracha: ['molho_pimenta'],
+  farinha_integral: ['farinha_trigo'], polvilho_azedo: ['polvilho_doce'], polvilho_doce: ['polvilho_azedo'], fecula_batata: ['amido'], aletria: ['espaguete'], gotas_chocolate: ['chocolate'], coco_flocos: ['coco_ralado'], xarope_glicose: ['mel'], melado: ['mel'],
+  brie: ['camembert'], camembert: ['brie'], gruyere: ['emmental'], emmental: ['gruyere', 'queijo_prato'], gouda: ['queijo_prato'], queijo_meia_cura: ['minas_padrao'], ricota: ['cottage'], cottage: ['ricota'], mascarpone: ['cream_cheese'], burrata: ['bufala'], nata: ['creme_fresco'], iogurte_grego: ['iogurte'], ghee: ['manteiga'], pecorino: ['parmesao'],
+  fraldinha: ['maminha'], lagarto: ['coxao_duro'], coxao_duro: ['lagarto'], pernil: ['lombo'], paio: ['calabresa'], linguado: ['tilapia', 'pescada'], robalo: ['pescada', 'linguado'], dourado: ['robalo', 'pescada'], cacao_peixe: ['pescada'], truta: ['salmao'],
+  vinagre_vinho_branco: ['vinagre_vinho', 'vinagre'], vinagre_arroz: ['vinagre_maca'], leite_coco_light: ['leite_coco'], pao_integral: ['pao_forma'], pao_italiano: ['pao_frances'], baguete: ['pao_frances'], pao_ciabatta: ['pao_frances'], tortilha_milho: ['rap10'], mandioca_congelada: ['mandioca'],
 };
+// Temperos secos: usados aos poucos, então o app não adivinha quanto baixar do estoque.
+export const SECOS = 'manjerona ervas_finas lemon_pepper curry acafrao_terra pimenta_siria pimenta_branca cravo canela_pau anis_estrelado cardamomo coentro_grao salsa_desidratada tempero_pronto sal_rosa fumaca_liquida mostarda_grao zaatar'.split(' ');
 // Chaves que se dividiram: o preço que a casa já corrigiu na antiga vale até corrigirem na nova.
-const HERDA = { pimentao_vermelho: 'pimentao', pimentao_verde: 'pimentao', espaguete: 'talharim' };
+const HERDA = { pimentao_vermelho: 'pimentao', pimentao_verde: 'pimentao', espaguete: 'talharim', maca_verde: 'maca', abobora_cabotia: 'abobora', abobora_moranga: 'abobora', vinagre_vinho_branco: 'vinagre_vinho', suco_laranja: 'suco', suco_uva: 'suco' };
 export const precosDaCasa = (p = {}) => ({ ...Object.fromEntries(Object.entries(HERDA).filter(([, de]) => p?.[de]).map(([k, de]) => [k, p[de]])), ...p });

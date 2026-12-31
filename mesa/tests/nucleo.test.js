@@ -69,16 +69,16 @@ describe('receitas de vocês', () => {
   const L = (l) => lerIngrediente(l).map((x) => [x.k, x.g]);
   it('lê ingredientes como se escreve', () => {
     for (const [l, r] of [['2 e 1/2 xícaras de farinha de trigo', [['farinha_trigo', 300]]], ['200g de queijo coalho', [['queijo_coalho', 200]]], ['1 colher de chá de sal', [['sal', 6]]], ['2 a 3 dentes de alho', [['alho', 15]]], ['meia cebola picadinha', [['cebola', 75]]], ['1 caixinha (200 g) de creme de leite', [['creme_leite', 200]]], ['2 latas (170 g cada) de atum', [['atum', 340]]],
-      ['50 g de muçarela e 2 colheres (sopa) de parmesão ralados', [['mucarela', 50], ['parmesao', 12]]], ['Sal e pimenta a gosto', [['sal', 3], ['pimenta', 1]]], ['300 ml de água quente', []], ['Suco de ½ limão', [['limao', 40]]], ['400 ml de caldo de galinha', [['caldo_galinha', 10]]], ['300 g de cogumelo paris fresco', [['~cogumelo pari', null]]], ['???', []]]) expect(L(l), l).toEqual(r);
+      ['50 g de muçarela e 2 colheres (sopa) de parmesão ralados', [['mucarela', 50], ['parmesao', 12]]], ['Sal e pimenta a gosto', [['sal', 3], ['pimenta', 1]]], ['300 ml de água quente', []], ['Suco de ½ limão', [['limao', 40]]], ['400 ml de caldo de galinha', [['caldo_galinha', 10]]], ['300 g de cogumelo paris fresco', [['cogumelo_paris', 300]]], ['???', []]]) expect(L(l), l).toEqual(r);
     expect(lerIngrediente('azeite ou óleo')[0]).toMatchObject({ k: 'azeite', ou: ['oleo'] }); expect(lerIngrediente('Batata palha para servir')[0].opc).toBe(true);
   });
   it('tira marcadores e números colados de sites, sem comer a quantidade', () => { expect(lerIngredientes('- 2 ovos\n• sal\n\nMassa:')).toEqual(['2 ovos', 'sal', 'Massa:']); expect(lerPassos('1. Corte\n2) Asse 30 min\n10 minutos no forno\n1.5 litro')).toEqual(['Corte', 'Asse 30 min', '10 minutos no forno', '1.5 litro']); });
   it('soma o mesmo alimento e ignora títulos', () => expect(usos(['Massa:', '2 ovos', '1 ovo']).map((u) => [u.k, u.g])).toEqual([['ovo', 150]]));
-  const linha = { id: 'a', titulo: 'Arroz com zaatar', resumo: '', minutos: 20, rende: '', nivel: 1, refeicoes: ['jantar'], ingredientes: ['Para servir:', '200 g de arroz', 'Zaatar a gosto'], passos: [], dica: '' };
+  const linha = { id: 'a', titulo: 'Arroz com sumagre', resumo: '', minutos: 20, rende: '', nivel: 1, refeicoes: ['jantar'], ingredientes: ['Para servir:', '200 g de arroz', 'Sumagre a gosto'], passos: [], dica: '' };
   it('o que o app não conhece conta como falta, sem preço, e casa com o estoque pelo nome', () => {
-    const r = montar(linha), sem = avaliar(r, somarEstoque([it_('Arroz', 1, 'kg')]), {}); expect(sem.faltam.map((l) => l.nome)).toEqual(['Zaatar']); expect(sem.completar).toBe(0); expect(paraLista(sem)[0]).toMatchObject({ nome: 'Zaatar', chave: 'zaatar', quantidade: null, categoria: 'outros' });
-    expect(sugerir([r], ctx([it_('Arroz', 1, 'kg')]), 'jantar')[0].motivos).toEqual(['Falta só zaatar']);
-    const itens = [it_('Arroz', 1, 'kg'), it_('zaatar', 1, 'pote', { validade: '2027-01-06' })], com = sugerir([r], ctx(itens), 'jantar')[0]; expect(com.faltam).toEqual([]); expect(com.linhas[1].estado).toBe('confira'); expect(com.motivos).toEqual(['Dá para fazer agora', expect.stringMatching(/^Usa zaatar, que/)]); expect(proporBaixa(com).map((b) => b.quantidade)).toEqual([0.2, null]);
-    expect(daGeladeira([r], ctx(itens)).agora).toHaveLength(1); expect(temEvitado(r, ['zaatar'])).toBe(true); expect(temEvitado(r, ['quiabo', 'leite'])).toBe(false);
+    const r = montar(linha), sem = avaliar(r, somarEstoque([it_('Arroz', 1, 'kg')]), {}); expect(sem.faltam.map((l) => l.nome)).toEqual(['Sumagre']); expect(sem.completar).toBe(0); expect(paraLista(sem)[0]).toMatchObject({ nome: 'Sumagre', chave: 'sumagre', quantidade: null, categoria: 'outros' });
+    expect(sugerir([r], ctx([it_('Arroz', 1, 'kg')]), 'jantar')[0].motivos).toEqual(['Falta só sumagre']);
+    const itens = [it_('Arroz', 1, 'kg'), it_('sumagre', 1, 'pote', { validade: '2027-01-06' })], com = sugerir([r], ctx(itens), 'jantar')[0]; expect(com.faltam).toEqual([]); expect(com.linhas[1].estado).toBe('confira'); expect(com.motivos).toEqual(['Dá para fazer agora', expect.stringMatching(/^Usa sumagre, que/)]); expect(proporBaixa(com).map((b) => b.quantidade)).toEqual([0.2, null]);
+    expect(daGeladeira([r], ctx(itens)).agora).toHaveLength(1); expect(temEvitado(r, ['sumagre'])).toBe(true); expect(temEvitado(r, ['quiabo', 'leite'])).toBe(false);
   });
 });
