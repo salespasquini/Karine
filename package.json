@@ -8,7 +8,7 @@
     "build": "vite build && node scripts/build-sw.mjs",
     "test": "vitest run",
     "seal": "node scripts/seal-seed.mjs",
-    "ios": "npm run build && cap sync ios && rm -rf ios/App/App/public/closet"
+    "ios": "npm run build && cap sync ios"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.1",
