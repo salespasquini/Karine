@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { estado, fecharRecado, useCasa } from '../casa.js';
 import { reais } from '../nucleo/unidades.js';
 const D = {
+  foto: 'M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4zM12 16.500a3.200 3.200 0 1 0 0-6.400 3.200 3.200 0 0 0 0 6.400z', lapis: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3', lixo: 'M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13M10.500 11v5.500M13.500 11v5.500',
   casa: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', estoque: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM5 10h14M8.5 6v1.5M8.5 13v3', receitas: 'M5 5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0-2 2zM5 20a2 2 0 0 0 2 1h12v-3M9 7.5h6',
   lista: 'M5 8h14l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H7.7A1.5 1.5 0 0 1 6.2 19zM9 8V6.500a3 3 0 0 1 6 0V8', mais: 'M12 5v14M5 12h14', menos: 'M5 12h14', x: 'M6 6l12 12M18 6L6 18', volta: 'M15 5l-7 7 7 7', ok: 'M5 12.500l4.5 4.500L19 7.5', gente: 'M12 11.500a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.400zM4.5 20c.7-3.6 3.7-5.5 7.5-5.500s6.8 1.9 7.5 5.5',
   busca: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.500L20 20', amor: 'M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.3 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z', estrela: 'M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.700L7 19l1.1-5.500L4 9.7 9.6 9z', nao: 'M12 20.500a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM6 6l12 12', data: 'M5 6h14v14H5zM5 10.500h14M9 3.500V7M15 3.500V7', prato: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 16.500a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z', giro: 'M19 12a7 7 0 1 1-2.2-5.100M19 4v4h-4',
@@ -27,9 +28,9 @@ export const Vazio = ({ icone = 'prato', titulo, children }) => <div class="vazi
 export const Sec = ({ titulo, acao, children }) => <section class="sec"><div class="linha entre"><h2>{titulo}</h2>{acao}</div>{children}</section>;
 export function Recado() { const { recado: r } = useCasa(); return <div role="status" aria-live="polite">{r && <div class={`recado ${r.tom}`} key={r.id}><span>{r.texto}</span>{r.acoes.map((a) => <button class={a.forte ? 'forte' : ''} onClick={() => { fecharRecado(); a.f(); }}>{a.texto}</button>)}{!r.acoes.length && <button aria-label="Fechar aviso" onClick={fecharRecado}><Icone n="x" t={18} /></button>}</div>}</div>; }
 
-export function Foto({ r }) { const f = estado().livro?.fotos?.[r.foto ?? r.id]; return f ? <img class="foto" src={`data:image/webp;base64,${f}`} alt="" loading="lazy" /> : <div class="foto gen"><Icone n="prato" t={44} /></div>; }
+export function Foto({ r }) { const f = estado().livro?.fotos?.[r.foto ?? r.id]; return f ? <img class="foto" src={f.startsWith('data:') ? f : `data:image/webp;base64,${f}`} alt="" loading="lazy" /> : <div class="foto gen"><Icone n="prato" t={44} /></div>; }
 export function Receita({ a, abrir, min }) {
-  const { r } = a; return <button class={`rec ${min ? 'min' : ''}`} onClick={() => abrir(r.id)}><Foto r={r} /><div class="txt"><h3>{r.t}</h3>{!min && <p class="ital suave">{r.s}</p>}
+  const { r } = a; return <button class={`rec ${min ? 'min' : ''}`} onClick={() => abrir(r.id)}><Foto r={r} /><div class="txt"><h3>{r.t}</h3>{!min && r.s && <p class="ital suave">{r.s}</p>}
     <div class="meta"><span>{r.min} min</span>{a.completar ? <span>Falta <b>{reais(a.completar)}</b></span> : a.faltam.length === 0 && <span><b>Nada a comprar</b></span>}{!min && <span>Custo {reais(a.total)}</span>}</div>
     {a.motivos?.length > 0 && <div class="selos">{(min ? a.motivos.slice(0, 1) : a.motivos).map((m) => <span class={`selo ${/^Usa/.test(m) ? 'ouro' : ''}`}>{m}</span>)}</div>}</div></button>;
 }

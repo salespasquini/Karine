@@ -1,6 +1,7 @@
 // Decide o que sugerir. São regras fixas em cima do estoque cadastrado: nada é inventado e nada sai do aparelho.
 import { ACEITA, PRODUTOS } from './catalogo.js';
 import { raiz, reconhecer } from './texto.js';
+import { ehFora, foraDoCatalogo } from './receita.js';
 import { deGramas, emGramas } from './unidades.js';
 import { entre, quandoVence, semana } from './datas.js';
 
@@ -12,8 +13,8 @@ export const temEmCasa = (i) => !i.acabou_em && (i.quantidade === null || Number
 export function somarEstoque(itens) {
   const m = new Map();
   for (const i of itens) {
-    if (!temEmCasa(i)) continue; const k = reconhecer(i.nome); if (!k) continue;
-    const g = emGramas(i.quantidade, i.unidade, k), e = m.get(k) ?? { g: 0, exato: true, itens: [], validade: null };
+    if (!temEmCasa(i)) continue; const k = reconhecer(i.nome) ?? foraDoCatalogo(i.nome); if (k === '~') continue;
+    const g = ehFora(k) ? null : emGramas(i.quantidade, i.unidade, k), e = m.get(k) ?? { g: 0, exato: true, itens: [], validade: null };
     if (g === null) e.exato = false; else e.g += g; e.itens.push(i);
     if (i.validade && (!e.validade || i.validade < e.validade)) e.validade = i.validade; m.set(k, e);
   }
@@ -29,22 +30,23 @@ export function avaliar(r, estoque, precos) {
   let total = 0, completar = 0, peso = 0, pesoTem = 0, validade = null; const usados = [];
   const linhas = r.usa.map((u) => {
     const diretos = [...new Set([u.k, ...(u.ou ?? []), ...(ACEITA[u.k] ?? [])])];
-    const ver = (k) => { const e = estoque.get(k); if (!e) return null; return { k, e, estado: e.exato ? (e.g >= u.g * 0.85 ? 'tem' : 'pouco') : e.g >= u.g * 0.85 ? 'tem' : 'confira' }; };
+    const ver = (k) => { const e = estoque.get(k); if (!e) return null; return { k, e, estado: ehFora(k) ? 'confira' : e.exato ? (e.g >= u.g * 0.85 ? 'tem' : 'pouco') : e.g >= u.g * 0.85 ? 'tem' : 'confira' }; };
     const vistos = diretos.map(ver).filter(Boolean), trocas = (r.trocas?.[u.k] ?? []).map(ver).filter((v) => v && v.estado !== 'pouco');
     const v = vistos.find((x) => x.estado === 'tem') ?? vistos.find((x) => x.estado === 'confira') ?? (trocas[0] && { ...trocas[0], estado: 'troca' }) ?? vistos[0];
-    const l = { k: u.k, g: u.g, opc: !!u.opc, estado: v?.estado ?? 'falta', com: v?.k ?? null, comprar: null };
+    const fora = ehFora(u.k), l = { k: u.k, nome: u.nome, g: u.g, opc: !!u.opc, estado: v?.estado ?? 'falta', com: v?.k ?? null, comprar: null };
     if (u.opc && (l.estado === 'falta' || l.estado === 'pouco')) l.estado = 'opcional';
     const ok = l.estado === 'tem' || l.estado === 'confira' || l.estado === 'troca';
-    if (ok) { usados.push({ k: v.k, g: u.g, e: v.e }); if (v.e.validade && !TEMPERO.has(v.k) && (!validade || v.e.validade < validade.dia)) validade = { dia: v.e.validade, k: v.k }; }
-    if (!u.opc || ok) total += proporcional(ok ? v.k : u.k, u.g, precos);
-    if (l.estado === 'falta' || l.estado === 'pouco') { const g = l.estado === 'pouco' ? u.g - v.e.g : u.g; l.comprar = { k: l.estado === 'pouco' ? v.k : u.k, g }; completar += custoDeComprar(l.comprar.k, g, precos); }
-    if (!u.opc) { const p = TEMPERO.has(u.k) ? 0.3 : PRODUTOS[u.k].categoria === 'carnes' ? 3 : 1; peso += p; if (ok) pesoTem += p; }
+    if (ok) { usados.push({ k: v.k, g: u.g, e: v.e }); if (v.e.validade && !TEMPERO.has(v.k) && (!validade || v.e.validade < validade.dia)) validade = { dia: v.e.validade, k: v.k, nome: v.e.itens[0].nome }; }
+    if (!fora && (!u.opc || ok)) total += proporcional(ok ? v.k : u.k, u.g, precos);
+    if (fora) { if (l.estado === 'falta') l.comprar = { k: u.k, nome: u.nome, g: null }; }
+    else if (l.estado === 'falta' || l.estado === 'pouco') { const g = l.estado === 'pouco' ? u.g - v.e.g : u.g; l.comprar = { k: l.estado === 'pouco' ? v.k : u.k, g }; completar += custoDeComprar(l.comprar.k, g, precos); }
+    if (!u.opc) { const p = TEMPERO.has(u.k) ? 0.3 : PRODUTOS[u.k]?.categoria === 'carnes' ? 3 : 1; peso += p; if (ok) pesoTem += p; }
     return l;
   });
   return { r, linhas, faltam: linhas.filter((l) => l.comprar), total: Math.round(total), completar: Math.round(completar), cobertura: peso ? pesoTem / peso : 0, validade, usados };
 }
 
-export const proteina = (r) => r.usa.find((u) => !u.opc && PRODUTOS[u.k].categoria === 'carnes')?.k ?? null;
+export const proteina = (r) => r.usa.find((u) => !u.opc && PRODUTOS[u.k]?.categoria === 'carnes')?.k ?? null;
 const FAMILIA = { frango_peito: 'frango', frango_desfiado: 'frango', sobrecoxa: 'frango', asa: 'frango' };
 const familia = (k) => FAMILIA[k] ?? k;
 
@@ -53,7 +55,7 @@ export function temEvitado(r, evitar) {
   return (evitar ?? []).some((termo) => {
     const t = raiz(termo); if (!t) return false; const k = reconhecer(termo);
     if (` ${raiz(r.t)} `.includes(` ${t} `)) return true;
-    if (k) return r.usa.some((u) => !u.opc && (u.k === k || raiz(PRODUTOS[u.k].nome).startsWith(t)) && !(u.ou ?? []).some((o) => o !== k && !raiz(PRODUTOS[o].nome).startsWith(t)));
+    if (k) return r.usa.some((u) => !u.opc && (u.k === k || raiz(PRODUTOS[u.k]?.nome ?? u.nome).startsWith(t)) && !(u.ou ?? []).some((o) => o !== k && !raiz(PRODUTOS[o].nome).startsWith(t)));
     return r.ing.some((i) => typeof i === 'string' && !/opcional/i.test(i) && ` ${raiz(i)} `.includes(` ${t} `));
   });
 }
@@ -68,8 +70,8 @@ export function classificar(receitas, ctx, refeicao = null) {
   const util = semana(ctx.hoje) >= 1 && semana(ctx.hoje) <= 5;
   return receitas.filter((r) => !marcas.get(r.id)?.nao_gostamos && !temEvitado(r, ctx.evitar) && (!refeicao || r.ref.includes(refeicao))).map((r) => {
     const a = avaliar(r, estoque, ctx.precos), m = marcas.get(r.id), f = feitas.get(r.id), motivos = []; let s = a.cobertura * 50 - Math.min(a.faltam.length, 8) * 3;
-    if (!a.faltam.length) motivos.push('Dá para fazer agora'); else if (a.faltam.length <= 2) motivos.push(`Falta só ${a.faltam.map((l) => PRODUTOS[l.comprar.k].nome.toLowerCase()).join(' e ')}`);
-    if (a.validade) { const d = entre(ctx.hoje, a.validade.dia); if (d >= 0 && d <= 7) { s += d <= 3 ? 14 : 7; motivos.push(`Usa ${PRODUTOS[a.validade.k].nome.toLowerCase()}, que ${quandoVence(a.validade.dia, ctx.hoje)}`); } }
+    if (!a.faltam.length) motivos.push('Dá para fazer agora'); else if (a.faltam.length <= 2) motivos.push(`Falta só ${a.faltam.map((l) => (l.comprar.nome ?? PRODUTOS[l.comprar.k].nome).toLowerCase()).join(' e ')}`);
+    if (a.validade) { const d = entre(ctx.hoje, a.validade.dia); if (d >= 0 && d <= 7) { s += d <= 3 ? 14 : 7; motivos.push(`Usa ${(PRODUTOS[a.validade.k]?.nome ?? a.validade.nome).toLowerCase()}, que ${quandoVence(a.validade.dia, ctx.hoje)}`); } }
     if (m?.favorita) { s += 10; motivos.push('Favorita de vocês'); } if (m?.experimentar) { s += 6; motivos.push('Vocês querem experimentar'); }
     if (f?.notas.length) s += (f.notas.reduce((x, y) => x + y, 0) / f.notas.length - 2) * 9;
     if (f) { const d = entre(f.ultima, ctx.hoje); s -= d < 7 ? 25 : d < 14 ? 12 : d < 21 ? 5 : 0; }
@@ -91,7 +93,7 @@ export const sugerir = (receitas, ctx, refeicao, orcamento = null) => variar(cla
 /** "O que tem na geladeira?" Só com o estoque cadastrado. */
 export function daGeladeira(receitas, ctx) {
   const prato = (a) => a.r.ref.includes('almoco') || a.r.ref.includes('jantar'); const c = classificar(receitas, ctx), todas = [...c.filter(prato), ...c.filter((a) => !prato(a))]; // refeições antes de lanches
-  const alerta = [...somarEstoque(ctx.itens)].filter(([, e]) => e.validade && entre(ctx.hoje, e.validade) >= 0 && entre(ctx.hoje, e.validade) <= 7).sort((a, b) => (a[1].validade < b[1].validade ? -1 : 1)); const refeicoesAntes = (l) => [...variar(l.filter(prato)), ...variar(l.filter((a) => !prato(a)))];
+  const alerta = [...somarEstoque(ctx.itens)].filter(([k, e]) => !ehFora(k) && e.validade && entre(ctx.hoje, e.validade) >= 0 && entre(ctx.hoje, e.validade) <= 7).sort((a, b) => (a[1].validade < b[1].validade ? -1 : 1)); const refeicoesAntes = (l) => [...variar(l.filter(prato)), ...variar(l.filter((a) => !prato(a)))];
   return {
     agora: refeicoesAntes(todas.filter((a) => !a.faltam.length)), quase: refeicoesAntes(todas.filter((a) => a.faltam.length >= 1 && a.faltam.length <= 2)).sort((a, b) => a.faltam.length - b.faltam.length),
     vencendo: alerta.map(([k, e]) => ({ k, validade: e.validade, item: e.itens.find((i) => i.validade === e.validade), receitas: todas.filter((a) => a.usados.some((u) => u.k === k)).sort((a, b) => a.faltam.length - b.faltam.length).slice(0, 4) })),
@@ -99,10 +101,10 @@ export function daGeladeira(receitas, ctx) {
 }
 
 /** O que falta, no formato da lista de compras. */
-export const paraLista = (a) => a.faltam.map(({ comprar: { k, g } }) => { const p = PRODUTOS[k], u = p.porPeso && ['un', 'kg'].includes(p.unidade) && p.gUn && p.categoria === 'hortifruti' ? 'un' : p.porPeso ? 'g' : p.unidade;
+export const paraLista = (a) => a.faltam.map(({ comprar: { k, g, nome } }) => { if (ehFora(k)) return { nome, chave: k.slice(1), quantidade: null, unidade: 'un', categoria: 'outros', origem: 'receita', origem_texto: a.r.t }; const p = PRODUTOS[k], u = p.porPeso && ['un', 'kg'].includes(p.unidade) && p.gUn && p.categoria === 'hortifruti' ? 'un' : p.porPeso ? 'g' : p.unidade;
   const q = u === 'g' ? Math.ceil(g / 50) * 50 : u === 'un' ? Math.ceil(g / (p.gUn ?? p.emb) - 0.1) || 1 : Math.max(1, Math.ceil(g / (emGramas(1, u, k) ?? p.emb) - 0.1)); return { nome: p.nome, chave: k, quantidade: u === 'L' || u === 'kg' ? 1 : q, unidade: u, categoria: p.categoria, origem: 'receita', origem_texto: a.r.t }; });
 
 /** Proposta de baixa depois de cozinhar. Temperos e o que não tem quantidade não são adivinhados. */
 export const proporBaixa = (a) => { const vistos = new Set(); return a.usados.flatMap(({ k, g, e }) => {
   if (TEMPERO.has(k)) return []; const i = [...e.itens].sort((x, y) => ((x.validade ?? '9') < (y.validade ?? '9') ? -1 : 1)).find((x) => !vistos.has(x.id)); if (!i) return []; vistos.add(i.id);
-  const q = i.quantidade === null ? null : deGramas(g, i.unidade, k), tem = Number(i.quantidade); return [{ item: i, quantidade: q === null ? null : Math.min(q, tem), acabou: q !== null && q >= tem * 0.95 }]; }); };
+  const q = i.quantidade === null || g === null ? null : deGramas(g, i.unidade, k), tem = Number(i.quantidade); return [{ item: i, quantidade: q === null ? null : Math.min(q, tem), acabou: q !== null && q >= tem * 0.95 }]; }); };

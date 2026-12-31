@@ -328,8 +328,82 @@ grant execute on function public.mesa_adicionar(jsonb, text), public.mesa_mudar(
   public.mesa_desfazer(bigint), public.mesa_preparar(text, date, int, text, jsonb), public.mesa_listar(jsonb), public.mesa_comprei(uuid, boolean) to authenticated;
 $base$; end if; end $primeira$;
 
--- ===== 2. Proteções: cópia de segurança e sinal diário =====
+-- ===== 2. Receitas de vocês, cópia de segurança e sinal diário =====
 alter table public.mesa_config add column if not exists copia_em timestamptz;
+
+-- ---------- receitas de vocês ----------
+-- A foto fica em outra tabela: a lista de receitas é relida o tempo todo e precisa ser leve.
+create table if not exists public.mesa_receitas (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references public.households (id) on delete cascade,
+  titulo text not null check (char_length(btrim(titulo)) between 1 and 100),
+  resumo text not null default '' check (char_length(resumo) <= 200),
+  minutos int not null check (minutos between 1 and 1440),
+  rende text not null default '' check (char_length(rende) <= 40),
+  nivel smallint not null default 1 check (nivel between 1 and 3),
+  refeicoes text[] not null check (cardinality(refeicoes) between 1 and 5 and refeicoes <@ array['cafe', 'almoco', 'lanche', 'jantar', 'sobremesa']),
+  ingredientes text[] not null check (cardinality(ingredientes) between 1 and 80 and char_length(array_to_string(ingredientes, '')) <= 8000),
+  passos text[] not null default '{}' check (cardinality(passos) <= 80 and char_length(array_to_string(passos, '')) <= 20000),
+  dica text not null default '' check (char_length(dica) <= 1000),
+  foto_em timestamptz,                                          -- quando a foto mudou; vazio = sem foto
+  apagada_em timestamptz,                                       -- apagada some das listas, mas o histórico guarda o nome
+  created_by uuid references public.profiles (id) on delete set null,
+  updated_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists mesa_receitas_casa on public.mesa_receitas (household_id);
+create table if not exists public.mesa_fotos (
+  receita_id uuid primary key references public.mesa_receitas (id) on delete cascade,
+  household_id uuid not null references public.households (id) on delete cascade,
+  dados text not null check (dados ~ '^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$' and char_length(dados) <= 500000)
+);
+create index if not exists mesa_fotos_casa on public.mesa_fotos (household_id);
+do $mesa$ declare t text; begin
+  foreach t in array array['mesa_receitas', 'mesa_fotos'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select on public.%I to authenticated', t);
+    execute format('drop policy if exists ver on public.%I', t);
+    execute format('create policy ver on public.%I for select to authenticated using (household_id = (select app_private.my_household()))', t);
+  end loop;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'mesa_receitas') then alter publication supabase_realtime add table public.mesa_receitas; end if;
+end $mesa$;
+
+-- Cria (p_id vazio) ou muda uma receita da casa, com a foto junto. p_foto: vazio = não mexe, 'tirar' = sem foto.
+create or replace function public.mesa_salvar_receita(p_id uuid, p_dados jsonb, p_foto text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare h uuid := app_private.mesa_casa(); r uuid := p_id; f timestamptz := case when p_foto is null or p_foto = 'tirar' then null else clock_timestamp() end;
+  ing text[] := (select coalesce(array_agg(btrim(v)), '{}') from jsonb_array_elements_text(p_dados -> 'ingredientes') v where btrim(v) <> '');
+  pas text[] := (select coalesce(array_agg(btrim(v)), '{}') from jsonb_array_elements_text(p_dados -> 'passos') v where btrim(v) <> '');
+  ref text[] := (select coalesce(array_agg(distinct v), '{}') from jsonb_array_elements_text(p_dados -> 'refeicoes') v);
+begin
+  if btrim(coalesce(p_dados ->> 'titulo', '')) = '' then raise exception 'A receita precisa de um nome.'; end if;
+  if cardinality(ing) = 0 then raise exception 'Escreva pelo menos um ingrediente.'; end if;
+  if r is null then
+    insert into public.mesa_receitas (household_id, titulo, resumo, minutos, rende, nivel, refeicoes, ingredientes, passos, dica, foto_em, created_by, updated_by)
+      values (h, btrim(p_dados ->> 'titulo'), btrim(coalesce(p_dados ->> 'resumo', '')), (p_dados ->> 'minutos')::int, btrim(coalesce(p_dados ->> 'rende', '')), coalesce((p_dados ->> 'nivel')::int, 1), ref, ing, pas, btrim(coalesce(p_dados ->> 'dica', '')), f, auth.uid(), auth.uid()) returning id into r;
+  else
+    update public.mesa_receitas set titulo = btrim(p_dados ->> 'titulo'), resumo = btrim(coalesce(p_dados ->> 'resumo', '')), minutos = (p_dados ->> 'minutos')::int, rende = btrim(coalesce(p_dados ->> 'rende', '')),
+      nivel = coalesce((p_dados ->> 'nivel')::int, 1), refeicoes = ref, ingredientes = ing, passos = pas, dica = btrim(coalesce(p_dados ->> 'dica', '')), foto_em = case when p_foto is null then foto_em else f end, updated_by = auth.uid(), updated_at = now()
+      where id = r and household_id = h and apagada_em is null;
+    if not found then raise exception 'Esta receita não existe mais.'; end if;
+  end if;
+  if p_foto = 'tirar' then delete from public.mesa_fotos where receita_id = r and household_id = h;
+  elsif p_foto is not null then insert into public.mesa_fotos (receita_id, household_id, dados) values (r, h, p_foto) on conflict (receita_id) do update set dados = excluded.dados; end if;
+  return r;
+end $$;
+-- Apagar tem volta: p_sim = false desfaz.
+create or replace function public.mesa_apagar_receita(p_id uuid, p_sim boolean default true) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare h uuid := app_private.mesa_casa();
+begin
+  update public.mesa_receitas set apagada_em = case when p_sim then now() end, updated_by = auth.uid(), updated_at = now() where id = p_id and household_id = h;
+  if not found then raise exception 'Esta receita não existe mais.'; end if;
+  return true;
+end $$;
+revoke execute on function public.mesa_salvar_receita(uuid, jsonb, text), public.mesa_apagar_receita(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.mesa_salvar_receita(uuid, jsonb, text), public.mesa_apagar_receita(uuid, boolean) to authenticated;
 
 -- Ao restaurar, a autoria e as datas da cópia são mantidas. Só mesa_restaurar liga este modo.
 create or replace function app_private.mesa_carimbo() returns trigger
@@ -380,6 +454,14 @@ begin
     insert into public.mesa_config (household_id, evitar, precos) values (h, coalesce((select array_agg(v) from jsonb_array_elements_text(c -> 'evitar') v), '{}'), coalesce(c -> 'precos', '{}'))
       on conflict (household_id) do update set precos = excluded.precos || public.mesa_config.precos,
         evitar = (select array_agg(distinct v) from unnest(public.mesa_config.evitar || excluded.evitar) v);
+  end if;
+  -- Cópias antigas não têm receitas de vocês.
+  if jsonb_typeof(p_copia -> 'receitas') = 'array' then
+    insert into public.mesa_receitas select x.* from jsonb_populate_recordset(null::public.mesa_receitas, p_copia -> 'receitas') x on conflict do nothing;
+    get diagnostics n = row_count; r := r || jsonb_build_object('receitas', n);
+    if jsonb_typeof(p_copia -> 'fotos') = 'array' then
+      insert into public.mesa_fotos select x.* from jsonb_populate_recordset(null::public.mesa_fotos, p_copia -> 'fotos') x where exists (select 1 from public.mesa_receitas m where m.id = x.receita_id and m.household_id = h) on conflict do nothing;
+    end if;
   end if;
   drop table pg_temp.mesa_gente; perform set_config('mesa.restaurando', '', true);
   return r;

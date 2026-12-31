@@ -4,10 +4,11 @@ import { emPortugues, lerBanco, ligar } from './banco.js';
 import { abrir } from './nucleo/cofre.js';
 import { isoLocal, somaDias } from './nucleo/datas.js';
 import { PRODUTOS } from './nucleo/catalogo.js';
+import { montar } from './nucleo/receita.js';
 
 const COPIA = 'mesa-copia', LIVRO_VISTO = 'mesa-livro';
 export let db = null; const ouvintes = new Set();
-const VAZIO = { fase: 'abrindo', eu: null, casa: null, itens: [], compras: [], marcas: [], preparos: [], plano: [], movimentos: [], config: null, nomes: {}, livro: null, livroFalta: false, online: true, recado: null, sinal: null };
+const VAZIO = { fase: 'abrindo', eu: null, casa: null, itens: [], compras: [], marcas: [], preparos: [], plano: [], movimentos: [], receitas: [], config: null, nomes: {}, livro: null, livroFalta: false, online: true, recado: null, sinal: null };
 let e = { ...VAZIO };
 const por = (x) => { e = { ...e, ...x }; ouvintes.forEach((f) => f()); };
 export const estado = () => e;
@@ -31,13 +32,16 @@ const LER = {
   // Seis meses bastam para aprender o ritmo das compras.
   movimentos: () => paginas(() => db.from('mesa_movimentos').select('*').gte('quando', somaDias(isoLocal(), -180)).order('id', { ascending: false }), 5),
   config: () => ok(db.from('mesa_config').select('*').maybeSingle()),
+  // null = o banco ainda não tem esta parte (falta rodar o mesa.sql novo). O resto do app segue igual.
+  receitas: async () => { const { data, error } = await db.from('mesa_receitas').select('*').order('created_at', { ascending: false }); if (error && /^(?:PGRST205|42P01)$/.test(error.code)) return null; if (error) throw error; return data; },
 };
 const vez = {}; // resposta antiga não pode passar por cima da nova
 async function puxar(...quais) {
   const r = await Promise.all(quais.map(async (q) => { const n = (vez[q] = (vez[q] ?? 0) + 1); const d = await LER[q](); return vez[q] === n ? [q, d] : null; }));
-  por({ ...Object.fromEntries(r.filter(Boolean)), online: true }); copiar();
+  const novo = Object.fromEntries(r.filter(Boolean)), antes = e.receitas, mudou = 'receitas' in novo && JSON.stringify(novo.receitas) !== JSON.stringify(antes); por({ ...novo, online: true }); copiar();
+  if (mudou) { juntar(); if (!antes && canal) ouvir(); } if ('receitas' in novo) buscarFotos();
 }
-const copiar = () => { try { const { eu, casa, itens, compras, marcas, preparos, plano, config, nomes, movimentos } = e; localStorage.setItem(COPIA, JSON.stringify({ eu, casa, itens, compras, marcas, preparos, plano, config, nomes, movimentos: movimentos.slice(0, 400) })); } catch { /* sem espaço: segue sem cópia */ } };
+const copiar = () => { try { const { eu, casa, itens, compras, marcas, preparos, plano, config, nomes, movimentos, receitas } = e; localStorage.setItem(COPIA, JSON.stringify({ eu, casa, itens, compras, marcas, preparos, plano, config, nomes, receitas, movimentos: movimentos.slice(0, 400) })); } catch { /* sem espaço: segue sem cópia */ } };
 const TUDO = Object.keys(LER);
 export const atualizar = async () => { try { await puxar(...TUDO); } catch (x) { if (/jwt/i.test(x?.message ?? '')) return sairDaqui(); por({ online: false }); } };
 
@@ -63,12 +67,12 @@ async function entrou(user) {
   return undefined;
 }
 export async function entrar(email, senha) { const { data, error } = await db.auth.signInWithPassword({ email: email.trim(), password: senha }); if (error) throw new Error(emPortugues(error)); await entrou(data.user); }
-function sairDaqui() { canal?.unsubscribe(); canal = null; localStorage.removeItem(COPIA); por({ ...VAZIO, fase: 'entrar' }); }
+function sairDaqui() { canal?.unsubscribe(); canal = null; localStorage.removeItem(COPIA); localStorage.removeItem('mesa-rascunho'); base = null; fotos.clear(); globalThis.caches?.delete(FOTOS).catch(() => {}); por({ ...VAZIO, fase: 'entrar' }); }
 export async function sair() { await db.auth.signOut({ scope: 'local' }); sairDaqui(); }
 
 function ouvir() {
   canal?.unsubscribe(); canal = db.channel('mesa'); let jaLigou = false;
-  for (const q of TUDO) canal.on('postgres_changes', { event: '*', schema: 'public', table: `mesa_${q}` }, () => { pendentes.add(q); clearTimeout(espera); espera = setTimeout(async () => { const p = [...pendentes]; pendentes = new Set(); try { await puxar(...p); if (p.includes('config')) abrirLivro(); } catch { por({ online: false }); } }, 120); });
+  for (const q of TUDO.filter((x) => x !== 'receitas' || e.receitas)) canal.on('postgres_changes', { event: '*', schema: 'public', table: `mesa_${q}` }, () => { pendentes.add(q); clearTimeout(espera); espera = setTimeout(async () => { const p = [...pendentes]; pendentes = new Set(); try { await puxar(...p); if (p.includes('config')) abrirLivro(); } catch { por({ online: false }); } }, 120); });
   // "Conectado" chega antes de o banco começar a mandar mudanças: quando avisa que está pronto, relê o que passou no meio.
   canal.on('system', {}, (m) => { if (m.extension === 'postgres_changes' && m.status === 'ok') atualizar(); });
   canal.subscribe((s) => { if (s === 'SUBSCRIBED') { if (jaLigou) atualizar(); jaLigou = true; } });
@@ -87,9 +91,36 @@ async function ligarSinal() { try { const b = lerBanco(); por({ sinal: await rpc
 let arquivo; export const baixarLivro = async () => (arquivo ??= new Uint8Array(await (await fetch('./livro.bin')).arrayBuffer()));
 async function abrirLivro() {
   const chave = e.config?.livro; if (!chave) return por({ livroFalta: true }); if (e.livro) return undefined;
-  try { const claro = await abrir(await baixarLivro(), chave); if (!claro) return por({ livroFalta: true }); const l = JSON.parse(await new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); por({ livro: l, livroFalta: false }); } catch { arquivo = undefined; }
+  try { const claro = await abrir(await baixarLivro(), chave); if (!claro) return por({ livroFalta: true }); const l = JSON.parse(await new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); base = l; juntar(); por({ livroFalta: false }); buscarFotos(); } catch { arquivo = undefined; }
   return undefined;
 }
+
+/* ---------- receitas de vocês: entram no livro como mais um capítulo ---------- */
+let base = null; const fotos = new Map(), FOTOS = 'mesa-fotos', chaveFoto = (l) => `${l.id}|${l.foto_em}`;
+function juntar() {
+  if (!base) return; const vivas = (e.receitas ?? []).filter((l) => !l.apagada_em).map((l) => montar(l, e.nomes[l.created_by]));
+  por({ livro: { ...base, receitas: [...vivas, ...base.receitas], capitulos: vivas.length ? [['nossas', 'Receitas de vocês'], ...base.capitulos] : base.capitulos, apagadas: Object.fromEntries((e.receitas ?? []).filter((l) => l.apagada_em).map((l) => [l.id, l.titulo])),
+    fotos: { ...base.fotos, ...Object.fromEntries((e.receitas ?? []).filter((l) => fotos.has(chaveFoto(l))).map((l) => [l.id, fotos.get(chaveFoto(l))])) } } });
+}
+// Cada foto é baixada uma vez por aparelho e fica guardada para abrir sem internet.
+let buscando = false, outra = false;
+async function buscarFotos() {
+  if (buscando) outra = true; if (buscando || !base) return; buscando = true;
+  try {
+    let falta = (e.receitas ?? []).filter((l) => l.foto_em && !l.apagada_em && !fotos.has(chaveFoto(l))); if (!falta.length) return;
+    const g = await globalThis.caches?.open(FOTOS).catch(() => null), end = (l) => `./foto/${encodeURIComponent(chaveFoto(l))}`; const tinha = falta.length;
+    for (const l of falta) { const c = await g?.match(end(l)); if (c) fotos.set(chaveFoto(l), await c.text()); }
+    falta = falta.filter((l) => !fotos.has(chaveFoto(l))); if (falta.length < tinha) juntar();
+    for (let i = 0; i < falta.length; i += 10) {
+      const lote = falta.slice(i, i + 10), d = await ok(db.from('mesa_fotos').select('receita_id, dados').in('receita_id', lote.map((l) => l.id)));
+      for (const l of lote) { const x = d.find((y) => y.receita_id === l.id); if (x) { fotos.set(chaveFoto(l), x.dados); await g?.put(end(l), new Response(x.dados)).catch(() => {}); } } juntar();
+    }
+    const vale = new Set((e.receitas ?? []).map((l) => new URL(end(l), location.href).href)); for (const q of (await g?.keys()) ?? []) if (!vale.has(q.url)) await g.delete(q);
+  } catch { /* sem internet: tenta na próxima leitura */ } finally { buscando = false; if (outra) { outra = false; buscarFotos(); } }
+}
+export const salvarReceita = (id, dados, foto) => muda(['receitas'], () => rpc('mesa_salvar_receita', { p_id: id, p_dados: dados, p_foto: foto }));
+export const apagarReceita = (id, sim = true) => muda(['receitas'], () => rpc('mesa_apagar_receita', { p_id: id, p_sim: sim }));
+
 export const usarChave = (chave) => tentar(async () => {
   if (!(await abrir(await baixarLivro(), chave))) throw new Error('Este código não abre o livro. Confira letra por letra.');
   const novo = !e.config; await ok(db.from('mesa_config').upsert({ household_id: e.casa, livro: chave })); await puxar('config'); await abrirLivro();
@@ -128,7 +159,7 @@ export const preparar = (receita, dia, nota, comentario, baixas) => muda([...E, 
 export const tirarPreparo = (p) => muda(['preparos'], () => ok(db.from('mesa_preparos').delete().eq('id', p.id)));
 export const planejar = (dia, refeicao, receita) => muda(['plano'], () => ok(receita ? db.from('mesa_plano').upsert({ household_id: e.casa, dia, refeicao, receita }) : db.from('mesa_plano').delete().eq('dia', dia).eq('refeicao', refeicao)));
 export const salvarConfig = (campos) => muda(['config'], () => ok(db.from('mesa_config').upsert({ household_id: e.casa, ...campos })));
-export const exportar = async () => { const x = {}; for (const t of ['itens', 'compras', 'marcas', 'preparos', 'plano', 'movimentos', 'config']) x[t] = t === 'config' ? { ...e.config, livro: undefined } : await paginas(() => db.from(`mesa_${t}`).select('*'), 20); return JSON.stringify({ app: 'mesa-para-dois', quando: new Date().toISOString(), ...x }, null, 1); };
+export const exportar = async () => { const x = {}; for (const t of ['itens', 'compras', 'marcas', 'preparos', 'plano', 'movimentos', ...(e.receitas ? ['receitas'] : []), 'config']) x[t] = t === 'config' ? { ...e.config, livro: undefined } : await paginas(() => db.from(`mesa_${t}`).select('*'), 20); if (x.receitas) { x.fotos = []; const c = x.receitas.filter((l) => l.foto_em).map((l) => l.id); for (let i = 0; i < c.length; i += 10) x.fotos.push(...await ok(db.from('mesa_fotos').select('*').in('receita_id', c.slice(i, i + 10)))); } return JSON.stringify({ app: 'mesa-para-dois', quando: new Date().toISOString(), ...x }, null, 1); };
 
 export const copiaGuardada = () => salvarConfig({ copia_em: new Date().toISOString() });
 /** Falta cópia? Um mês desde a última, ou uma semana de uso sem nenhuma. */
@@ -140,4 +171,4 @@ export const contexto = (s) => ({ itens: s.itens, marcas: s.marcas, preparos: s.
 export const quem = (s, id) => (id ? (id === s.eu ? 'você' : s.nomes[id] ?? 'alguém') : 'alguém');
 /** Item do estoque que recebe a compra: mesmo alimento, de preferência na mesma unidade. */
 export const itemPara = (x, itens) => { const l = itens.filter((i) => i.chave === x.chave); return l.find((i) => i.unidade === x.unidade && !i.acabou_em) ?? l.find((i) => i.acabou_em) ?? l[0]; };
-export const nomeDe = (k) => PRODUTOS[k]?.nome ?? k;
+export const nomeDe = (k) => PRODUTOS[k]?.nome ?? k.replace(/^~/, '');
